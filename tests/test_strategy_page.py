@@ -924,3 +924,42 @@ def test_a_burst_trigger_rule_this_code_cannot_read_is_named_and_never_read_as_a
     assert "Buy stop ( close_plus_two , the rule this record was made under): not stated here" in text
     assert "the burst close itself" not in text and "the burst close plus" not in text
     assert f"plan.burst_trigger_rule (record close_plus_two, code {plan.BURST_TRIGGER_RULE})" in page_of(data)
+
+
+
+# The mutation pass's three survivors, each a rule no test read.
+
+@pytest.mark.parametrize("current, stated", [(True, True), (False, False)])
+def test_the_first_session_rule_is_stated_only_under_the_tolerance_version_that_has_it(current, stated):
+    from src import inputs
+    data = json.loads(RAW)
+    data["rules"]["pipeline"]["input_tolerance_version"] = (inputs.FIRST_SESSIONS_VERSION if current
+                                                          else inputs.FIRST_SESSIONS_VERSION - 1)
+    text = section_text(data, "coverage")
+    words = "A stock whose request window holds no bar before the signal session is counted beside that tail"
+    assert (words in text) is stated
+
+
+@pytest.mark.parametrize("value, words", [
+    (True, "The directory row's own price and volume are a gate."),
+    (False, "The directory row's own price and volume are no gate."),
+    ("x", "Whether the directory row's own quote is a gate is not recorded."),
+    # a falsy value that is not False is not the record saying "no gate"
+    (0, "Whether the directory row's own quote is a gate is not recorded."),
+    ("", "Whether the directory row's own quote is a gate is not recorded."),
+])
+def test_the_directory_quote_gate_is_the_records(value, words):
+    data = json.loads(RAW)
+    data["rules"]["universe"]["directory_quote_filter"] = value
+    text = section_text(data, "universe")
+    assert words in text
+    assert sum(w in text for w in ("price and volume are a gate.", "price and volume are no gate.",
+                                   "quote is a gate is not recorded.")) == 1
+
+
+def test_a_veto_is_said_to_make_the_grade_what_the_checklist_makes_it():
+    from src import grader
+    top = grader.GRADE_BANDS[0][0]
+    vetoed = quality.grade_of(top, len(quality.LETTERS), refused=True)
+    text = section_text(json.loads(RAW), "checklist")
+    assert f"A veto makes the grade {vetoed} whatever the score." in text

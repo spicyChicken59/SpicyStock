@@ -859,7 +859,7 @@ def checklist(data: dict, r: Rules) -> str:
           f"{_e(_g(up_days))} or more rising closes in a row into the burst, of any size; "
           f"<code>{_e(quality.VETO_NOT_LINEAR)}</code> when the prior leg's efficiency ratio is under {_e(_g(min_er))} "
           f"and its R² under {_e(_g(min_r2))} (either one at its line passes; a leg of fewer than {_e(_g(min_leg))} "
-          f"sessions is unmeasured, and no veto). A veto makes the grade skip whatever the score."
+          f"sessions is unmeasured, and no veto). A veto makes the grade {_e(grader.SKIP)} whatever the score."
           + (" Tonight's records state them as: " + "; ".join(f"{_e(vetoes[k][0])} — {_e(vetoes[k][1])}" for k in VETO_CHECKS) + "."
              if set(VETO_CHECKS) <= set(vetoes) else "")
           + "</p>"
