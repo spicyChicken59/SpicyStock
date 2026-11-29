@@ -433,3 +433,25 @@ def test_acva_is_resolved_by_the_release_captured_from_a_runner():
     assert event_risk.classify("ACVA", "2026-11-18", registry=before)["status"] == "review_required"
     # a resolved entry is never lapsed, whatever its review date
     assert "ACVA" not in event_risk.lapsed_reviews(event_risk.REGISTRY, "2027-01-01")
+
+
+def test_the_zim_draft_is_a_draft_and_the_registry_is_not_marked_reviewed():
+    """ZIM's review falls due on 2 December 2026. The owner asked for its evidence and a draft entry to review,
+    not a review: the draft carries the findings and the proposed entry, and the registry, its review date and
+    ZIM's entry stay as they were until the owner applies it."""
+    folder = ROOT / "release-evidence" / "2026-11-29-zim-review-draft"
+    manifest = json.loads((folder / "manifest.draft.json").read_text())
+    proposed = json.loads((folder / "zim-entry.proposed.json").read_text())
+    zim = next(e for e in event_risk.REGISTRY["events"] if e["symbol"] == "ZIM")
+    assert manifest["status"] == "draft_not_applied" and manifest["prepared_on"] == "2026-11-29"
+    assert manifest["registry_now"] == {"reviewed_on": event_risk.REGISTRY["reviewed_on"],
+                                        "zim_reviewed_on": zim["reviewed_on"], "zim_review_due": zim["review_due"]}
+    # nothing applied: ZIM is still as the 19 November review left it, due on 2 December
+    assert (zim["reviewed_on"], zim["review_due"], zim["active_until"]) == ("2026-11-19", "2026-12-02", None)
+    # the proposal moves only the two review dates and leaves the review date for the owner to fill
+    assert {k for k in zim if zim[k] != proposed.get(k)} == {"reviewed_on", "review_due"}
+    assert set(proposed) == set(zim) and proposed["reviewed_on"] == "YYYY-MM-DD"
+    assert proposed["review_due"] == "2026-12-17"
+    entry = manifest["entries"][0]
+    assert entry["symbol"] == "ZIM" and "page bytes not captured" in entry["basis"]
+    assert all(f["pointers"] for f in entry["findings"]) and "no source is proposed" in manifest["how_read"]

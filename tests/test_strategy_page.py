@@ -55,8 +55,10 @@ MISSING = object()
 
 
 def text_of(markup: str) -> str:
-    """Markup as a reader sees it: inline tags vanish, every other tag is a space."""
-    return re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", " ", INLINE.sub("", markup)))).strip()
+    """Markup as a reader sees it: inline tags vanish, every other tag is a space, and a script's or a style's
+    own text is no text a reader sees."""
+    unseen = re.sub(r"<(script|style)\b[^>]*>.*?</\1>", " ", markup, flags=re.S)
+    return re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", " ", INLINE.sub("", unseen)))).strip()
 
 
 def body_of(data: dict) -> str:
@@ -6089,7 +6091,8 @@ def test_every_string_of_the_record_at_once_is_escaped_wherever_it_lands():
         body = sp.render(data)[0]
         assert RAW_MARKUP not in body and body.count(escape_html(MARKUP)) > len(SENTENCES), name
         whole = sp.build(json.dumps(data).encode())
-        assert RAW_MARKUP not in whole and whole.count("<script") == 1, name          # the theme script, and no other
+        # the theme script and the page's own measuring script, and no other
+        assert RAW_MARKUP not in whole and whole.count("<script") == 2 and whole.count(sp.SCROLL_SCRIPT) == 1, name
 
 
 # ----------------------------------------------------- the page's own markup ----
@@ -6146,9 +6149,10 @@ def test_a_table_cell_wraps_between_words_and_a_code_identifier_after_an_undersc
 
 
 def test_the_pages_own_style_wraps_cells_unpins_the_first_column_and_spaces_sub_headings():
-    """The five rules a phone needs, after the design system's sheet so they win at equal weight, and each
+    """The seven rules a phone needs, after the design system's sheet so they win at equal weight, and each
     selector at least as specific as the rule it answers. A paragraph may break a word wider than its line;
-    a table cell never breaks inside a word."""
+    a table cell never breaks inside a word; the scroll hint sits at the right, above its table; and a clipped
+    edge fades into the page's own background, not into a card's."""
     for name, page in pages().items():
         head = page.split("</head>")[0]
         assert head.count("<style>") == 1 and head.index('href="design-system/sc.css"') < head.index("<style>"), name
@@ -6161,18 +6165,23 @@ def test_the_pages_own_style_wraps_cells_unpins_the_first_column_and_spaces_sub_
             ".sc-page .sc-table thead th": "white-space: normal; line-height: normal;",
             ".sc-page .sc-table-scroll th:first-child, .sc-page .sc-table-scroll td:first-child": "position: static;",
             ".sc-page h3": "margin-top: var(--sc-s3);",
+            ".sc-page .ss-scroll-hint": "text-align: right;",
+            ".sc-page .sc-table-scroll.is-clipped::after": "background: linear-gradient(to right, transparent, var(--sc-bg));",
         }, name
         assert '<main class="sc-page sc-wrap sc-wrap--prose">' in page, name
     sheet = (DOCS / "design-system" / "sc.css").read_text()
     assert "--sc-s3" in sheet and "sc-table-scroll" in sheet        # what the rules answer is the sheet's own
 
 
-def test_the_page_is_one_document_with_each_anchor_once_and_no_script_of_its_own():
+def test_the_page_is_one_document_with_each_anchor_once_and_one_script_of_its_own():
+    """Two scripts: the design system's theme script, and the page's own, which measures its tables to show the
+    phone's scroll hint (``SCROLL_SCRIPT``) and reads no record."""
     for name, page in pages().items():
         ids = re.findall(r'\bid="([^"]+)"', page)
         assert len(ids) == len(set(ids)) == len(sp.SECTIONS) + 1, name
         assert set(re.findall(r'href="#([^"]+)"', page)) == set(ids), name
-        assert page.count("<script") == 1 and '<script src="design-system/sc-theme.js"></script>' in page, name
+        assert page.count("<script") == 2 and '<script src="design-system/sc-theme.js"></script>' in page, name
+        assert page.count(sp.SCROLL_SCRIPT) == 1 and sp.SCROLL_SCRIPT.startswith("<script>(function () {"), name
         assert page.count("<h1") == 1 and page.count("<h2") == len(ids), name
         assert not re.search(r"\bon[a-z]+=|javascript:", page), name
         for tag in ("section", "table", "ul", "ol", "p", "li", "h2", "h3", "div", "nav", "header", "main", "code",
@@ -6208,3 +6217,34 @@ def test_the_readme_says_what_the_page_does():
     assert "the check never raises" in section and "it decides nothing and places nothing" in section
     layout = next(ln for ln in (ROOT / "README.md").read_text().splitlines() if ln.strip().startswith("strategy_page.py ("))
     assert "the code's constant marked where the record archives none" in layout
+
+
+def test_every_table_scroller_has_its_hint_just_above_it_hidden_until_measured():
+    """A table too wide for a phone's column says so above it. The hint is written hidden and never read aloud,
+    one per scroller and directly before it; the page's own script shows it while the table is wider than its
+    scroller (``tools/strategy_page_cases.mjs`` measures that in a browser at 320, 390 and 1280 px)."""
+    hint = (f'<p class="sc-hint ss-scroll-hint" data-scroll-hint aria-hidden="true" hidden>'
+            f'{escape_html(sp.SCROLL_HINT)}</p><div class="sc-table-scroll" ')
+    assert sp.SCROLL_HINT == "scroll → for the rest of this table"
+    for name, page in pages().items():
+        main = page.split("</main>")[0]                        # the script names the attribute too
+        assert main.count('class="sc-table-scroll"') == main.count(hint) == main.count("data-scroll-hint"), name
+        assert page.count(sp.SCROLL_SCRIPT) == 1 and page.index(sp.SCROLL_SCRIPT) > page.index("</main>"), name
+        assert page.endswith(sp.SCROLL_SCRIPT + "</body>\n</html>\n"), name
+        assert ".sc-page .ss-scroll-hint {" in page and "var(--sc-bg)" in page, name
+
+
+def test_the_scroll_script_measures_and_never_reads_the_record():
+    script = sp.SCROLL_SCRIPT
+    # it shows the hint exactly while the table is wider than its scroller, and fades while more lies right
+    assert "var over = s.scrollWidth > s.clientWidth;" in script
+    assert "hint.hidden = !over;" in script and "hasAttribute('data-scroll-hint')" in script
+    assert "s.classList.toggle('is-clipped', over && Math.ceil(s.scrollLeft) + s.clientWidth < s.scrollWidth);" \
+        in script
+    for event in ("addEventListener('load', mark)", "addEventListener('resize', mark)",
+                  "document.addEventListener('scroll', mark, true)", "document.fonts.ready.then(mark)"):
+        assert event in script, event
+    # it fetches nothing, stores nothing and writes no cell
+    for forbidden in ("fetch", "XMLHttpRequest", "localStorage", "sessionStorage", "innerHTML", "textContent",
+                      "data.json", "import"):
+        assert forbidden not in script, forbidden

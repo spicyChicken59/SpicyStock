@@ -50,7 +50,7 @@ from pathlib import Path
 import re
 from string import Formatter
 
-VERSION = 4
+VERSION = 5
 FILE = "strategy.html"
 #: a unit, not a rule: a fraction times this is a percentage
 PERCENT = 100
@@ -256,13 +256,38 @@ FEASIBLE_WORDS = {
 #: digest is one long word, and a phone never scrolls the page sideways); a table's cells and headers wrap
 #: between words and never inside one, a code identifier after an underscore (``_breakable()``), so a
 #: narrow column keeps its words whole and a table too wide for a small phone scrolls inside its own
-#: named scroller; no first column is pinned (it took most of a phone's width); and a sub-heading
-#: stands off the table or the line above it
+#: named scroller; no first column is pinned (it took most of a phone's width); a sub-heading
+#: stands off the table or the line above it; and a table that scrolls sideways says so above it, its
+#: clipped edge fading into the page's own background (``SCROLL_HINT``, ``SCROLL_SCRIPT``)
 STYLE = ("<style>.sc-page p, .sc-page li { overflow-wrap: anywhere; } "
          ".sc-page td, .sc-page th { overflow-wrap: break-word; } "
          ".sc-page .sc-table thead th { white-space: normal; line-height: normal; } "
          ".sc-page .sc-table-scroll th:first-child, .sc-page .sc-table-scroll td:first-child { position: static; } "
-         ".sc-page h3 { margin-top: var(--sc-s3); }</style>\n")
+         ".sc-page h3 { margin-top: var(--sc-s3); } "
+         ".sc-page .ss-scroll-hint { text-align: right; } "
+         ".sc-page .sc-table-scroll.is-clipped::after { background: linear-gradient(to right, transparent, "
+         "var(--sc-bg)); }</style>\n")
+#: the words above a table too wide for its column: shown only while it is, never read aloud (the scroller is
+#: a named region the keyboard reaches, and its own columns are announced)
+SCROLL_HINT = "scroll → for the rest of this table"
+#: what shows the hint and fades the clipped edge: each table's scroller measured on load, on a resize, once
+#: the fonts are in and on every scroll, the hint shown while the table is wider than its scroller and the
+#: fade kept while more of it lies to the right. Nothing here reads the record or changes a cell.
+SCROLL_SCRIPT = ("<script>(function () {\n"
+                 "  function mark() {\n"
+                 "    document.querySelectorAll('.sc-table-scroll').forEach(function (s) {\n"
+                 "      var over = s.scrollWidth > s.clientWidth;\n"
+                 "      var hint = s.previousElementSibling;\n"
+                 "      if (hint && hint.hasAttribute('data-scroll-hint')) hint.hidden = !over;\n"
+                 "      s.classList.toggle('is-clipped', over && Math.ceil(s.scrollLeft) + s.clientWidth < s.scrollWidth);\n"
+                 "    });\n"
+                 "  }\n"
+                 "  addEventListener('load', mark);\n"
+                 "  addEventListener('resize', mark);\n"
+                 "  document.addEventListener('scroll', mark, true);\n"
+                 "  if (document.fonts && document.fonts.ready) document.fonts.ready.then(mark);\n"
+                 "  mark();\n"
+                 "})();</script>\n")
 #: the setting-up list's Stage C rules (``watchlist.STAGE_C``, in its order), each
 #: with its words and the archived constants it reads
 STAGE_WORDS = {
@@ -544,7 +569,8 @@ def _table(label: str, head: list[str], rows: list[list], cls: str = "sc-table s
     cased = ' class="sc-case"'
     th = "".join(f'<th scope="col"{cased if h != h.lower() else ""}>{_e(h)}</th>' for h in head)
     body = "".join("<tr>" + "".join(f"<td>{_breakable(c)}</td>" for c in row) + "</tr>" for row in rows)
-    return (f'<div class="sc-table-scroll" role="region" aria-label="{_e(label)}" tabindex="0">'
+    return (f'<p class="sc-hint ss-scroll-hint" data-scroll-hint aria-hidden="true" hidden>{_e(SCROLL_HINT)}</p>'
+            f'<div class="sc-table-scroll" role="region" aria-label="{_e(label)}" tabindex="0">'
             f'<table class="{cls}"><thead><tr>{th}</tr></thead><tbody>{body}</tbody></table></div>')
 
 
@@ -2172,7 +2198,8 @@ def build(canonical_raw: bytes) -> str:
         f'every order. The broker notes it prints are labelled as SpicyStock\'s advice on entering an order.</p>'
         f'<p><a href="./">Back to the latest scan</a></p>{contents}</header>')
     body, _ = render(data)
-    return head + f'<body>\n<main class="sc-page sc-wrap sc-wrap--prose">{intro}{body}</main>\n</body>\n</html>\n'
+    return head + (f'<body>\n<main class="sc-page sc-wrap sc-wrap--prose">{intro}{body}</main>\n'
+                   + SCROLL_SCRIPT + '</body>\n</html>\n')
 
 
 def record_digest(page: str) -> str | None:
