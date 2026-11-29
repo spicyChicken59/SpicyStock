@@ -16910,7 +16910,27 @@ targeted for the first quarter of 2027, and no closing, termination or
 digest, so the record-derived fixtures regenerate with it, in the order this
 file gives.
 
-**Measured, mutation pass, CI:** on the PR.
+**Measured** (this sandbox, Python 3.12.3, Node 22, Chromium through
+Playwright 1.56.1): the `strategy` suite 65/65; the touched test files 1,095
+passed; the docs and publication-gate tests 116; screenshots at 320, 390 and
+1280 in both themes looked at. The full suite and the full smoke are CI's,
+recorded on the PR.
+
+**Mutation pass**, each mutant in its own detached worktree outside the
+repository, a page mutant rebuilding `docs/strategy.html` there before the
+judges ran: 12 mutants and a control, all 12 killed, the control alive. The
+mutants: the hint never shown, always shown, read aloud, placed after its
+table, dropped, or with other words; no resize or scroll listener; the fade
+kept at the table's end or blended into the card's colour; ZIM marked reviewed;
+the draft called applied. The script mutants each die in the `strategy` suite
+and in `test_the_scroll_script_measures_and_never_reads_the_record`, the fade
+colour in the two style tests. **One kill was for the wrong rule:** marking ZIM
+reviewed alone broke `event_risk`'s date consistency (an entry's review cannot
+postdate the registry's), so the test module failed to load. Run again with
+the registry's review date moved too, it fails the draft test and the three
+review-manifest tests, which pin the registry's digest. The draft test also
+fails when ZIM's entry changes in any other field, because the proposed entry
+copies it and would be stale.
 
 **Owner's step.** Review the ZIM draft before 3 December, or say "apply the
 ZIM draft" with the date.
