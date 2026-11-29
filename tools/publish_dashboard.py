@@ -191,10 +191,10 @@ def brief_files(root: Path) -> tuple[str, ...]:
 
 
 #: the most of ``strategy.html`` the gate reads. The page is prose and tables, and only its event
-#: registry, funnel and scorecard rows grow with a night: over the committed record, every page fixture
-#: and the 59 retained publications it measured 69,104 to 85,495 bytes (29 November 2026). A megabyte is
-#: over ten times that, so no night's page is refused for its size, and a file that is not the page is
-#: never read whole to look for its meta.
+#: registry, funnel and scorecard rows grow with a night: over the committed record, every page fixture,
+#: 59 retained publications and the two newest on main it measured 71,093 to 87,483 bytes (29 November
+#: 2026). A megabyte is over ten times that, so no night's page is refused for its size, and a file that
+#: is not the page is never read whole to look for its meta.
 MAX_STRATEGY_BYTES = 1024 * 1024
 
 

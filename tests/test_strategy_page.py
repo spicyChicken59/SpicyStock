@@ -333,7 +333,7 @@ def test_the_method_view_links_the_page():
     assert "el('a', { href: 'strategy.html', 'data-strategy-page': ''" in app
 
 
-def test_the_gate_serves_the_page_bound_to_the_committed_record_and_refuses_a_link_or_an_oversized_page(tmp_path):
+def test_the_gate_serves_the_page_bound_to_the_committed_record_and_refuses_a_link_or_an_oversized_page(tmp_path, monkeypatch):
     from tools import publish_dashboard as gate
     root = tmp_path
     docs = root / "docs"
@@ -357,6 +357,30 @@ def test_the_gate_serves_the_page_bound_to_the_committed_record_and_refuses_a_li
     (docs / sp.FILE).write_bytes(page + pad + b" ")
     with pytest.raises(RuntimeError, match="larger than its bound"):
         gate.strategy_files(root)
+    # and a file far past the bound is never read whole: the gate asks for one byte past the bound, once
+    (docs / sp.FILE).write_bytes(page + pad + pad + pad)
+    asked, opened = [], Path.open
+
+    class Counted:
+        def __init__(self, handle):
+            self.handle = handle
+
+        def read(self, size=-1):
+            asked.append(size)
+            return self.handle.read(size)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            self.handle.close()
+
+    with monkeypatch.context() as patched:
+        patched.setattr(Path, "open", lambda self, *a, **k: Counted(opened(self, *a, **k)) if self.name == sp.FILE
+                        else opened(self, *a, **k))
+        with pytest.raises(RuntimeError, match="larger than its bound"):
+            gate.strategy_files(root)
+    assert asked == [gate.MAX_STRATEGY_BYTES + 1]
     (docs / sp.FILE).unlink()
     (docs / sp.FILE).mkdir()
     with pytest.raises(RuntimeError, match="not a file"):
@@ -572,7 +596,7 @@ def test_the_module_types_no_number_of_its_own():
 
 
 #: where a smuggled number is put: after a module-level constant, or after a small function
-ANCHOR = '#: what the page prints for a value the record does not carry\nUNRECORDED = "not recorded"\n'
+ANCHOR = 'UNRECORDED = "not recorded"\n'
 FN = 'def _d(value) -> dict:\n    return value if isinstance(value, dict) else {}\n'
 SMUGGLED = {
     "digits in a module-level table string": (ANCHOR, 'CAVEATS = ("Never risk more than 3% of one name.",)\n'),
@@ -2073,6 +2097,16 @@ def test_the_go_live_gate_is_read_under_the_version_the_record_archived(publicat
                            "The gate this record's rules archive read true only when every condition held:")
     assert _conditions(old, "The gate this record") == list(go_live.CRITERIA_BY_VERSION[theirs])
     assert "This version also asked about outcomes: a settled-plan count and the committed ablation." in text
+    # each of that version's own conditions with the record's own number, in its own place
+    theirs_rules = old["rules"]["go_live"]
+    assert theirs_rules["min_settled_forward"] != theirs_rules["on_time_sessions"]
+    listed = items(old, "go-live")
+    assert listed.count(f"settled_forward_plans: at least {theirs_rules['min_settled_forward']} model plans settled, "
+                        "each picked since the archived rules last changed, from a forward publication.") == 1
+    assert listed.count("ablation_report: the pre-registered ablation's results are committed under the committed "
+                        "spec they name.") == 1
+    assert [ln for ln in listed if ln.startswith("on_time_sessions: the ")][0].startswith(
+        f"on_time_sessions: the {theirs_rules['on_time_sessions']} sessions up to the session before tonight's")
     assert paper + " The code's own gate, named as the code's and not this record's, holds these conditions:" in text
     assert _conditions(old, "This code reads a go-live gate") == list(go_live.CRITERIA_BY_VERSION[code])
     assert "No outcome is among the code's conditions: not a settled-plan count, a win rate, an expectancy or a study." in text
@@ -5462,6 +5496,10 @@ def test_the_handoff_says_its_rules_are_the_codes_and_no_records():
                  "orders.ENTRY_PHASES", "orders.CANCEL_ALL_REASONS", "morning.PRICE_STATES", "morning.LIMITS"):
         assert name in r.service, name                 # each is named in the page's closing list as the code's own
     assert not any(key.startswith(("orders.", "morning.")) for key in sp.archived_keys(r))
+    # and the closing note lists every one of them, by name, as read from the code as it stands
+    listed = "Read from the code as it stands, which no record archives: "
+    assert line(FULL, "sources", listed) == listed + ", ".join(r.service) + "."
+    assert len(r.service) == len(set(r.service)) > len(sp.SECTIONS)
 
 
 def test_the_morning_check_is_stated_with_the_collectors_own_policy(monkeypatch):
