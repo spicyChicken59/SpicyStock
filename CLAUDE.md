@@ -16922,9 +16922,10 @@ judges ran: 12 mutants and a control, all 12 killed, the control alive. The
 mutants: the hint never shown, always shown, read aloud, placed after its
 table, dropped, or with other words; no resize or scroll listener; the fade
 kept at the table's end or blended into the card's colour; ZIM marked reviewed;
-the draft called applied. The script mutants each die in the `strategy` suite
-and in `test_the_scroll_script_measures_and_never_reads_the_record`, the fade
-colour in the two style tests. **One kill was for the wrong rule:** marking ZIM
+the draft called applied. Each hint and script mutant dies in the `strategy`
+suite and in one page test (`test_the_scroll_script_measures_and_never_reads_the_record`
+for the hint never shown); the fade colour, which the browser suite does not
+judge, dies in the style test and the hint test. **One kill was for the wrong rule:** marking ZIM
 reviewed alone broke `event_risk`'s date consistency (an entry's review cannot
 postdate the registry's), so the test module failed to load. Run again with
 the registry's review date moved too, it fails the draft test and the three
