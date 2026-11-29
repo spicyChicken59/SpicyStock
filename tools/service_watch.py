@@ -1494,7 +1494,7 @@ def judge_morning(record: dict, receipt: dict | None, record_raw: bytes, now: da
         # slot wrote, and the file answers no longer say what that check found (``morning()`` says so, no alert)
         generated = _instant(receipt.get("generated_at")) if bound else None
         if done and writer and generated is not None and generated > cutoff \
-                and str(writer[0]["id"]) != str(first_run["id"]) and _created(writer[0]) > _created(first_run):
+                and _created(writer[0]) > _created(first_run):       # a later run: created after the one in the slot
             out["replaced"] = {"run": {name: first_run.get(name) for name in ("id", "created_at", "conclusion")},
                                "by": {name: writer[0].get(name) for name in ("id", "created_at")}}
             wrote += (f" That receipt was generated at {receipt['generated_at']}, after the entry window closed "
