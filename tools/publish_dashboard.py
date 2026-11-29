@@ -190,12 +190,21 @@ def brief_files(root: Path) -> tuple[str, ...]:
     return (brief.JSON_FILE, brief.MD_FILE)
 
 
+#: the most of ``strategy.html`` the gate reads. The page is prose and tables, and only its event
+#: registry, funnel and scorecard rows grow with a night: over the committed record, every page fixture,
+#: 59 retained publications and the two newest on main it measured 71,093 to 87,483 bytes (29 November
+#: 2026). A megabyte is over ten times that, so no night's page is refused for its size, and a file that
+#: is not the page is never read whole to look for its meta.
+MAX_STRATEGY_BYTES = 1024 * 1024
+
+
 def strategy_files(root: Path) -> tuple[str, ...]:
     """``strategy.html``, held to the committed record. The evening writes it
     from the record and CI's ``tools/build_strategy_page.py --check`` holds it
     to the code; nightly commits run no CI, so here the page's own meta must
     name the committed ``data.json``'s SHA-256, or the site would serve the
-    strategy beside another night's record. Standard library only."""
+    strategy beside another night's record. At most ``MAX_STRATEGY_BYTES`` of
+    it are read. Standard library only."""
     import hashlib
     import re
     path = root / 'docs' / 'strategy.html'
@@ -205,7 +214,11 @@ def strategy_files(root: Path) -> tuple[str, ...]:
         return ()
     if not path.is_file():
         raise RuntimeError('The strategy page is not a file.')
-    page = path.read_text(encoding='utf-8', errors='replace')
+    with path.open('rb') as handle:
+        raw = handle.read(MAX_STRATEGY_BYTES + 1)
+    if len(raw) > MAX_STRATEGY_BYTES:
+        raise RuntimeError('The strategy page is larger than its bound.')
+    page = raw.decode('utf-8', errors='replace')
     named = re.search(r'<meta name="spicystock-strategy" content="version [^;"]+; record sha256 ([0-9a-f]{64})">', page)
     record = hashlib.sha256((root / 'docs' / 'data.json').read_bytes()).hexdigest()
     if not named or named.group(1) != record:
