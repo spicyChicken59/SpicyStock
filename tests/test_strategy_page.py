@@ -66,7 +66,7 @@ def body_of(data: dict) -> str:
 def section_html(data: dict, anchor: str) -> str:
     found = re.findall(rf'<section class="sc-section" id="{re.escape(anchor)}">(.*?)</section>', body_of(data), re.S)
     assert len(found) == 1, anchor
-    return found[0]
+    return found[0].split("</h2>", 1)[1]            # the section's own body, under its eyebrow and heading
 
 
 def section_text(data: dict, anchor: str) -> str:
@@ -1712,3 +1712,503 @@ def test_no_archived_rule_is_left_unread_and_unnamed():
     assert not set(sp.OMITTED) & _read_and_archived(FULL)
     with edited(FULL, ("rules", "plan", "a_rule_added_later"), 7):
         assert "Archived by this record and stated by no rule above: plan.a_rule_added_later." in sources_text(FULL)
+
+
+# ------------- what the record does not archive: the code's, marked, or said not to have existed ----
+FROM_CODE = " (the code's; this record archived none)"
+CLOSING_ALL = "Every rule above is the rule this record archived in its rules, which is what its tickets were made under."
+CLOSING_SOME = ("Each rule above is the rule this record archived in its rules, which is what its tickets were made "
+                "under, except the values marked as the code's where they are printed: this record archives none of "
+                "those, and they are listed below.")
+
+
+def from_code_list(note: str) -> list[str]:
+    found = re.search(r"Read from the code because this record archives no such rule, and marked where each is "
+                      r"printed: ([^ ]+(?:, [^ ]+)*)\.", note)
+    return found.group(1).split(", ") if found else []
+
+
+def absent_list(note: str) -> list[str]:
+    found = re.search(r"Not archived by this record, and said where each would stand not to have existed when it "
+                      r"was made: ([^ ]+(?:, [^ ]+)*)\.", note)
+    return found.group(1).split(", ") if found else []
+
+
+def test_the_closing_sentence_claims_every_rule_only_when_nothing_was_read_from_the_code():
+    assert sp.FROM_CODE == FROM_CODE
+    for data in NAMED.values():
+        note = sources_text(data)
+        assert note.startswith(CLOSING_ALL) and FROM_CODE not in rules_above(data) and from_code_list(note) == []
+    with edited(FULL, ("rules", "plan", "max_stop_pct")):
+        note = sources_text(FULL)
+        assert note.startswith(CLOSING_SOME) and CLOSING_ALL not in note
+        assert from_code_list(note) == ["plan.max_stop_pct"]
+    # the same for a whole family the page fills from the code
+    with edited(FULL, ("rules", "dollar")):
+        note = sources_text(FULL)
+        assert note.startswith(CLOSING_SOME) and from_code_list(note) == ["dollar.min_move", "dollar.min_volume_exclusive"]
+
+
+def test_a_rule_read_from_the_code_prints_the_codes_value_marked_in_each_of_its_sentences(monkeypatch):
+    monkeypatch.setattr(plan, "MAX_STOP_PCT", 4.75)
+    with edited(FULL, ("rules", "plan", "max_stop_pct")):
+        marked = f"4.75%{FROM_CODE}"
+        assert f"which the stop is still within {marked} of the limit." in line(FULL, "ticket", "Limit (")
+        assert f"under the buy stop and within {marked} of the limit" in line(FULL, "ticket", "Stop:")
+        assert f"a stop more than {marked} under the limit withholds the ticket" in line(FULL, "setting-up", "Stop:")
+        assert f"and {marked} under the limit." in line(FULL, "size", "Every burst ticket takes")
+    # with the rule archived the code's value prints nowhere: the record's does, and the code's is named as moved
+    above = rules_above(FULL)
+    assert "4.75" not in above and FROM_CODE not in above
+    assert f"plan.max_stop_pct (record {json.dumps(FULL['rules']['plan']['max_stop_pct'])}, code 4.75)" in sources_text(FULL)
+
+
+@pytest.mark.parametrize("family, key, value, phrases", KEY_SENTENCES, ids=[f"{f}.{k}" for f, k, _, _ in KEY_SENTENCES])
+def test_a_rule_the_record_does_not_archive_is_marked_as_the_codes_or_said_absent_never_printed_bare(
+        family, key, value, phrases):
+    name = f"{family}.{key}"
+    anchors = sorted({anchor for anchor, _ in phrases})
+    before = {anchor: lines_of(FULL, anchor) for anchor in anchors}
+    with edited(FULL, ("rules", family, key)):
+        _, r = sp.render(FULL)
+        above, note = rules_above(FULL), sources_text(FULL)
+        after = {anchor: lines_of(FULL, anchor) for anchor in anchors}
+    assert not (name in r.from_code and name in r.absent)
+    for anchor in anchors:
+        assert after[anchor] != before[anchor], f"{name} is not archived and {anchor} still reads as if it were"
+    if name in r.from_code:
+        # the code's value, marked where it prints, listed, and the closing claim withdrawn
+        assert r.from_code == [name] == from_code_list(note) and note.startswith(CLOSING_SOME)
+        for anchor in anchors:
+            marks = sum(ln.count(FROM_CODE) for ln in after[anchor])
+            assert marks >= sum(1 for a, _ in phrases if a == anchor), (name, anchor, marks)
+    else:
+        # nothing of the code's stands in its place: the line says the rule did not exist, or the page's own
+        # word for a value the record does not carry
+        assert r.from_code == [] and FROM_CODE not in above and note.startswith(CLOSING_ALL)
+        if name in r.absent:
+            assert f"This record's rules archive no {name}:" in above and name in absent_list(note)
+            assert "did not exist when it was made." in above
+        else:
+            changed = [ln for anchor in anchors for ln in after[anchor] if ln not in before[anchor]]
+            assert changed and all(re.search(r"not recorded|unrecorded|archive no|cannot read|not stated here|"
+                                             r"the rules archive no|does not implement|does not know", ln) for ln in changed), changed
+
+
+#: what the page says when a whole family is gone from the rules: the names it says did not exist when the
+#: record was made (the family, or the keys of it whose rule arrived later). A family not listed here has
+#: always been archived, so every rule of it the page prints is then the code's, marked.
+FAMILY_ABSENT = {
+    "admission": ["admission"], "calendar": ["calendar"], "candidate_checks": ["candidate_checks"],
+    "cross_check": ["cross_check"], "earnings_risk": ["earnings_risk"], "event_risk": ["event_risk"],
+    "funnel": ["funnel"], "go_live": ["go_live"], "inputs": ["inputs"], "intraday": ["intraday"],
+    "review_selection": ["review_selection"], "sec_flags": ["sec_flags"], "timing": ["timing"],
+    "universe": ["universe"],
+    "grading": ["grading.discovery_version", "grading.reader_authority_version"],
+    "pipeline": ["pipeline.delivery_primary_et", "pipeline.stale_tolerance_fraction", "pipeline.seed_stale_version",
+                 "pipeline.reader_policy", "pipeline.reader_refusal_fraction"],
+    "plan": ["plan.limit_rule", "plan.allocation_policy"],
+    "record": ["record.intraday_fill"],
+}
+
+
+@pytest.mark.parametrize("family", sorted(FULL["rules"]))
+def test_a_family_the_record_does_not_archive_is_marked_or_said_absent_and_never_filled_in_silently(family):
+    read_before = {name for name in _read_and_archived(FULL) if name.split(".")[0] == family}
+    with edited(FULL, ("rules", family)):
+        _, r = sp.render(FULL)
+        above, note = rules_above(FULL), sources_text(FULL)
+    mine = [name for name in r.absent if name.split(".")[0] == family]
+    assert sorted(mine) == sorted(FAMILY_ABSENT.get(family, [])), mine
+    assert [name for name in r.absent if name.split(".")[0] != family] == []
+    for name in mine:
+        words = f"{name} family" if "." not in name else name
+        assert f"This record's rules archive no {words}:" in above and name in absent_list(note)
+    # a family said absent as a whole is never filled from the code
+    if family in mine:
+        assert r.from_code == [] and FROM_CODE not in above
+    else:
+        # every rule of it the page still reads is the code's, marked and listed
+        still = sorted(name for name in read_before if name in r.read and name not in mine)
+        assert sorted(r.from_code) == sorted(name for name in still if name in r.from_code)
+        assert set(r.from_code) <= read_before and (FROM_CODE in above) == bool(r.from_code)
+        assert from_code_list(note) == r.from_code
+        if not mine:
+            assert sorted(r.from_code) == sorted(read_before), sorted(read_before - set(r.from_code))
+
+
+def test_a_code_constant_that_moved_since_the_record_is_named_and_never_printed_as_the_records(monkeypatch):
+    monkeypatch.setattr(quality, "MIN_ER", 0.45)
+    monkeypatch.setattr(sp, "_CODE_RULES", {})
+    archived = FULL["rules"]["quality"]["min_er"]
+    above, note = rules_above(FULL), sources_text(FULL)
+    assert f"is at least {archived:g}, or the fit" in above and "0.45" not in above
+    assert f"quality.min_er (record {archived}, code 0.45)" in note and "The code has moved since this record." in note
+    # a value read by Rules.rule() -- the record's alone -- is compared with what the code archives now
+    monkeypatch.setattr(sp, "_CODE_RULES", {"cross_check": {"price_pct": 0.9}})
+    assert f"cross_check.price_pct (record {FULL['rules']['cross_check']['price_pct']}, code 0.9)" in sources_text(FULL)
+
+
+def test_the_code_has_moved_note_writes_values_as_json_does():
+    with edits(FULL, (("rules", "burst", "volume_above_prior"), False), (("rules", "burst", "min_volume"), None)):
+        note = sources_text(FULL)
+    assert "burst.volume_above_prior (record false, code true)" in note
+    assert "burst.min_volume (record null, code 100000)" in note
+    assert python_words(note, FULL) == []
+
+
+def test_a_registry_review_alone_moves_nothing_on_the_page(monkeypatch, tmp_path):
+    """The event registry is data, not a rule: a review of it changes the code's archived copy and its digest
+    (CI forces one every week or two), and the page -- which prints what the RECORD archived of the registry --
+    is byte for byte what it was, so ``--check`` stays current."""
+    registry = json.loads(event_risk.REGISTRY_PATH.read_text())
+    reviewed = copy.deepcopy(registry)
+    reviewed["reviewed_on"] = "2031-01-02"
+    reviewed["events"][0]["review_due"] = "2031-02-03"
+    path = tmp_path / "event-risk.json"
+    path.write_text(json.dumps(reviewed))
+    assert reviewed != registry and json.loads(path.read_text())["events"][0]["review_due"] == "2031-02-03"
+    raw = json.dumps(FULL, separators=(",", ":")).encode()
+    before = sp.build(raw)
+    assert FULL["rules"]["event_risk"]["registry"]["reviewed_on"] != "2031-01-02"
+    moved = {**event_risk.RULES, "event_risk.registry": reviewed,
+             "event_risk.registry_sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+    monkeypatch.setattr(event_risk, "RULES", moved)
+    monkeypatch.setattr(sp, "_CODE_RULES", {})
+    assert sp._code_rules()["event_risk"]["registry"]["reviewed_on"] == "2031-01-02"
+    assert sp.build(raw) == before
+    # the page still prints the record's registry, and a registry the RECORD archives differently does move it
+    with edited(FULL, ("rules", "event_risk", "registry", "reviewed_on"), "2031-01-02"):
+        assert sp.build(json.dumps(FULL, separators=(",", ":")).encode()) != before
+        assert "was reviewed on 2031-01-02" in section_text(FULL, "events")
+    # and it is the named exception that does it: with the registry compared like a rule, the review moves the page
+    assert sp.NOT_COMPARED == ("event_risk.registry", "event_risk.registry_sha256")
+    monkeypatch.setattr(sp, "NOT_COMPARED", ())
+    after = sp.build(raw)
+    assert after != before and "event_risk.registry_sha256 (record " in text_of(after)
+
+
+def test_the_nightly_universe_identity_is_read_by_no_rule_and_compared_with_nothing():
+    """The other archived value that moves every night: it is named as left out, and no night's identity
+    moves the page."""
+    assert "universe.identity" in sp.OMITTED
+    raw = sp.render(FULL)[0]
+    with edited(FULL, ("rules", "universe", "identity"), "0" * 64):
+        assert sp.render(FULL)[0] == raw
+
+
+# --------------------------------------------- the versions the record archived ----
+PUBLICATIONS = (
+    "7380a97605c7f16eb902421486c491a95b957cd7",   # 11 Sep 2026: the first real record
+    "43dcb8d7c6eb0d63c1825198aa161fc4d4caec80",   # 9 Oct 2026
+    "a0d9172e0a1a8077f0fc954349fe99c713d5feae",   # 4 Nov 2026
+    "35dc2cc087e67802e9b49dcc3666b4235b9f3db8",   # 18 Nov 2026
+    "f969d2f7cdbb8a613bae0d2ad3d22e3a34eb5979",   # 20 Nov 2026: the go-live gate's version 1
+    "1ef7d0844d4893b18f788b99e722e4be4f84d5c0",   # 25 Nov 2026: the gate's version 2, and the candidate checks
+)
+FIRST, GATE_V1, GATE_V2 = PUBLICATIONS[0], PUBLICATIONS[4], PUBLICATIONS[5]
+
+
+@pytest.fixture(scope="module")
+def publications():
+    """Real records, read from git by whole object id. A shallow checkout -- CI's -- carries only its tip, so
+    the named commits are fetched, exactly those and once; when they cannot be had the test fails with the
+    reason, and is never skipped."""
+    def present(c):
+        return subprocess.run(["git", "cat-file", "-e", f"{c}^{{commit}}"], cwd=ROOT, capture_output=True).returncode == 0
+    missing = [c for c in PUBLICATIONS if not present(c)]
+    if missing:
+        done = subprocess.run(["git", "fetch", "--quiet", "--no-tags", "--depth=1", "origin", *missing],
+                              cwd=ROOT, capture_output=True, text=True)
+        assert done.returncode == 0 and all(present(c) for c in missing), \
+            f"{len(missing)} publications are not in this checkout and could not be fetched: {done.stderr.strip()}"
+    return {c: json.loads(subprocess.check_output(["git", "show", f"{c}:docs/data.json"], cwd=ROOT))
+            for c in PUBLICATIONS}
+
+
+def test_the_publications_are_named_by_whole_object_id():
+    assert all(re.fullmatch(r"[0-9a-f]{40}", c) for c in PUBLICATIONS) and len(set(PUBLICATIONS)) == len(PUBLICATIONS)
+
+
+@pytest.mark.parametrize("commit", PUBLICATIONS, ids=[c[:8] for c in PUBLICATIONS])
+def test_over_a_real_publication_nothing_is_passed_off_as_that_records_rule(publications, commit):
+    data = publications[commit]
+    body, r = sp.render(data)
+    above, note = rules_above(data), sources_text(data)
+    assert python_words(text_of(body), data) == [] and "{" not in above and "}" not in above
+    # what the record never archived is said so where it would stand, and none of it is filled from the code
+    assert absent_list(note) == r.absent
+    for name in r.absent:
+        words = f"{name} family" if "." not in name else name
+        assert f"This record's rules archive no {words}:" in above
+        assert not [k for k in r.from_code if k == name or k.startswith(f"{name}.")]
+    # what was read from the code is marked where it prints, and the closing claim is made only without any
+    assert from_code_list(note) == r.from_code and (FROM_CODE in above) == bool(r.from_code)
+    assert note.startswith(CLOSING_SOME if r.from_code else CLOSING_ALL)
+    # a rule that record archived and this code no longer states is named, never dropped
+    left_out = re.search(r"Archived by this record and stated by no rule above: (.+?)\.(?: |$)", note)
+    assert sorted(sp.unread_keys(r)) == (left_out.group(1).split(", ") if left_out else [])
+
+
+def test_the_first_real_record_is_read_under_what_it_archived(publications):
+    """11 September 2026: no admission, no accepted-review requirement, no registry, no funnel, no stale
+    tolerance, the limit at the outer line, the buy stop at the close, no gate to go live by."""
+    data = publications[FIRST]
+    assert not set(data["rules"]) & {"admission", "event_risk", "funnel", "go_live", "review_selection"}
+    gates = items(data, "gates")
+    assert gates[2] == ("This record's rules archive no admission family: the discovery admission did not exist "
+                        "when it was made. It was no gate for this record.")
+    assert gates[3].endswith("the accepted-review requirement did not exist when it was made. It was no gate for "
+                             "this record.")
+    assert gates[5].endswith("the event registry did not exist when it was made. It was no gate for this record.")
+    # the budget is not called no gate: that record's own code had one, which this code does not state
+    assert gates[7] == ("This record's rules archive no plan.allocation_policy: the allocation that bursts and "
+                        "setting-up tickets share did not exist when it was made. The model budget that record's "
+                        "own code applied in its place is not stated here.")
+    assert line(data, "ticket", "Buy stop (").endswith("the rule this record was made under): the burst close itself.")
+    assert line(data, "ticket", "Limit:") == (
+        "Limit: This record's rules archive no plan.limit_rule: the limit set from the stop did not exist when it "
+        f"was made. The limit was the outer extension line itself: the close plus {data['rules']['plan']['entry_above_pct']:g}%.")
+    assert "A night with any stock's bars ending early was degraded." in section_text(data, "coverage")
+    assert "this record's rules archive no gate this code can read" in section_text(data, "go-live")
+
+
+def test_the_buy_stop_rule_is_the_one_the_record_was_made_under():
+    close = 50.0
+    cents, fraction = FULL["rules"]["plan"]["trigger_cents"], FULL["rules"]["plan"]["trigger_fraction"]
+    assert FULL["rules"]["plan"]["burst_trigger_rule"] == plan.BURST_TRIGGER_RULE == "close_plus_cushion"
+    assert line(FULL, "ticket", "Buy stop (") == (
+        f"Buy stop (close_plus_cushion, the rule this record was made under): the burst close plus the larger of "
+        f"${cents:,.2f} and {fraction * 100:g}% of the close.")
+    assert plan.burst_trigger(close, "close_plus_cushion") == round(close + max(cents, close * fraction), 2) > close
+    assert "the buy stop a cushion over the burst close" in table(FULL, "whose", "Whose each part is")[0][1]
+    for change in ((("rules", "plan", "burst_trigger_rule"), "close"), (("rules", "plan", "burst_trigger_rule"),)):
+        with edited(FULL, *change):
+            assert plan.archived_burst_trigger_rule(FULL["rules"]) == plan.LEGACY_BURST_TRIGGER_RULE == "close"
+            assert line(FULL, "ticket", "Buy stop (") == (
+                "Buy stop (close, the rule this record was made under): the burst close itself.")
+            whose = table(FULL, "whose", "Whose each part is")[0][1]
+            assert "the buy stop at the burst close itself" in whose and "cushion" not in whose
+            assert "plan.burst_trigger_rule (record close, code close_plus_cushion)" in sources_text(FULL)
+    assert plan.burst_trigger(close, "close") == close
+    # a rule this code does not implement is named as the record wrote it, and never read as one it knows
+    with edited(FULL, ("rules", "plan", "burst_trigger_rule"), "close_minus_a_cent"):
+        with pytest.raises(ValueError):
+            plan.archived_burst_trigger_rule(FULL["rules"])
+        bought = line(FULL, "ticket", "Buy stop (")
+        assert bought == ("Buy stop (close_minus_a_cent, the rule this record was made under): not stated here: this "
+                          "code does not implement the rule this record archives.")
+        assert "the buy stop under a rule this code does not implement" in table(FULL, "whose", "Whose each part is")[0][1]
+
+
+def _burst(close=100.0, low=97.0, high=100.5, **more):
+    account = plan.Account(equity=30000, risk_pct=0.5, max_position_pct=25, max_open_positions=4)
+    return plan.burst_plan(ticker="T", close=close, low=low, high=high, open_=low, prev_close=close / 1.05,
+                           gain_pct=5.0, account=account, trigger_rule=plan.BURST_TRIGGER_RULE, **more)
+
+
+def test_the_limit_rule_is_the_one_the_record_archived():
+    rules = FULL["rules"]["plan"]
+    assert rules["limit_rule"] == plan.LIMIT_RULE == "stop_constrained"
+    above, max_stop = rules["entry_above_pct"], rules["max_stop_pct"]
+    assert line(FULL, "ticket", "Limit (") == (
+        f"Limit (stop_constrained): the close plus {above:g}% (the outer extension line), narrowed to the highest "
+        f"price at which the stop is still within {max_stop:g}% of the limit.")
+    # the code: a stop near the close leaves the limit at the outer line, a stop further off narrows it to the
+    # highest price that keeps the stop inside his line
+    near, far = _burst(low=99.9), _burst(low=97.0)
+    assert near["limit"] == near["day2_spent_above"] == round(100.0 * (1 + above / 100), 2)
+    assert far["limit"] < far["day2_spent_above"] and far["limit_basis"] == "stop_line"
+    assert (far["limit"] - far["stop"]) / far["limit"] * 100 <= max_stop < (far["limit"] + 0.01 - far["stop"]) / (far["limit"] + 0.01) * 100
+    assert "the limit set from the stop" in table(FULL, "whose", "Whose each part is")[0][1]
+    assert any(i.startswith("Every burst ticket takes the stop-risk multiplier") for i in items(FULL, "size"))
+    with edited(FULL, ("rules", "plan", "limit_rule")):
+        assert line(FULL, "ticket", "Limit:") == (
+            "Limit: This record's rules archive no plan.limit_rule: the limit set from the stop did not exist when it "
+            f"was made. The limit was the outer extension line itself: the close plus {above:g}%.")
+        assert "the limit at the outer extension line" in table(FULL, "whose", "Whose each part is")[0][1]
+        # with the limit at the outer line a stop need not be past the ideal line: no such bullet is printed
+        assert not any("stop-risk multiplier: its limit is set from its stop" in i for i in items(FULL, "size"))
+    with edited(FULL, ("rules", "plan", "limit_rule"), "limit_at_the_moon"):
+        assert line(FULL, "ticket", "Limit (") == ("Limit (limit_at_the_moon): not stated here: this code does not "
+                                                   "implement the limit rule this record archives.")
+        assert "the limit under a rule this code does not implement" in table(FULL, "whose", "Whose each part is")[0][1]
+
+
+PAPER = ("This code reads a go-live gate as live only under version {code} (orders.live_ready()); this record's rules "
+         "archive {theirs}, so an orders.json made from this record is paper whatever its conditions read.")
+
+
+def _conditions(data: dict, opens: str) -> list[str]:
+    """The keys of the conditions listed under the paragraph that opens with ``opens``."""
+    markup = section_html(data, "go-live")
+    listed = re.search(r"<ul>(.*?)</ul>", markup[markup.index(opens):], re.S).group(1)
+    return [text_of(li).split(":")[0] for li in re.findall(r"<li>(.*?)</li>", listed, re.S)]
+
+
+def test_the_go_live_gate_is_read_under_the_version_the_record_archived(publications):
+    code = go_live.VERSION
+    # the record's own version is the code's: its conditions are the gate's, and until they hold the file is paper
+    for data in (FULL, publications[GATE_V2]):
+        assert go_live.archived_version(data["rules"]) == code
+        text = section_text(data, "go-live")
+        assert text.startswith(f"Whether an execution agent may treat orders.json as live rather than paper (version "
+                               f"{code}). It is true only when every condition holds:")
+        assert _conditions(data, "It is true only when every condition holds") == list(go_live.CRITERIA_BY_VERSION[code])
+        assert "Until it is true, orders.json is paper only." in text and "This code reads a go-live gate" not in text
+        assert "This code reads a go-live gate" not in section_text(data, "handoff")
+        assert "No outcome is a condition: not a settled-plan count, a win rate, an expectancy or a study." in text
+    # an older version: its conditions are listed as the record's, the code's own beside them and named as the
+    # code's, and both sections say the file this code would write from that record is paper
+    old = publications[GATE_V1]
+    theirs = go_live.archived_version(old["rules"])
+    assert theirs == 1 != code
+    text, paper = section_text(old, "go-live"), PAPER.format(code=code, theirs=f"version {theirs}")
+    assert text.startswith("Whether an execution agent may treat orders.json as live rather than paper (version 1). "
+                           "The gate this record's rules archive read true only when every condition held:")
+    assert _conditions(old, "The gate this record") == list(go_live.CRITERIA_BY_VERSION[theirs])
+    assert "This version also asked about outcomes: a settled-plan count and the committed ablation." in text
+    assert paper + " The code's own gate, named as the code's and not this record's, holds these conditions:" in text
+    assert _conditions(old, "This code reads a go-live gate") == list(go_live.CRITERIA_BY_VERSION[code])
+    assert "No outcome is among the code's conditions: not a settled-plan count, a win rate, an expectancy or a study." in text
+    assert "Until it is true, orders.json is paper only." not in text
+    assert paper in section_text(old, "handoff")
+    # the code agrees: with every one of that record's conditions met, the file is still paper
+    met = copy.deepcopy(old)
+    for criterion in met["run"]["go_live"]["criteria"]:
+        criterion["met"] = True
+    met["run"]["go_live"].update(ready=True, reasons=[])
+    assert orders.live_ready(met)["value"] is False and orders.live_ready(old)["value"] is False
+    # a version this code cannot read lists nothing as the record's; no gate at all says it did not exist
+    with edited(FULL, ("rules", "go_live", "version"), code + 3):
+        text = section_text(FULL, "go-live")
+        assert f"This record archives go-live version {code + 3}, which this code cannot read: no condition of it is listed." in text
+        assert PAPER.format(code=code, theirs=f"version {code + 3}") in text
+        assert PAPER.format(code=code, theirs=f"version {code + 3}") in section_text(FULL, "handoff")
+        assert orders.live_ready(FULL)["value"] is False
+    with edited(FULL, ("rules", "go_live")):
+        text = section_text(FULL, "go-live")
+        assert text.startswith("This record's rules archive no go_live family: the go-live gate did not exist when it was made.")
+        assert PAPER.format(code=code, theirs="no gate this code can read") in text
+        assert PAPER.format(code=code, theirs="no gate this code can read") in section_text(FULL, "handoff")
+        assert orders.live_ready(FULL)["value"] is False
+
+
+def test_a_gate_whose_conditions_all_hold_reads_live_only_under_the_codes_version():
+    """What "it is true only when every condition holds" and "until it is true, paper" rest on: the code makes
+    the file live exactly when a gate of its own version says every one of its conditions holds."""
+    from tests.test_go_live import _live, _unmet
+    assert orders.live_ready(FULL)["value"] is False
+    assert orders.live_ready(_live(copy.deepcopy(FULL)))["value"] is True
+    for key in go_live.CRITERIA:
+        short = orders.live_ready(_unmet(_live(copy.deepcopy(FULL)), key))
+        assert short["value"] is False and short["reasons"] == [key]
+
+
+def test_the_reads_causes_are_the_archived_versions():
+    for version, causes in reader_coverage.FAILURES_BY_VERSION.items():
+        with edited(FULL, ("rules", "pipeline", "reads_version"), version):
+            said = line(FULL, "reader", "The night's reads (")
+        assert said == (f"The night's reads (version {version}) count a name without an accepted reading by its cause: "
+                        + ", ".join(causes) + ".")
+        # the code counts by exactly those words under that version
+        block = reader_coverage.reads([], admitted_grades=("A+",), refusal_fraction=0.25, version=version)
+        assert tuple(block["causes"]) == causes and block["version"] == version
+    unknown = max(reader_coverage.FAILURES_BY_VERSION) + 3
+    with edited(FULL, ("rules", "pipeline", "reads_version"), unknown):
+        assert line(FULL, "reader", "This record's reads are of version") == (
+            f"This record's reads are of version {unknown}, which this code cannot read: no cause is listed.")
+    # rules that archive no reads version: the block's own version says which causes it counted
+    own = FULL["run"]["reads"]["version"]
+    with edited(FULL, ("rules", "pipeline", "reads_version")):
+        assert line(FULL, "reader", "The night's reads (") == (
+            f"The night's reads (the rules archive no reads version; this record's own block is version {own}) count "
+            "a name without an accepted reading by its cause: "
+            + ", ".join(reader_coverage.FAILURES_BY_VERSION[own]) + ".")
+
+
+def test_the_stale_tolerance_is_stated_under_the_version_the_record_archived():
+    rules = FULL["rules"]["pipeline"]
+    version, first_from = rules["input_tolerance_version"], inputs.FIRST_SESSIONS_VERSION
+    said = line(FULL, "coverage", "Status only, never a gate:")
+    first_words = ("A stock whose request window holds no bar before the signal session is counted beside that tail "
+                   "against the same limit.")
+    assert version >= first_from and first_words in said and f"(tolerance version {version})" in said
+    with edited(FULL, ("rules", "pipeline", "input_tolerance_version"), first_from - 1):
+        older = line(FULL, "coverage", "Status only, never a gate:")
+        assert first_words not in older and f"(tolerance version {first_from - 1})" in older
+    # before the longer bound: a stale frame one session behind, and no bound to print
+    with edited(FULL, ("rules", "pipeline", "stale_sessions_max")):
+        first = line(FULL, "coverage", "Status only, never a gate:")
+        assert ("each ends on the session before the signal session (This record's rules archive no "
+                "pipeline.stale_sessions_max: a longer bound did not exist when it was made.)") in first
+        assert "reads the session it missed again." in first and "the newest" not in first
+    with edited(FULL, ("rules", "pipeline", "stale_tolerance_fraction")):
+        assert line(FULL, "coverage", "This record's rules archive no pipeline.stale_tolerance_fraction") == (
+            "This record's rules archive no pipeline.stale_tolerance_fraction: the stale tolerance did not exist when "
+            "it was made. A night with any stock's bars ending early was degraded.")
+        assert "Status only, never a gate" not in section_text(FULL, "coverage")
+    with edited(FULL, ("rules", "pipeline", "input_tolerance_version")):
+        own = FULL["run"]["input_tolerance"]["version"]
+        assert f"(the rules archive no tolerance version; this record's own block is version {own})" in line(
+            FULL, "coverage", "Status only, never a gate:")
+
+
+def test_the_earnings_warning_lists_current_reports_only_under_rules_that_archive_them():
+    current = ("current_report_forms", "recent_report_days", "max_current_reports", "material_items")
+    assert set(current) <= {k.split(".", 1)[1] for k in earnings_risk.RULES}
+    said = line(FULL, "events", "Each ticket carries an earnings warning")
+    assert "It also lists the issuer's current reports (" in said and "holds the ticket for a person's review" in said
+    with edits(FULL, *((("rules", "earnings_risk", key),) for key in current)):
+        older = line(FULL, "events", "Each ticket carries an earnings warning")
+        assert "It also lists the issuer's current reports" not in older and "material item" not in older.replace(
+            "earnings_risk.material_items", "")
+        assert ("This record's rules archive no earnings_risk.material_items: the reading of each ticket's recent "
+                "current reports did not exist when it was made.") in older
+        assert older.startswith("Each ticket carries an earnings warning (")
+
+
+def test_the_feasible_conditions_are_the_archived_policys_own(publications):
+    """The review selection's first policy had no discovery admission to ask; the page lists what a candidate
+    needed under the policy the record archived, and the code agrees for a name the admission stops."""
+    v1, v2 = review_selection.POLICY_V1, review_selection.POLICY
+    assert FULL["rules"]["review_selection"]["policy"] == v2
+    route = sp.FEASIBLE_WORDS[review_selection.ROUTE_BLOCKER]
+    assert route == "the discovery admission admits it" and route in line(FULL, "reader", "The feasible candidates")
+    stopped = {"ticker": "T", "grade_mechanical": "A+", "vetoes": [], "admission": {"admitted": False},
+               "plan": {"eligible": True, "shares": 5, "action": "buy", "event_risk": {"blocked": False}}}
+    assert review_selection.ROUTE_BLOCKER in review_selection.blockers(stopped, ("A+", "A"), policy=v2)
+    assert review_selection.ROUTE_BLOCKER not in review_selection.blockers(stopped, ("A+", "A"), policy=v1)
+    older = publications[PUBLICATIONS[1]]
+    assert older["rules"]["review_selection"]["policy"] == v1
+    said = line(older, "reader", "The feasible candidates")
+    assert route not in said
+    for blocker in review_selection.BLOCKERS_BY_POLICY[v1]:
+        assert sp.FEASIBLE_WORDS[blocker] in said
+    with edited(FULL, ("rules", "review_selection", "policy"), "another_policy"):
+        said = line(FULL, "reader", "The feasible candidates")
+        assert ("This code does not know that policy, so what made a candidate feasible under it is not listed."
+                in said) and route not in said
+
+
+def test_the_gates_name_their_stages_under_the_funnel_version_the_record_archived():
+    labels = FULL["funnel"]["labels"]
+    for version, stages in funnel_rules.REACTION_STAGES_BY_VERSION.items():
+        with edited(FULL, ("rules", "funnel", "version"), version):
+            named = [gate.split("The funnel names a candidate stopped here: ")[1] if "The funnel names" in gate else ""
+                     for gate in items(FULL, "gates")[:len(sp.GATES)]]
+        want = ["; ".join(labels[s] for s in shown if s in stages and s in labels) for _, _, _, _, shown in sp.GATES]
+        assert named == [w + "." if w else "" for w in want]
+        for newer in (s for s in funnel_rules.REACTION_STAGES if s not in stages):
+            assert not any(labels[newer] in gate for gate in named), (version, newer)
+    assert set(funnel_rules.REACTION_STAGES_BY_VERSION[1]) < set(funnel_rules.REACTION_STAGES_BY_VERSION[funnel_rules.VERSION])
+    unknown = max(funnel_rules.REACTION_STAGES_BY_VERSION) + 3
+    with edited(FULL, ("rules", "funnel", "version"), unknown):
+        text = section_text(FULL, "gates")
+        assert "This record's funnel is of a version this code cannot read. No stage names are printed beside the gates." in text
+        assert "The funnel names a candidate stopped here" not in text
+    with edited(FULL, ("rules", "funnel")):
+        text = section_text(FULL, "gates")
+        assert ("This record's rules archive no funnel family: the candidate funnel did not exist when it was made. "
+                "No stage names are printed beside the gates.") in text
+        assert "The funnel names a candidate stopped here" not in text

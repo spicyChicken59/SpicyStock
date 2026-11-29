@@ -162,7 +162,8 @@ GATES = (
     ("event", "The event registry does not block it.", ("event_risk", None), "the event registry", ("event",)),
     ("whole_share", "Its risk budget buys a whole share at the limit.", None, None, ("sizing",)),
     ("allocation", "The allocation has a free slot and the cash for it.", ("plan", "allocation_policy"),
-     "the combined allocation", ("allocation_occupied", "allocation_slot", "allocation_cash", "allocation_unknown")),
+     "the allocation that bursts and setting-up tickets share",
+     ("allocation_occupied", "allocation_slot", "allocation_cash", "allocation_unknown")),
 )
 #: the checklist's archived constants, letter by letter in the checklist's own order
 #: (``quality.LETTERS`` then ``quality.EXTRA_CHECKS``): the second-day rule, the
@@ -187,6 +188,11 @@ BUY_STOP_WORDS = {"close_plus_cushion": "the buy stop a cushion over the burst c
 #: how the whose-table words the limit, by the limit rule the record archived (None: it archives none)
 LIMIT_WORDS = {"stop_constrained": "the limit set from the stop", None: "the limit at the outer extension line"}
 
+#: what a gate's line adds where the record archives none of the rule the gate arrived with (None: any
+#: gate with no words of its own). The budget is the exception: a record made before the shared allocation
+#: still had a model budget, which the code that made it applied and this code does not state
+GATE_ABSENT = {None: "It was no gate for this record.",
+               "allocation": "The model budget that record's own code applied in its place is not stated here."}
 #: the gates the funnel cannot order by itself, in the precedence it names a constructed plan by when
 #: the plan fails more than one (``funnel._planned_stage()`` over ``plan.cash_budget()``'s cuts)
 PLAN_PRECEDENCE = ("event", "geometry", "sizing", "allocation_occupied", "allocation_slot", "allocation_cash")
@@ -837,9 +843,15 @@ def coverage(data: dict, r: Rules) -> str:
     if seed is not None:
         items.append(f"<li>A stale stock on the seed list alone, not in the directory, is named (seed check version "
                      f"{_e(_g(seed))}).</li>")
+    else:
+        items.append("<li>" + r.missing("pipeline", "seed_stale_version", "the seed check of the stale stocks")
+                     + "</li>")
     if r.has("inputs"):
         items.append(f"<li>The input ledger (version {_e(_g(r.rule('inputs', 'version')))}) reconciles every "
                      "intended stock to its outcome.</li>")
+    else:
+        items.append("<li>" + r.missing("inputs", None, "the input ledger that reconciles every intended stock")
+                     + "</li>")
     acceptance = _d(_d(run.get("coverage")).get("acceptance"))
     tonight = ""
     if acceptance:
@@ -1201,7 +1213,8 @@ def admission_section(data: dict, r: Rules) -> str:
     return (
         f"<p><code>{_e(_text(policy))}</code> (version {_e(_g(version))}), the owner's decision.</p><ul>"
         f"<li>A candidate the burst scan found (a route of {_codes(routes)}) is admitted.</li>"
-        f"<li>A candidate only the dollar scan found is admitted only when its checklist checks {_e(named)} passed. A "
+        f"<li>A candidate only the dollar scan found is admitted only when its checklist checks "
+        f"{_e(named + _mark(checks))} passed. A "
         "check that could not be read is not a pass.</li>"
         "<li>A candidate that is not admitted keeps its checklist grade as research. It gets no plan, no ticket and "
         "no chart read. Admission is never a grade.</li></ul>"
@@ -1255,6 +1268,10 @@ def reader(data: dict, r: Rules) -> str:
     if contract is not None:
         parts.append(f"<p>The request tells the reader which scan found the candidate and which of that scan's rules "
                      f"apply to it (discovery contract version {_e(_g(contract))}).</p>")
+    else:
+        parts.append("<p>" + r.missing("grading", "discovery_version", "the discovery contract, which tells the reader "
+                                       "which scan found a candidate and which of that scan's rules apply to it,")
+                     + "</p>")
     if authority is not None:
         versions = (f"reader authority version {_e(_g(authority))}"
                     + (f", request version {_e(_g(request))}" if request is not None else
@@ -1289,7 +1306,10 @@ def reader(data: dict, r: Rules) -> str:
             + (f" -- or up to {_e(_g(floor))} where that is more, a floor that never reaches every read --"
                if floor is not None else "")
             + " do not degrade the night, while every other read was accepted and no refused name is a name the "
-              "light would have planned. A night with no accepted read is unavailable, whatever refused it.</p>")
+              "light would have planned. A night with no accepted read is unavailable, whatever refused it."
+            + ("" if floor is not None else
+               " " + r.missing("pipeline", "reader_refusal_min", "a floor under that share of the reads"))
+            + "</p>")
         version = r.rule("pipeline", "reads_version")
         causes = r.code("reader_coverage.FAILURES_BY_VERSION", reader_coverage.FAILURES_BY_VERSION)
         # the rules archive the block's version from its second on; a record from before says its own
@@ -1338,10 +1358,10 @@ def _stage_names(data: dict, r: Rules) -> dict:
 def gates(data: dict, r: Rules) -> str:
     names = _stage_names(data, r)
     items = []
-    for _, words, needs, what, stages in GATES:
+    for key, words, needs, what, stages in GATES:
         if needs is not None and not r.has(*needs):
-            # a gate that arrived with a rule this record does not archive was not a gate that night
-            items.append(f"<li>{r.missing(*needs, what)} It was no gate for this record.</li>")
+            # a gate that arrived with a rule this record does not archive was not that gate that night
+            items.append(f"<li>{r.missing(*needs, what)} {_e(GATE_ABSENT.get(key, GATE_ABSENT[None]))}</li>")
             continue
         said = [names[s] for s in stages if s in names]
         items.append(f"<li>{_e(words)}"
@@ -1847,7 +1867,8 @@ def scorecard(data: dict, r: Rules) -> str:
         "session replaces a plan it issues again, and a plan it no longer issues stays.</li></ul>"
         + tonight
         + ("<p class=\"sc-hint\">The record's own reading of it"
-           + (f" (version {_e(_g(version))})" if version is not None else "") + ":</p><ul>"
+           + (f" (version {_e(_g(version))})" if version is not None else
+              " (the rules archive no version of it)") + ":</p><ul>"
            + "".join(f"<li>{_e(s)}</li>" for s in sentences) + "</ul>" if sentences
            else _tonight(None, "this record carries no reading of its scorecard.")))
 
