@@ -344,7 +344,6 @@ OMITTED = (
     "calendar.schedule_future_days",
     "provenance.version", "provenance.canonicalization",
     "universe.sample_limit", "universe.identity",
-    "breadth.penny",
     "timing.bases", "timing.limits",
     "plan.pdt_equity_usd", "plan.pdt_max_day_trades", "plan.pdt_window_days", "plan.pdt_rule_deleted_on",
     "plan.pdt_phase_in_ends", "plan.gfv_limit", "plan.gfv_window_months", "plan.gfv_restriction_days",
@@ -955,6 +954,7 @@ def market(data: dict, r: Rules) -> str:
     month = r.get("breadth", "month_sessions", breadth.MONTH_SESSIONS)
     span = r.get("breadth", "quarter_sessions", breadth.QUARTER_SESSIONS)
     span_pct = r.get("breadth", "quarter_move_pct", breadth.QUARTER_MOVE_PCT)
+    penny = r.get("breadth", "penny", breadth.PENNY)
     counts = (
         "<ul>"
         f"<li>Up {_e(_g(burst_pct))}%: the close at least {_e(_g(burst_pct))}% over the previous close, on at least "
@@ -962,7 +962,8 @@ def market(data: dict, r: Rules) -> str:
         "with the same volume tests.</li>"
         f"<li>Up or down off an extreme: the close {_e(_g(span_pct))}% "
         f"or more over the lowest close, or under the highest, of the last "
-        f"{_e(_g(span))} sessions.</li>"
+        f"{_e(_g(span))} sessions, measured with {_e(_usd(penny))} added to each price (the published "
+        f"formula's guard against a price near nothing).</li>"
         f"<li>Up or down a month: the close {_e(_g(r.get('breadth', 'month_move_pct', breadth.MONTH_MOVE_PCT)))}%, or "
         f"{_e(_g(big))}%, or more away from the close {_e(_g(month))} sessions earlier, when that close was at least "
         f"{_e(_usd(r.get('breadth', 'min_month_price', breadth.MIN_MONTH_PRICE)))}.</li>"
@@ -971,7 +972,8 @@ def market(data: dict, r: Rules) -> str:
         f"{_e(_dollars(r.get('breadth', 'min_dollar_volume_20', breadth.MIN_DOLLAR_VOLUME_20)))}.</li>"
         f"<li>Counted, shown and part of no rule: stocks {_e(_g(r.get('breadth', 'move_13_pct', breadth.MOVE_13_PCT)))}% "
         f"or more off their lowest or highest close of the last "
-        f"{_e(_g(r.get('breadth', 'sessions_34', breadth.SESSIONS_34)))} sessions, and the share closing above their "
+        f"{_e(_g(r.get('breadth', 'sessions_34', breadth.SESSIONS_34)))} sessions (with the same guard), and the "
+        f"share closing above their "
         f"{_e(_g(r.get('breadth', 'ma_sessions', breadth.MA_SESSIONS)))}-session average.</li>"
         f"<li>The ratios: the up counts over the down counts across {_e(_g(short_n))} and {_e(_g(long_n))} sessions, "
         f"each rounded to {_e(_g(r.code('breadth.RATIO_DECIMALS', breadth.RATIO_DECIMALS)))} places and compared "
@@ -1063,7 +1065,8 @@ def discovery(data: dict, r: Rules) -> str:
         f"<li>The episodic pivot: the close more than {_e(_g(ep_ratio))}× the previous close, on more than "
         f"{_e(_g(r.get('ep', 'volume_mult_exclusive', scans.EP_VOLUME_MULT)))}× the average volume of the "
         f"{_e(_g(r.get('ep', 'avg_volume_sessions', scans.EP_VOLUME_SESSIONS)))} sessions before and at least "
-        f"{_e(_int(r.get('ep', 'min_volume', scans.EP_MIN_VOLUME)))} shares; and its variant on at least "
+        f"{_e(_int(r.get('ep', 'min_volume', scans.EP_MIN_VOLUME)))} shares; and a volume-only variant, which asks "
+        f"nothing of the day's gain: at least "
         f"{_e(_int(r.get('ep_9m', 'min_volume', scans.EP9M_MIN_VOLUME)))} shares at a price of at least "
         f"{_e(_usd(r.get('ep_9m', 'min_price', scans.MIN_PRICE)))}.</li>"
         f"<li>The trend-intensity low-risk entry: a trend-intensity ratio of at least "

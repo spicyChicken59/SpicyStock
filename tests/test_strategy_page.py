@@ -775,13 +775,16 @@ KEY_SENTENCES = (
     ('breadth', 'move_13_pct', 13.37, (
         ('market', 'and part of no rule: stocks 13.37% or more off their lowest'),
     )),
+    ('breadth', 'penny', 0.08, (
+        ('market', 'the last 65 sessions, measured with $0.08 added to each price (the'),
+    )),
     ('breadth', 'quarter_move_pct', 25.37, (
         ('market', 'down off an extreme: the close 25.37% or more over the lowest'),
         ('market', 'never the verdict: fewer stocks down 25.37% off their 65-session high than'),
         ('market', 'Tonight: 0 stocks down 25.37% off their 65-session high against'),
     )),
     ('breadth', 'quarter_sessions', 68, (
-        ('market', 'under the highest, of the last 68 sessions.'),
+        ('market', 'under the highest, of the last 68 sessions, measured with $0.01 added'),
         ('market', 'fewer stocks down 25% off their 68-session high than the scaled 200'),
         ('market', '0 stocks down 25% off their 68-session high against the scaled 1:'),
     )),
@@ -811,7 +814,7 @@ KEY_SENTENCES = (
         ('market', 'threshold is his reading over about 6,503 stocks, so it is scaled'),
     )),
     ('breadth', 'sessions_34', 37, (
-        ('market', 'or highest close of the last 37 sessions, and the share closing'),
+        ('market', 'or highest close of the last 37 sessions (with the same guard),'),
     )),
     ('breadth', 'up50_month_hot', 23, (
         ('market', 'more than 23 names up 50% within a'),
@@ -965,7 +968,7 @@ KEY_SENTENCES = (
         ('discovery', 'episodic pivot: the close more than 1.41× the previous close, on more'),
     )),
     ('ep', 'min_volume', 300003, (
-        ('discovery', '50 sessions before and at least 300,003 shares; and its variant on'),
+        ('discovery', '50 sessions before and at least 300,003 shares; and a volume-only variant,'),
     )),
     ('ep', 'volume_mult_exclusive', 6, (
         ('discovery', 'the previous close, on more than 6× the average volume of the'),
@@ -974,7 +977,7 @@ KEY_SENTENCES = (
         ('discovery', 'at a price of at least $3.37.'),
     )),
     ('ep_9m', 'min_volume', 9000003, (
-        ('discovery', 'and its variant on at least 9,000,003 shares at a price of'),
+        ('discovery', "of the day's gain: at least 9,000,003 shares at a price of"),
         ('exits', '(the episodic pivot on at least 9,000,003 shares), carried over by this'),
     )),
     ('event_risk', 'coverage', 'manual_known_events_only_qzx', (
@@ -2212,3 +2215,765 @@ def test_the_gates_name_their_stages_under_the_funnel_version_the_record_archive
         assert ("This record's rules archive no funnel family: the candidate funnel did not exist when it was made. "
                 "No stage names are printed beside the gates.") in text
         assert "The funnel names a candidate stopped here" not in text
+
+
+# ------------------------------------------------------- whose each part is ----
+NUMBER_NAMES = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five"}
+CLASS_LIST = r"(?:PRIMARY|LATER BONDE|B\*|V|SECONDARY|DERIVED|P|R)"
+CLASS_NOTE = re.compile(rf" \(({CLASS_LIST}(?:, {CLASS_LIST})*)\)")
+
+
+def sheet_table(heading: str) -> list[list[str]]:
+    """The rows of the first table under a heading of the rule sheet, cells as written."""
+    part = SHEET.split(f"## {heading}\n", 1)[1].split("\n## ", 1)[0]
+    rows = [ln for ln in part.splitlines() if ln.startswith("| ")]
+    return [[c.strip() for c in ln.strip("|").split(" | ")] for ln in rows[1:]]
+
+
+def test_the_whose_table_and_the_classes_say_what_the_rule_sheet_says():
+    """The rule sheet is where the project says whose each part is. The page says the same, cell for
+    cell: the sheet's sentence with its class notes lifted into the page's third column, the day
+    numbers and the letter count it spells out printed from the record's rules, and one date left out."""
+    rules = FULL["rules"]
+    entry_day, trail_day = rules["plan"]["entry_day"], rules["plan"]["trail_from_day"]
+    gate_letters = rules["provenance"]["quality_gate_letters"]
+    spelled = [(f"day {NUMBER_NAMES[entry_day]}", f"day {entry_day}"), (f"day {NUMBER_NAMES[trail_day]}", f"day {trail_day}"),
+               (f"{NUMBER_NAMES[len(gate_letters)]} letters", "the gate letters"),
+               ("the two red ratio rules", "the red ratio rules"), (" of 4 November 2026", "")]
+    sheet, page = sheet_table("What is Bonde's and what is this project's"), table(FULL, "whose", "Whose each part is")
+    assert len(sheet) == len(page) == len(sp.WHOSE)
+    for (part, whose), (page_part, page_whose, page_classes) in zip(sheet, page):
+        classes = [c for note in CLASS_NOTE.findall(whose) for c in note.split(", ")]
+        said = CLASS_NOTE.sub("", whose)
+        for old, new in spelled:
+            part, said = part.replace(old, new), said.replace(old, new)
+        assert (page_part, page_whose) == (part, said)
+        # every class the sheet gives the row, in its order, and no other
+        assert re.findall(rf"(?<![A-Za-z*]){CLASS_LIST}(?![A-Za-z*])", page_classes) == classes, part
+    # the two reds are the light's own: the page's count-free words stand for exactly two ratio rules
+    assert [tier for tier, rule in table(FULL, "market", "The light's rules") if "ratio" in rule].count("red") == 2
+    lifted = [("Bonde's own dated post, its text inspected (`knowledge/reaction-discovery.md`, "
+               "`knowledge/consolidation-quality.md`, the operating contract of 28 September 2026).",
+               "Bonde's own dated post, its text inspected."),
+              ("in `knowledge/method.md` or in a module comment", "in the method notes or a module comment"),
+              ("His video of 2018,", "His video,")]
+    meanings = []
+    for name, meaning in sheet_table("Provenance classes"):
+        for old, new in lifted:
+            meaning = meaning.replace(old, new)
+        meanings.append([name, meaning])
+    assert table(FULL, "whose", "The provenance classes") == meanings and "`" not in str(meanings)
+
+
+def test_the_source_marks_mean_what_the_plan_module_says_they_mean():
+    marks = dict(re.findall(r"^\* \(([BPTR])\) (.+?)(?=^\* \(|\Z)", plan.__doc__.split("Source marks on every constant:")[1]
+                            .split("Three conventions")[0], re.S | re.M))
+    said = dict(m.split(": ", 1) for m in line(FULL, "whose", "A rule's source mark").split("): ", 1)[1]
+                .rstrip(".").split("; "))
+    flat = {k: re.sub(r"\s+", " ", v) for k, v in marks.items()}
+    assert list(said) == ["B", "P", "T", "R"] == list(sp.SOURCE_MARKS)
+    assert flat["T"].startswith(said["T"] + ":") and flat["R"].startswith(said["R"] + ",")
+    assert flat["B"].startswith("Bonde's own number,") and said["B"] == "Bonde's own number or rule"
+    assert "provisional" in flat["P"] and "a reading of a rule he states in words with no figure" in flat["P"]
+    assert said["P"] == "this project's provisional reading of a rule he states without a figure"
+    # and the marks on the page's own tables are the modules', rule by rule
+    assert [row[-1] for row in table(FULL, "exits", "The exit rules")] == [rule["source"] for rule in plan.EXIT_RULES]
+
+
+# ------------------------------------------------------------------- when ----
+def test_a_session_is_complete_at_its_close_plus_the_buffer_and_the_run_is_scheduled_at_its_slots():
+    from src import delivery, sessions
+    calendar, rules = FULL["rules"]["calendar"], FULL["rules"]["pipeline"]
+    buffer = calendar["completion_buffer_minutes"]
+    assert line(FULL, "when", "The run reads the signal session's") == (
+        "The run reads the signal session's finished daily bars after its close. A session is complete at its "
+        f"scheduled close plus {buffer} minutes, on the {calendar['exchange']} calendar ({calendar['library']} "
+        f"{calendar['library_version']}, version {calendar['version']}, {calendar['timezone']}).")
+    for day in (date(2026, 11, 25), date(2026, 11, 27)):                 # an ordinary close, and an early one
+        closes = sessions.hours(day)[1]
+        assert sessions.completion_at(day) - closes == timedelta(minutes=buffer)
+        assert sessions.run_decision(closes + timedelta(minutes=buffer - 1), None)["outcome"] == "session_incomplete"
+        assert sessions.run_decision(closes + timedelta(minutes=buffer), None)["outcome"] == "ready"
+    primary, retry = rules["delivery_primary_et"], rules["delivery_retry_et"]
+    assert line(FULL, "when", "It is scheduled for") == (
+        f"It is scheduled for {primary} New York time, with a retry at {retry}; a late run may still publish a "
+        f"missed session until the next session opens (delivery version {rules['delivery_version']}).")
+    session = date(2026, 11, 25)
+    first, second = delivery.slots(session)
+    assert (first.strftime("%H:%M"), second.strftime("%H:%M")) == (primary, retry) and primary != retry
+    assert str(first.tzinfo) == "America/New_York"
+    # "until the next session opens": the code calls a publication late for its session from that open on
+    opens = sessions.hours(sessions.next_sessions(session, 1)[0])[0]
+    before = delivery.block(session, (opens - timedelta(seconds=1)).isoformat())
+    at = delivery.block(session, opens.isoformat())
+    assert before["before_next_open"] is True and at["before_next_open"] is False
+    assert rules["delivery_recovery_until"] == "next_session_open" and sp.RECOVERY_WORDS == {
+        "next_session_open": "the next session opens"}
+
+
+def test_every_plan_is_for_the_next_session_and_an_early_close_moves_only_the_close():
+    from src import sessions, timing
+    rules, plan_rules = FULL["rules"]["timing"], FULL["rules"]["plan"]
+    opens, closes, ready = rules["regular_open_et"], rules["regular_close_et"], rules["prepare_before_et"]
+    assert line(FULL, "when", "Every plan is for") == (
+        "Every plan is for the next session after the signal session, never the burst day itself. The session "
+        f"opens at {opens} and closes at {closes} New York time; the entry window is the {plan_rules['entry_window']} "
+        f"after the open, and orders are asked to be ready by {ready}. An early close moves the close, never the "
+        "window.")
+    minutes = plan_rules["entry_window_minutes"]
+    assert str(minutes) in plan_rules["entry_window"]
+    for measured in (date(2026, 11, 24), date(2026, 11, 25)):           # the second is for the early-close Friday
+        applicable = plan.next_sessions(measured, 1)[0]
+        block = timing.plan_timing(measured, applicable, window=plan_rules["entry_window"], window_minutes=minutes)
+        assert block["applicable_session"] == applicable.isoformat() > measured.isoformat()
+        start, cutoff = datetime.fromisoformat(block["opens_at"]), datetime.fromisoformat(block["cutoff_at"])
+        assert start.strftime("%H:%M") == opens and cutoff - start == timedelta(minutes=minutes)
+        assert datetime.fromisoformat(block["prepare_by"]).strftime("%H:%M") == ready
+        with pytest.raises(ValueError):
+            timing.plan_timing(measured, measured, window=plan_rules["entry_window"], window_minutes=minutes)
+    early = sessions.hours(date(2026, 11, 27))
+    assert early[2] is True and early[1].strftime("%H:%M") != closes and early[0].strftime("%H:%M") == opens
+    assert sessions.hours(date(2026, 11, 25))[1].strftime("%H:%M") == closes
+
+
+def test_a_night_that_is_not_a_session_publishes_nothing_new():
+    from src import sessions
+    assert line(FULL, "when", "A night that is not a session") == (
+        "A night that is not a session publishes nothing new: the previous publication stands, its tickets carried.")
+    for closed in (date(2026, 11, 26), date(2026, 11, 28)):             # Thanksgiving, and a Saturday
+        evening = datetime(closed.year, closed.month, closed.day, 23, 30, tzinfo=sessions.calendar().tz
+                           if hasattr(sessions.calendar(), "tz") else None)
+        decision = sessions.run_decision(datetime.fromisoformat(f"{closed.isoformat()}T18:30:00-05:00"), None)
+        assert decision["outcome"] == "no_session" and decision["published"] is False and evening
+    # and the record of such a night is the previous publication's, its session an earlier one
+    closed = fixture("closed")
+    assert closed["run"]["status"] == "closed" or closed["run"]["session"] < closed["run"]["timing"]["applicable_session"]
+
+
+def test_tonights_timing_line_is_each_of_the_records_instants_in_its_place():
+    timing = {"applicable_session": "2031-03-04", "opens_at": "2031-03-04T09:31:00-05:00",
+              "prepare_by": "2031-03-04T09:27:00-05:00", "cutoff_at": "2031-03-04T10:02:00-05:00"}
+    with edits(FULL, *((("run", "timing", key), value) for key, value in timing.items())):
+        assert line(FULL, "when", "Tonight: the plans are for") == (
+            "Tonight: the plans are for 2031-03-04; the session opens at 2031-03-04T09:31:00-05:00, orders are asked "
+            "to be ready by 2031-03-04T09:27:00-05:00 and the window ends at 2031-03-04T10:02:00-05:00.")
+    with edited(FULL, ("run", "timing")):
+        assert "Tonight: this record carries no timing block." in lines_of(FULL, "when")
+
+
+# --------------------------------------------------------------- the universe ----
+def _row(symbol="ABCD", name="Abcd Corp Common Stock", sector="Technology", industry="Software", country="United States"):
+    return {"symbol": symbol, "name": name, "sector": sector, "industry": industry, "country": country,
+            "lastsale": "$10.00", "volume": "100000"}
+
+
+def test_the_directory_admits_common_stock_and_refuses_what_the_page_lists():
+    said = items(FULL, "universe")[0]
+    assert said.startswith("A row of the stock directory is a candidate only when its name reads as common stock. "
+                           "Depositary shares, preferred shares, warrants, rights, units, notes, funds, shares of "
+                           "beneficial interest, blank-check companies and rows with no sector or industry are refused "
+                           "(universe.classify(), the code's as it stands: no record archives the classifier).")
+    assert said.endswith("A symbol on the hand-kept seed list data/symbols.txt is always kept.")
+    assert universe.SEED_FILE.relative_to(ROOT).as_posix() == "data/symbols.txt"
+    assert universe.classify(_row(), set()) is None
+    refused = {"Depositary shares": "Abcd Plc American Depositary Shares", "preferred shares": "Abcd Corp Preferred Stock",
+               "warrants": "Abcd Corp Warrants", "rights": "Abcd Corp Rights", "units": "Abcd Corp Units",
+               "notes": "Abcd Corp 6% Notes due 2030", "funds": "Abcd Income Fund Common Stock",
+               "shares of beneficial interest": "Abcd Trust Common Shares of Beneficial Interest",
+               "blank-check companies": "Abcd Acquisition Corp Class A Common Stock",
+               "a name that does not read as common stock": "Abcd Corp"}
+    for words, name in refused.items():
+        assert words in said or words.startswith("a name")
+        assert universe.classify(_row(name=name), set()) is not None, words
+        # the seed list keeps it whatever its name reads as
+        assert universe.classify(_row(name=name), {"ABCD"}) is None
+    assert universe.classify(_row(industry="Blank Checks"), set()) == "blank check company"
+    assert universe.classify(_row(sector=""), set()) == universe.classify(_row(industry=""), set()) == "unknown industry"
+
+
+def test_biotech_and_foreign_are_flags_and_never_exclude():
+    assert items(FULL, "universe")[1] == "biotech and foreign are warnings on a stock; they never exclude it."
+    assert (universe.BIOTECH_FLAG, universe.FOREIGN_FLAG) == ("biotech", "foreign")
+    row = _row(sector="Health Care", industry="Biotechnology: Pharmaceutical Preparations", country="Israel")
+    assert universe.flags_for(row) == {"biotech", "foreign"} and universe.classify(row, set()) is None
+    symbols, _, flags, _ = universe.admit([row, _row("PLAIN")], [])
+    assert symbols == ["ABCD", "PLAIN"] and flags == {"ABCD": {"biotech", "foreign"}, "PLAIN": set()}
+
+
+def test_a_stock_is_measured_at_the_session_price_floor_and_the_selection_is_capped(monkeypatch):
+    from types import SimpleNamespace
+    from tests.test_breadth import frame as closes
+    rules = FULL["rules"]["universe"]
+    floor = rules["session_min_price"]
+    assert items(FULL, "universe")[2] == (
+        f"A stock is measured only when its session close, rounded to the cent, is at least ${floor:,.2f}; exempt: "
+        f"{rules['price_exempt']}. The directory row's own price and volume are no gate.")
+    uni = SimpleNamespace(price_exempt=(), source=universe.SOURCE_LIVE, symbols=[])
+    frames = {"AT": closes([5.0, floor]), "ROUNDS": closes([5.0, floor - 0.004]), "UNDER": closes([5.0, floor - 0.006])}
+    kept, excluded = universe.session_eligible(frames, uni)
+    assert sorted(kept) == ["AT", "ROUNDS"] and list(excluded) == ["UNDER"]
+    assert sorted(universe.session_eligible(frames, uni, exempt=("UNDER",))[0]) == ["AT", "ROUNDS", "UNDER"]
+    seeded = SimpleNamespace(price_exempt=(), source=universe.SOURCE_SEED, symbols=["UNDER"])
+    assert "UNDER" in universe.session_eligible(frames, seeded)[0]
+    # the directory's own quote is no gate: a row quoted under the floor on thin volume is still admitted
+    cheap = {**_row("CHEAP"), "lastsale": "$0.50", "volume": "10"}
+    assert rules["directory_quote_filter"] is False and universe.admit([cheap], [])[0] == ["CHEAP"]
+    cap = rules["max_discovery"]
+    assert items(FULL, "universe")[3] == f"At most {cap:,} stocks are selected." and cap == universe.MAX_DISCOVERY
+    monkeypatch.setattr(universe, "MAX_DISCOVERY", 3)
+    rows = [{**_row("S" + "ABCDE"[i]), "volume": str(1000 * (i + 1))} for i in range(5)]
+    symbols, _, _, counts = universe.admit(rows, [])
+    assert len(symbols) == 3 and counts[universe.CAPACITY_REASON] == 2
+
+
+def test_a_record_made_under_the_directory_quote_gate_says_so():
+    """The first records archived the directory's own quote gate and no session-close rule."""
+    first = {"min_price": 3.25, "min_volume": 125_000, "max_discovery": 8000, "identity": "0" * 16}
+    with edited(FULL, ("rules", "universe"), first):
+        said = items(FULL, "universe")[2]
+    assert said == ("A directory row was selected only when its own quote was at least $3.25 on at least 125,000 "
+                    "shares. This record's rules archive no universe.session_min_price: the session-close price rule "
+                    "did not exist when it was made.")
+    # a record that archives neither says only that, and what it does archive of the quote gate
+    with edits(FULL, (("rules", "universe", "session_min_price"),), (("rules", "universe", "directory_quote_filter"), True)):
+        assert items(FULL, "universe")[2] == (
+            "This record's rules archive no universe.session_min_price: the session-close price rule did not exist "
+            "when it was made. The directory row's own price and volume are a gate.")
+
+
+def test_tonights_universe_lines_are_the_records_label_and_its_own_counts():
+    label = FULL["run"]["universe"]["label"]
+    assert lines_of(FULL, "universe")[-2] == f"Tonight, in the record's words: {label}"
+    selection = {"kind": "directory", "listed": 7141, "security_admitted": 4801, "security_excluded": 2340,
+                 "intended": 4797, "seed_overrides": {"count": 5}, "seed_added": {"count": 3},
+                 "capacity_excluded": {"count": 12}}
+    with edited(FULL, ("run", "universe", "selection"), selection):
+        tonight = lines_of(FULL, "universe")[-1]
+    # each count stands by its own word: no two of them are exchanged
+    assert tonight == ("Tonight: of 7,141 listed rows, 4,801 read as common stock and 2,340 were refused; the seed "
+                       "list kept 5 of the refused and added 3 the directory does not list; 12 were cut at the "
+                       "capacity; 4,797 stocks were intended.")
+    kind = FULL["run"]["universe"]["selection"]["kind"]
+    assert kind != "directory" and f"(a selection of kind {kind})" in lines_of(FULL, "universe")[-1]
+    with edited(FULL, ("run", "universe", "label")):
+        assert "Tonight: this record carries no universe label." in lines_of(FULL, "universe")
+
+
+# ------------------------------------------------------------ bars and coverage ----
+def test_the_bars_are_the_records_own_basis_and_a_night_under_half_coverage_is_an_outage():
+    from tests.test_breadth import frame as closes
+    basis, rules = FULL["run"]["input_basis"], FULL["rules"]["pipeline"]
+    assert items(FULL, "coverage")[0] == (
+        f"Daily bars over {rules['lookback_days']} sessions, from Alpaca ({basis['feed']} feed, "
+        f"{basis['adjustment']}-adjusted, {basis['timeframe']}).")
+    with edited(FULL, ("run", "input_basis", "feed"), "another"):
+        assert "(another feed, " in items(FULL, "coverage")[0]
+    minimum = rules["min_coverage_fraction"]
+    assert items(FULL, "coverage")[1] == (
+        "A stock is measured only with a bar on the signal session and on the session before it. If fewer than "
+        f"{minimum * 100:g}% of the intended stocks have a usable bar, nothing is published.")
+    session = date(2026, 9, 10)
+    fresh, stale = closes([5.0, 5.0], end="2026-09-10"), closes([5.0, 5.0], end="2026-09-09")
+    half = {"A": fresh, "B": stale}
+    assert minimum == 0.5 and pipeline.session_state(half, session)[0] == "open"            # at the line: enough
+    assert pipeline.session_state({**half, "C": stale}, session)[0] == "outage"             # fewer: nothing published
+
+
+def test_the_scan_stops_the_run_only_past_its_error_fraction(monkeypatch):
+    from types import SimpleNamespace
+    from tests.test_scans import flat, frame
+    rules = FULL["rules"]["pipeline"]
+    fraction = rules["max_error_fraction"]
+    assert items(FULL, "coverage")[2] == (
+        f"The fetch has a budget of {rules['fetch_budget_seconds']} seconds; past it the run continues with what it "
+        f"has. More names raising inside the scan than {fraction * 100:g}% of them is a code fault, and stops the run.")
+    real, quiet = scans.scan_all, frame(flat(70))
+
+    def scan(names):
+        frames = {f"S{i:02d}": quiet for i in range(20)}
+        monkeypatch.setattr(scans, "scan_all", lambda df, at=-1: real(df, at) if not names else names.pop() and 1 / 0)
+        return pipeline.scan_frames(frames, SimpleNamespace(names={}, flags={}), pipeline.RunReport())
+
+    assert fraction == 0.05
+    assert scan(["a"])[2] == 1                                           # one of twenty is at the line: it runs on
+    with pytest.raises(RuntimeError, match="a code fault"):
+        scan(["a", "b"])                                                 # more than that stops it
+
+
+def _tolerance(fraction=None, *, stale=None, ending=None, ledger=None, **over):
+    """``inputs.stale_tolerance()`` over the thin night's own ledger -- a hundred intended stocks, one stale --
+    with the stale count, where the stale frames end, or another count of the ledger changed."""
+    run = THIN["run"]
+    cov, tol = copy.deepcopy(run["coverage"]), run["input_tolerance"]
+    names = list(tol["names"])
+    if stale is not None:
+        cov["stale"], names = stale, [f"Q{i:02d}" for i in range(stale)]
+    evaluated = cov["sessions"]["evaluated"]
+    if ending is not None:
+        cov["sessions"]["latest_bar_dates"] = {ending: len(names), evaluated: 100}
+    cov.update(ledger or {})
+    args = dict(names=names, benchmark=tol["benchmark"], names_max=FULL["rules"]["pipeline"]["stale_names_max"],
+                endings={name: ending or tol["previous"] for name in names}, sessions_max=tol["sessions_max"],
+                first=[], version=tol["version"])
+    args.update(over)
+    return inputs.stale_tolerance(cov, tol["fraction"] if fraction is None else fraction, **args)
+
+
+def test_the_stale_tolerance_tolerates_what_the_page_says_and_nothing_else():
+    from src import sessions
+    rules = FULL["rules"]["pipeline"]
+    fraction, behind, named = rules["stale_tolerance_fraction"], rules["stale_sessions_max"], rules["stale_names_max"]
+    assert line(FULL, "coverage", "Status only, never a gate:") == (
+        "Status only, never a gate: a night is not called degraded for a tail of stocks whose bars end early, when "
+        "those stale frames are the night's only gap, none of them is under an unfinished open model plan, that tail "
+        f"is at most {fraction * 100:g}% of the intended stocks (rounded down) and each ends within {behind} sessions "
+        f"before the signal session; up to {named} are named in full (tolerance version "
+        f"{rules['input_tolerance_version']}). A stock whose request window holds no bar before the signal session is "
+        "counted beside that tail against the same limit. A stale stock is never measured, and the next session's "
+        f"run reads the sessions it missed again, the newest {behind} at most.")
+    tol = THIN["run"]["input_tolerance"]
+    assert (tol["fraction"], tol["sessions_max"]) == (fraction, behind) and tol["stale_stocks"] == 1
+    assert _tolerance()["verdict"] == "tolerated" == tol["verdict"]      # one stale stock of a hundred: at the line
+    over = _tolerance(stale=2)
+    assert over["verdict"] == "not_tolerated" and over["reasons"] == ["over_limit"]
+    # rounded down: a share that comes to one stock and nine tenths still tolerates one
+    assert _tolerance(0.019, stale=2)["reasons"] == ["over_limit"] and _tolerance(0.02, stale=2)["verdict"] == "tolerated"
+    evaluated = date.fromisoformat(tol["evaluated"])
+    back = sessions.sessions_before(evaluated, behind + 1)                # oldest first
+    assert _tolerance(ending=back[1].isoformat())["verdict"] == "tolerated"          # exactly the bound back
+    assert _tolerance(ending=back[0].isoformat())["reasons"] == ["behind_more"]      # one session further
+    assert _tolerance(held=("QAA",))["reasons"] == ["open_plan"]         # a stale stock under an unfinished plan
+    assert _tolerance(ledger={"no_bars": 1})["reasons"] == ["other_exceptions"]      # another gap beside the tail
+    # a stock with no bar before the session counts against the same limit, from the version that has the rule
+    newer, older = inputs.FIRST_SESSIONS_VERSION, inputs.FIRST_SESSIONS_VERSION - 1
+    gapped = {"gapped": 1}
+    assert _tolerance(0.02, ledger=gapped, first=["NEW"], version=newer)["verdict"] == "tolerated"
+    assert _tolerance(ledger=gapped, first=["NEW"], version=newer)["reasons"] == ["over_limit"]
+    assert _tolerance(0.02, ledger=gapped, first=["NEW"], version=older)["reasons"] == ["other_exceptions"]
+    assert named == pipeline.STALE_NAMES_MAX and _tolerance()["names"] == tol["names"]
+    assert _tolerance(names_max=0)["names"] is None                      # past the bound the names are not carried
+
+
+def test_the_seed_check_and_the_ledger_are_stated_with_the_versions_the_record_archived():
+    rules = FULL["rules"]
+    assert items(FULL, "coverage")[4] == ("A stale stock on the seed list alone, not in the directory, is named (seed "
+                                          f"check version {rules['pipeline']['seed_stale_version']}).")
+    assert items(FULL, "coverage")[5] == (f"The input ledger (version {rules['inputs']['version']}) reconciles every "
+                                          "intended stock to its outcome.")
+    # the code: a stale stock the seed alone asked for is the one named
+    tolerance = {"names": ["GONE", "LATE"], "stale_stocks": 2}
+    selection = {"kind": "directory", "seed_added": {"count": 1, "sample": ["GONE"]}}
+    block = inputs.seed_stale(tolerance, selection)
+    assert block["names"] == ["GONE"] and block["version"] == rules["pipeline"]["seed_stale_version"]
+    with edited(FULL, ("rules", "pipeline", "seed_stale_version")):
+        assert items(FULL, "coverage")[4] == ("This record's rules archive no pipeline.seed_stale_version: the seed "
+                                              "check of the stale stocks did not exist when it was made.")
+    with edited(FULL, ("rules", "inputs")):
+        assert items(FULL, "coverage")[5] == ("This record's rules archive no inputs family: the input ledger that "
+                                              "reconciles every intended stock did not exist when it was made.")
+
+
+def test_tonights_coverage_line_names_each_of_its_three_words_and_its_two_counts():
+    """The run's status, the ledger's acceptance and the tolerance's verdict are three words: on the thin
+    night they differ, and each stands under its own name."""
+    run = THIN["run"]
+    words = (run["status"], run["coverage"]["acceptance"]["status"], run["input_tolerance"]["verdict"])
+    ready, intended = run["coverage"]["acceptance"]["ready_stocks"], run["coverage"]["acceptance"]["intended_stocks"]
+    assert len(set(words)) == 3 and ready != intended
+    assert line(THIN, "coverage", "Tonight: the run's own status") == (
+        f"Tonight: the run's own status is {words[0]}; the input ledger's acceptance is {words[1]}; the stale "
+        f"tolerance's verdict is {words[2]}; {ready:,} of {intended:,} intended stocks had usable bars.")
+
+
+# ----------------------------------------------------------- the market light ----
+LIGHT_ROWS = "Tonight's light, rule by rule"
+
+
+def light(days) -> tuple[dict, list[list[str]], str]:
+    """``breadth.regime()`` over ``days``, and the page built over a record that carries it: the regime's
+    block, the page's rule-by-rule rows, and the light the page names."""
+    block = json.loads(json.dumps(breadth.regime(days)))
+    with edited(FULL, ("breadth", "regime"), block):
+        said = re.match(r"Tonight's light is (\S+)\.", lines_of(FULL, "market")[0]).group(1)
+        return block, table(FULL, "market", LIGHT_ROWS), said
+
+
+def _five(up, down, up_today, down_today):
+    """Ten days whose last five sum to ``up`` and ``down`` with today's own counts given, and whose first
+    five keep the ten-session ratio far over every line."""
+    assert (up - up_today) % 4 == 0 and (down - down_today) % 4 == 0
+    return ([5000] * 5 + [(up - up_today) // 4] * 4 + [up_today], [1] * 5 + [(down - down_today) // 4] * 4 + [down_today])
+
+
+#: one rule of the light at its own boundary: its row, its tier, the ten days' up and down counts (and
+#: today's other columns), and whether the code fires it there. No other rule of its tier is near its line,
+#: so the code's own verdict says whether this one fired.
+REFERENCE = breadth.REFERENCE_UNIVERSE
+BOUNDARIES = [
+    ("the alarm at its scaled line", 0, "red", ([5000] * 10, [1] * 9 + [breadth.DOWN4_ALARM]), {}, True),
+    ("the alarm one short of it", 0, "red", ([5000] * 10, [1] * 9 + [breadth.DOWN4_ALARM - 1]), {}, False),
+    ("the ten-session ratio at the red line", 1, "red", ([100] * 10, [100] * 10), {}, False),
+    ("the ten-session ratio under the red line", 1, "red", ([99] * 10, [100] * 10), {}, True),
+    ("the five-session ratio under its line on a selling day", 2, "red", _five(48, 100, 12, 20), {}, True),
+    ("the five-session ratio at its line on a selling day", 2, "red", _five(50, 100, 10, 20), {}, False),
+    ("the five-session ratio under its line, today's down count equal to its up count", 2, "red",
+     _five(48, 100, 20, 20), {}, False),
+    ("the five-session ratio under its line, today's down count one over its up count", 2, "red",
+     _five(48, 104, 20, 24), {}, True),
+    ("the ten-session ratio at the yellow line", 3, "yellow", ([200] * 10, [100] * 10), {}, False),
+    ("the ten-session ratio under the yellow line", 3, "yellow", ([199] * 10, [100] * 10), {}, True),
+    ("the ten-session ratio a thousandth under the yellow line, which rounds onto it", 3, "yellow",
+     ([200] * 9 + [199], [100] * 10), {}, False),
+    ("the month's big movers at the hot mark", 4, "yellow", ([5000] * 10, [1] * 10),
+     {"up50_month": breadth.UP50_MONTH_HOT}, False),
+    ("the month's big movers one over the hot mark", 4, "yellow", ([5000] * 10, [1] * 10),
+     {"up50_month": breadth.UP50_MONTH_HOT + 1}, True),
+]
+
+
+@pytest.mark.parametrize("name, row, tier, counts, today, fires", BOUNDARIES, ids=[b[0] for b in BOUNDARIES])
+def test_each_rule_of_the_light_reads_fired_or_clear_as_the_code_decides_at_its_boundary(name, row, tier, counts, today, fires):
+    from tests.test_breadth import days
+    block, rows, said = light(days(*counts, **today))
+    # the code's verdict is this rule's own: nothing else of its tier is near its line
+    assert (block["verdict"] == tier) is fires, block["reasons"]
+    assert rows[row][:2] == [tier, "fired" if fires else "clear"] and said == block["verdict"]
+    # and no rule of the other rows of a red tier reads fired unless the code went red
+    if block["verdict"] != "red":
+        assert [r[1] for r in rows if r[0] == "red"] == ["clear"] * 3
+    if block["verdict"] == "green":
+        assert [r[1] for r in rows] == ["clear"] * 5
+
+
+def test_tonights_rows_print_the_regimes_own_thresholds_and_inputs_each_in_its_place():
+    from tests.test_breadth import days
+    block, rows, said = light(days([30, 31, 32, 33, 34, 35, 36, 37, 38, 39], [11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+                                   up50_month=12, universe=3250))
+    t, i = block["thresholds"], block["inputs"]
+    rules = FULL["rules"]["breadth"]
+    assert len({i["up4_10d"], i["down4_10d"], i["up4_5d"], i["down4_5d"], i["up4"], i["down4"], i["up50_month"]}) == 7
+    assert rows == [
+        ["red", "clear", f"down {rules['burst_pct']:g}% today at or over {t['down4_alarm']:g} ({rules['down4_alarm']:g} of "
+                         f"{t['reference_universe']:,} scaled to {t['universe']:,} names)", f"{i['down4']:g}"],
+        ["red", "clear", f"{rules['ratio_long_sessions']}-session up/down ratio under {t['ratio_10d_red']:g}",
+         f"{i['ratio_10d']:g} ({i['up4_10d']:,} up, {i['down4_10d']:,} down over {rules['ratio_long_sessions']} sessions)"],
+        ["red", "clear", f"{rules['ratio_short_sessions']}-session ratio under {t['ratio_5d_red']:g} while today's down "
+                         "count exceeds its up count",
+         f"{i['ratio_5d']:g} ({i['up4_5d']:,} up, {i['down4_5d']:,} down over {rules['ratio_short_sessions']} sessions); "
+         f"today {i['down4']:g} down, {i['up4']:g} up"],
+        ["yellow", "clear", f"{rules['ratio_long_sessions']}-session ratio under {t['ratio_10d_yellow']:g}",
+         f"{i['ratio_10d']:g} ({i['up4_10d']:,} up, {i['down4_10d']:,} down over {rules['ratio_long_sessions']} sessions)"],
+        ["yellow", "fired", f"up {rules['month_big_move_pct']:g}% in a month over {t['up50_month_hot']:g} "
+                            f"({rules['up50_month_hot']:g} of {t['reference_universe']:,} scaled)", f"{i['up50_month']:g}"],
+    ]
+    assert said == "yellow"
+
+
+def test_red_wins_over_yellow_and_green_is_what_is_left():
+    from tests.test_breadth import days
+    assert lines_of(FULL, "market")[0] == (
+        f"Tonight's light is {FULL['breadth']['regime']['verdict']}. Red on any red rule, yellow on any yellow rule, "
+        "green otherwise. The count thresholds are Bonde's counts over his reference universe of "
+        f"{FULL['rules']['breadth']['reference_universe']:,} names, scaled to tonight's measurable universe; the ratios "
+        "are not scaled. This gate is this project's reading of his Market Monitor; it is not shown here to improve "
+        "outcomes.")
+    both, rows, said = light(days([99] * 10, [100] * 10))               # a red rule and a yellow rule fire together
+    assert (rows[1][1], rows[3][1]) == ("fired", "fired") and both["verdict"] == said == "red"
+    yellow, rows, said = light(days([199] * 10, [100] * 10))
+    assert [r[1] for r in rows] == ["clear", "clear", "clear", "fired", "clear"] and yellow["verdict"] == said == "yellow"
+    green, rows, said = light(days([5000] * 10, [1] * 10))
+    assert [r[1] for r in rows] == ["clear"] * 5 and green["verdict"] == said == "green"
+
+
+def test_a_ratio_with_no_down_count_is_undefined_and_fires_no_rule():
+    from tests.test_breadth import days
+    assert items(FULL, "market")[5].endswith("A ratio with no down count is undefined and fires no rule.")
+    block, rows, said = light(days([0] * 10, [0] * 9 + [0]))
+    assert block["inputs"]["ratio_10d"] is None and block["inputs"]["ratio_5d"] is None and block["verdict"] == "green"
+    assert [r[1] for r in rows] == ["clear"] * 5 and said == "green"
+    assert rows[1][3] == rows[3][3] == "undefined (0 up, 0 down over 10 sessions)"
+    assert rows[2][3] == "undefined (0 up, 0 down over 5 sessions); today 0 down, 0 up"
+
+
+@pytest.mark.parametrize("missing, rows_not_read", [
+    ("down4", [0]), ("ratio_10d", [1, 3]), ("ratio_5d", [2]), ("up50_month", [4]),
+])
+def test_a_rule_whose_input_the_record_does_not_carry_reads_not_read_never_clear(missing, rows_not_read):
+    """A record that lacks an input cannot say the rule was clear: the page says it could not read it."""
+    regime = copy.deepcopy(FULL["breadth"]["regime"])
+    regime["inputs"].pop(missing)
+    with edited(FULL, ("breadth", "regime"), regime):
+        rows = table(FULL, "market", LIGHT_ROWS)
+    assert [n for n, r in enumerate(rows) if r[1] == "not read"] == rows_not_read
+    assert all(r[1] in ("clear", "fired") for n, r in enumerate(rows) if n not in rows_not_read)
+    # a threshold the record lacks is the same: the row is not read
+    regime = copy.deepcopy(FULL["breadth"]["regime"])
+    regime["thresholds"].pop("up50_month_hot")
+    with edited(FULL, ("breadth", "regime"), regime):
+        assert table(FULL, "market", LIGHT_ROWS)[4][1] == "not read"
+
+
+def test_the_standing_rules_are_the_records_archived_numbers_in_the_codes_own_comparisons():
+    rules = FULL["rules"]["breadth"]
+    long_n, short_n = rules["ratio_long_sessions"], rules["ratio_short_sessions"]
+    assert table(FULL, "market", "The light's rules") == [
+        ["red", f"today's down-{rules['burst_pct']:g}% count reaches {rules['down4_alarm']:g}, scaled"],
+        ["red", f"the {long_n}-session ratio is under {rules['red_ratio_10d']:g}"],
+        ["red", f"the {short_n}-session ratio is under {rules['red_ratio_5d']:g} and today's down count is larger than "
+                "its up count"],
+        ["yellow", f"the {long_n}-session ratio is under {rules['yellow_ratio_10d']:g}"],
+        ["yellow", f"more than {rules['up50_month_hot']:g} names up {rules['month_big_move_pct']:g}% within a month, scaled"],
+    ]
+    # "reaches", "under", "larger than" and "more than" are the code's comparisons: the boundary cases above
+    # fire the alarm at its line, the ratios only under theirs, and the count rules only past theirs
+    fired = {name: fires for name, _, _, _, _, fires in BOUNDARIES}
+    assert fired["the alarm at its scaled line"] and not fired["the ten-session ratio at the red line"]
+    assert not fired["the five-session ratio under its line, today's down count equal to its up count"]
+    assert not fired["the month's big movers at the hot mark"] and not fired["the ten-session ratio at the yellow line"]
+
+
+def test_what_each_light_admits_is_the_records_and_the_planners():
+    rules = FULL["rules"]
+    multipliers, trade, yellow = rules["breadth"]["size_multiplier"], rules["pipeline"]["trade_grades"], rules["pipeline"]["yellow_grades"]
+
+    def want(multipliers, trade, yellow):
+        return [[name, f"{multipliers[name]:g}", ", ".join(reader_coverage.admitted(name, trade, yellow)) or "none"]
+                for name in ("green", "yellow", "red")]
+    assert table(FULL, "market", "What each light admits") == want(multipliers, trade, yellow)
+    assert reader_coverage.admitted("red", trade, yellow) == () and multipliers == breadth.SIZE_MULTIPLIER
+    # another record's lights: each multiplier and each band in its own row
+    other = ({"green": 0.9, "yellow": 0.4, "red": 0.1}, ["A+", "A", "B"], ["A"])
+    with edits(FULL, (("rules", "breadth", "size_multiplier"), other[0]), (("rules", "pipeline", "trade_grades"), other[1]),
+               (("rules", "pipeline", "yellow_grades"), other[2])):
+        assert table(FULL, "market", "What each light admits") == [
+            ["green", "0.9", "A+, A, B"], ["yellow", "0.4", "A"], ["red", "0.1", "none"]] == want(*other)
+        # the setting-up ticket is sized by the same multipliers, and names the red light's own
+        assert "so the red light's (0.1) gives it no shares" in section_text(FULL, "setting-up")
+    # the multiplier the code sizes a night by is its light's
+    from tests.test_breadth import days
+    for counts, verdict in ((([99] * 10, [100] * 10), "red"), (([199] * 10, [100] * 10), "yellow"),
+                            (([5000] * 10, [1] * 10), "green")):
+        assert breadth.regime(days(*counts))["size_multiplier"] == breadth.SIZE_MULTIPLIER[verdict]
+
+
+def test_the_counts_are_made_as_the_page_says():
+    from tests.test_breadth import LIQUID, one
+    rules = FULL["rules"]["breadth"]
+    said = items(FULL, "market")
+    pct, floor = rules["burst_pct"], rules["min_volume"]
+    assert said[0] == (f"Up {pct:g}%: the close at least {pct:g}% over the previous close, on at least {floor:,} shares "
+                       f"and more than the previous session's. Down {pct:g}% is the mirror, with the same volume tests.")
+    at, short = 100 * (1 + pct / 100), 100 * (1 + pct / 100) - 0.01
+    assert one([100, at], [floor - 1, floor]).up4 == 1 and one([100, short], [floor - 1, floor]).up4 == 0
+    assert one([100, at], [floor - 2, floor - 1]).up4 == 0             # under the share floor
+    assert one([100, at], [floor, floor]).up4 == 0                      # not more than the session before
+    assert one([100, 100 * (1 - pct / 100)], [floor - 1, floor]).down4 == 1
+    span, move = rules["quarter_sessions"], rules["quarter_move_pct"]
+    penny = rules["penny"]
+    assert said[1] == (f"Up or down off an extreme: the close {move:g}% or more over the lowest close, or under the "
+                       f"highest, of the last {span} sessions, measured with ${penny:,.2f} added to each price (the "
+                       "published formula's guard against a price near nothing).")
+
+    def off(close, extreme=100.0):
+        return 100 * ((close + penny) - (extreme + penny)) / (extreme + penny)
+    # with the guard, a close exactly a quarter over the low is a hair short, and two cents more is over
+    assert off(100 + move) < move <= off(100 + move + 0.02)
+    assert one([100] * (span - 1) + [100 + move]).up25_quarter == 0
+    assert one([100] * (span - 1) + [100 + move + 0.02]).up25_quarter == 1
+    assert off(100 - move - 0.02) <= -move and one([100] * (span - 1) + [100 - move - 0.02]).down25_quarter == 1
+    assert one([60] + [100] * (span - 1) + [100 + move]).up25_quarter == 0         # a low outside the window is not read
+    assert one([60] + [100] * (span - 2) + [100 + move]).up25_quarter == 1         # the same low, inside it
+    month, big, price = rules["month_sessions"], rules["month_big_move_pct"], rules["min_month_price"]
+    assert said[2] == (f"Up or down a month: the close {rules['month_move_pct']:g}%, or {big:g}%, or more away from the "
+                       f"close {month} sessions earlier, when that close was at least ${price:,.2f}.")
+    quarter = one([100] * month + [100 + rules["month_move_pct"]])
+    half = one([100] * month + [100 + big])
+    assert (quarter.up25_month, quarter.up50_month) == (1, 0) and (half.up25_month, half.up50_month) == (1, 1)
+    assert one([price] * month + [price * 2]).up50_month == 1 and one([price - 0.01] * month + [price * 2]).up50_month == 0
+    dollars = rules["min_dollar_volume_20"]
+    assert said[3] == ("The off-an-extreme and month counts need the average close times the average volume over those "
+                       f"{month} sessions to be at least ${dollars:,.0f}.")
+    thin = one([100] * month + [100 + big], [dollars / 100 / 2] * (month + 1))
+    assert LIQUID * 100 >= dollars and (thin.up50_month, thin.up25_quarter) == (0, 0)
+    assert said[4] == (f"Counted, shown and part of no rule: stocks {rules['move_13_pct']:g}% or more off their lowest or "
+                       f"highest close of the last {rules['sessions_34']} sessions (with the same guard), and the share "
+                       f"closing above their {rules['ma_sessions']}-session average.")
+    short = rules["sessions_34"] - 1
+    assert one([100] * short + [100 + rules["move_13_pct"]]).up13_34d == 0          # the guard again
+    assert one([100] * short + [100 + rules["move_13_pct"] + 0.02]).up13_34d == 1
+    above = one([100] * (rules["ma_sessions"] - 1) + [101])
+    assert above.pct_above_40ma == 100.0 and one([100] * rules["ma_sessions"]).pct_above_40ma == 0.0
+
+
+def test_the_counts_the_page_calls_no_rule_move_no_verdict_and_the_oversold_flag_is_informational():
+    from tests.test_breadth import days
+    rules = FULL["rules"]["breadth"]
+    calm = ([5000] * 10, [1] * 10)
+    base = breadth.regime(days(*calm))
+    loud = breadth.regime(days(*calm, up13_34d=6000, down13_34d=6000, pct_above_40ma=1.0, up25_quarter=6000,
+                               up25_month=6000, down25_month=6000, down50_month=6000))
+    assert (loud["verdict"], loud["reasons"]) == (base["verdict"], base["reasons"])
+    span, move, line_at = rules["quarter_sessions"], rules["quarter_move_pct"], rules["down25_quarter_oversold"]
+    assert items(FULL, "market")[7] == (f"Informational, never the verdict: fewer stocks down {move:g}% off their "
+                                        f"{span}-session high than the scaled {line_at:g} is an oversold flag.")
+    for count, flagged in ((line_at - 1, True), (line_at, False)):       # fewer than the line, and at it
+        block = json.loads(json.dumps(breadth.regime(days(*calm, down25_quarter=count))))
+        assert block["oversold_extreme"] is flagged and block["verdict"] == base["verdict"]
+        with edited(FULL, ("breadth", "regime"), block):
+            assert line(FULL, "market", "Tonight: ") == (
+                f"Tonight: {count} stocks down {move:g}% off their {span}-session high against the scaled "
+                f"{block['thresholds']['down25_quarter_oversold']:g}: the oversold flag is {'on' if flagged else 'off'}.")
+
+
+def test_ratios_are_rounded_and_compared_as_rounded_and_count_thresholds_are_scaled():
+    from tests.test_breadth import days
+    rules = FULL["rules"]["breadth"]
+    short_n, long_n = rules["ratio_short_sessions"], rules["ratio_long_sessions"]
+    assert items(FULL, "market")[5] == (
+        f"The ratios: the up counts over the down counts across {short_n} and {long_n} sessions, each rounded to "
+        f"{breadth.RATIO_DECIMALS} places and compared as rounded. A ratio with no down count is undefined and fires no "
+        "rule.")
+    sample = days([200] * 9 + [199], [100] * 10)
+    up, down, ratio = breadth.ratios(sample, long_n)
+    assert (up, down) == (1999, 1000) and ratio == round(up / down, breadth.RATIO_DECIMALS) == rules["yellow_ratio_10d"]
+    assert up / down < rules["yellow_ratio_10d"] and breadth.regime(sample)["verdict"] == "green"
+    reference = rules["reference_universe"]
+    assert items(FULL, "market")[6] == (
+        f"A count threshold is his reading over about {reference:,} stocks, so it is scaled before it is compared: the "
+        f"threshold times tonight's measured stocks over the reference, rounded to {breadth.THRESHOLD_DECIMALS} place. "
+        "Ratios are never scaled.")
+    alarm = rules["down4_alarm"]
+    assert breadth.scaled_threshold(alarm, reference // 2) == alarm / 2
+    assert breadth.scaled_threshold(alarm, 33) == round(alarm * 33 / reference, breadth.THRESHOLD_DECIMALS) != alarm * 33 / reference
+    small = breadth.regime(days([5000] * 10, [1] * 10, universe=33))["thresholds"]
+    assert small["down4_alarm"] == breadth.scaled_threshold(alarm, 33)
+    assert (small["ratio_10d_red"], small["ratio_5d_red"], small["ratio_10d_yellow"]) == (
+        rules["red_ratio_10d"], rules["red_ratio_5d"], rules["yellow_ratio_10d"])
+
+
+def test_the_records_notes_beside_the_counts_are_quoted_as_written():
+    notes = [n["text"] for n in FULL["breadth"]["notes"]]
+    assert len(notes) > 1 and line(FULL, "market", "The record's own notes beside the counts") == (
+        "The record's own notes beside the counts, in the record's words: " + "; ".join(notes) + ".")
+    with edited(FULL, ("breadth", "notes"), []):
+        assert not [ln for ln in lines_of(FULL, "market") if ln.startswith("The record's own notes")]
+
+
+# ------------------------------------------------------------------ discovery ----
+def test_the_two_reaction_scans_fire_as_the_page_says():
+    from tests.test_scans import bar, burst_frame, dollar_frame, frame
+    rules = FULL["rules"]
+    ratio, floor = rules["burst"]["min_ratio"], rules["burst"]["min_volume"]
+    assert items(FULL, "discovery")[0] == (
+        f"The {round((ratio - 1) * 100):g}% burst scan: the close at least {ratio:g}× the previous close, volume above "
+        f"the previous session's, and at least {floor:,} shares.")
+    at = 100 * ratio
+    assert scans.burst_4pct(burst_frame(c=at, v=floor, v1=floor - 1)) is not None      # every term at its line
+    assert scans.burst_4pct(burst_frame(c=at - 0.01, v=floor, v1=floor - 1)) is None
+    assert scans.burst_4pct(burst_frame(c=at, v=floor - 1, v1=floor - 2)) is None      # under the share floor
+    assert scans.burst_4pct(burst_frame(c=at, v=floor + 5, v1=floor + 5)) is None      # volume equal, not above
+    move, shares = rules["dollar"]["min_move"], rules["dollar"]["min_volume_exclusive"]
+    assert items(FULL, "discovery")[1] == (
+        f"The dollar scan: the close at least ${move:,.2f} over the session's own open (the day's body, the gap "
+        f"excluded), on more than {shares:,} shares. It asks nothing of the day's gain, its range, the previous "
+        "session's volume or the price.")
+    assert scans.dollar_breakout(dollar_frame(c=23.0 + move, v=shares + 1)) is not None
+    assert scans.dollar_breakout(dollar_frame(c=23.0 + move - 0.01, v=shares + 1)) is None
+    assert scans.dollar_breakout(dollar_frame(c=23.0 + move, v=shares)) is None            # more than, not at least
+    # it asks nothing of the gain, the previous volume or the price: a day that gapped down under a far
+    # higher previous close, on a tenth of the previous session's volume, is found by its body alone
+    gapped = frame([bar(500.0, v=shares * 10)] * 2 + [bar(23.0 + move, o=23.0, v=shares + 1)])
+    assert scans.dollar_breakout(gapped) is not None and scans.burst_4pct(gapped) is None
+
+
+def test_a_breakdown_day_is_the_bursts_mirror_and_a_found_name_is_not_an_admitted_one():
+    from tests.test_scans import burst_frame, dollar_frame
+    rules = FULL["rules"]["breakdown"]
+    ratio, floor = rules["max_ratio"], rules["min_volume"]
+    said = items(FULL, "discovery")[2]
+    assert said == (f"A breakdown day, the burst's mirror: the close at most {ratio:g}× the previous close, on more "
+                    f"volume than the previous session's and at least {floor:,} shares. The setting-up list counts "
+                    "these. The checklist's base counts a breakdown on the price alone: every close at or under its "
+                    "own breakdown ratio of the previous close, whatever its volume.")
+    at = 100 * ratio
+    assert scans.breakdown_4pct(burst_frame(c=at, v=floor, v1=floor - 1)) is not None
+    assert scans.breakdown_4pct(burst_frame(c=at + 0.01, v=floor, v1=floor - 1)) is None
+    assert scans.breakdown_4pct(burst_frame(c=at, v=floor + 5, v1=floor + 5)) is None
+    assert scans.breakdown_4pct(burst_frame(c=at, v=floor - 1, v1=floor - 2)) is None
+    assert items(FULL, "discovery")[3] == ("Each candidate records its route: which of the scans found it. Being found "
+                                           "is not being admitted and is not a grade.")
+    found = scans.scan_all(dollar_frame(c=23.0 + FULL["rules"]["dollar"]["min_move"], v=floor + 1))
+    assert found["dollar"] is not None and found["burst"] is None
+    row = {"ticker": "T", "scan": "dollar", "quality": {"checks": [
+        {"letter": letter, "key": key, "passed": False, "status": "FAIL", "partial": False}
+        for letter, key in (("RE", "range_expansion"), ("VOL", "volume"))]}}
+    assert admission.block(row)["admitted"] is False and "grade" not in admission.block(row)
+
+
+def test_the_setting_up_pool_is_a_quiet_day_passing_a_momentum_test():
+    from tests.test_scans import anticipation_frame, bar, dt_frame, flat, frame, mdt_frame, ti65_frame
+    rules = FULL["rules"]
+    quiet, prior = rules["quiet"]["max_abs_pct"], rules["prior_volume"]["sessions"]
+    assert line(FULL, "discovery", "A quiet day --") == (
+        f"A quiet day -- the day's change within {quiet:g}% either way -- that passes any of these momentum tests, "
+        f"each asking the lowest volume of the prior {prior} sessions:")
+    for close, is_quiet in ((100 + quiet, True), (100 + quiet + 0.01, False), (100 - quiet, True), (100 - quiet - 0.01, False)):
+        assert scans.quiet_day(frame(flat(3) + [bar(close)])) is is_quiet
+    assert scans.anticipation(anticipation_frame("dt")) is not None
+    loud = anticipation_frame("dt")
+    loud.iloc[-1, loud.columns.get_loc("Close")] = 100 + quiet + 1
+    assert scans.anticipation(loud) is None                              # the same momentum, on a day that is not quiet
+    dt, ti, mdt = rules["dt"], rules["ti65"], rules["mdt"]
+    said = items(FULL, "discovery")
+    assert said[4] == (f"DT: the close at least {dt['min_ratio']:g}× the lowest low of the last {dt['low_sessions']} "
+                       f"sessions, that prior volume at least {dt['min_prior_volume']:,} shares.")
+    low = 50.0
+    assert scans.double_trouble(dt_frame(c=low * dt["min_ratio"], low=low)) is not None
+    assert scans.double_trouble(dt_frame(c=low * dt["min_ratio"] - 0.01, low=low)) is None
+    assert said[5] == (f"TI65: the average close of the last {ti['short_sessions']} sessions more than "
+                       f"{ti['min_ratio_exclusive']:g}× that of the last {ti['long_sessions']}, that prior volume more "
+                       f"than {ti['min_prior_volume_exclusive']:,} shares.")
+    line_at = 100 * ti["min_ratio_exclusive"]
+    assert scans.trend_intensity(ti65_frame(line_at + 0.5)) is not None and scans.trend_intensity(ti65_frame(line_at)) is None
+    assert scans.trend_intensity(ti65_frame(line_at + 0.5, v=ti["min_prior_volume_exclusive"])) is None
+    assert said[6] == (f"MDT: the close more than {mdt['min_ratio_exclusive']:g}× the average close of the last "
+                       f"{mdt['avg_sessions']} sessions, that prior volume more than "
+                       f"{mdt['min_prior_volume_exclusive']:,} shares.")
+    line_at = 100 * mdt["min_ratio_exclusive"]
+    assert scans.modified_double_trouble(mdt_frame(line_at + 0.5)) is not None
+    assert scans.modified_double_trouble(mdt_frame(line_at)) is None
+
+
+def test_the_scans_that_decide_nothing_are_stated_as_the_code_computes_them():
+    from tests.test_scans import ep_frame, lre_frame
+    rules = FULL["rules"]
+    ep, big, lre = rules["ep"], rules["ep_9m"], rules["lre"]
+    said = items(FULL, "discovery")
+    assert said[7] == (
+        f"The episodic pivot: the close more than {ep['min_ratio_exclusive']:g}× the previous close, on more than "
+        f"{ep['volume_mult_exclusive']:g}× the average volume of the {ep['avg_volume_sessions']} sessions before and at "
+        f"least {ep['min_volume']:,} shares; and a volume-only variant, which asks nothing of the day's gain: at "
+        f"least {big['min_volume']:,} shares at a price of at least ${big['min_price']:,.2f}.")
+    over = 100 * ep["min_ratio_exclusive"] + 0.01
+    quiet_volume = ep["min_volume"] // ep["volume_mult_exclusive"] - 10_000        # so the share floor is the line read
+    assert scans.episodic_pivot(ep_frame(c=over, v=ep["min_volume"], prior_v=quiet_volume)) is not None
+    assert scans.episodic_pivot(ep_frame(c=over - 0.01, v=ep["min_volume"], prior_v=quiet_volume)) is None
+    assert scans.episodic_pivot(ep_frame(c=over, v=ep["min_volume"] - 1, prior_v=quiet_volume)) is None
+    usual = ep["min_volume"]                                              # so the multiple is the line read
+    assert scans.episodic_pivot(ep_frame(c=over, v=usual * ep["volume_mult_exclusive"], prior_v=usual)) is None
+    assert scans.episodic_pivot(ep_frame(c=over, v=usual * ep["volume_mult_exclusive"] * 1.01, prior_v=usual)) is not None
+    flat_day = 100.0                                                      # the variant asks nothing of the gain
+    assert scans.ep_9m(ep_frame(c=flat_day, v=big["min_volume"], prior_v=usual)) is not None
+    assert scans.ep_9m(ep_frame(c=flat_day, v=big["min_volume"] - 1, prior_v=usual)) is None
+    assert scans.ep_9m(ep_frame(c=big["min_price"], c1=big["min_price"], v=big["min_volume"])) is not None
+    assert scans.ep_9m(ep_frame(c=big["min_price"] - 0.01, c1=big["min_price"], v=big["min_volume"])) is None
+    assert said[8] == (
+        f"The trend-intensity low-risk entry: a trend-intensity ratio of at least {lre['min_ti65']:g}, the session "
+        f"before closing under {lre['max_prior_ratio_exclusive']:g}× the session before that, a price of at least "
+        f"${lre['min_price']:,.2f} and prior volume of at least {lre['min_prior_volume']:,} shares; and a day that "
+        "closes over its own open and over the previous close, on a larger change than the session before made.")
+    assert scans.ti65_low_risk_entry(lre_frame()) is not None
+    assert scans.ti65_low_risk_entry(lre_frame(o=103.5)) is None         # closes under its own open
+    assert scans.ti65_low_risk_entry(lre_frame(c=101.5, o=100.9)) is None  # a smaller change than the day before made
+    assert scans.ti65_low_risk_entry(lre_frame(c1=100.0 * lre["max_prior_ratio_exclusive"], c=104.5, o=103.0)) is None
+    assert line(FULL, "discovery", "Computed, and deciding nothing") == "Computed, and deciding nothing"
