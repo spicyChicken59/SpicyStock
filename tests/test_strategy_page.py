@@ -1571,7 +1571,7 @@ KEY_SENTENCES = (
         ('setting-up', 'of the average range of the 23 sessions ending the day before;'),
     )),
     ('watchlist', 'also_n', 13, (
-        ('setting-up', 'by the tightest compression; the next 13 names the cut left are'),
+        ('setting-up', 'then the tightest compression. Up to 13 more are shown as also-quiet'),
     )),
     ('watchlist', 'box_max_sessions', 13, (
         ('setting-up', 'the longest run of 3 to 13 sessions ending today whose highs'),
@@ -1625,7 +1625,7 @@ KEY_SENTENCES = (
         ('setting-up', 'at least 3 of the last 13 are. A run of 2'),
     )),
     ('watchlist', 'top_n', 8, (
-        ('setting-up', 'The list keeps the top 8, ranked by tight days in'),
+        ('setting-up', 'The list keeps the top 8: the names whose last 3'),
         ('setting-up', 'Which names: the top 8 of the setting-up list, measured'),
     )),
     ('watchlist', 'trigger_cents', 0.09, (
@@ -1639,12 +1639,13 @@ KEY_SENTENCES = (
     )),
     ('watchlist', 'ttt_sessions', 6, (
         ('setting-up', 'ending the day before; the last 6 days are all tight, or'),
+        ('setting-up', 'top 5: the names whose last 6 days are all tight come'),
     )),
     ('watchlist', 'vol_dry_base_sessions', 53, (
-        ('setting-up', "last 5 sessions' volume against the 53 before them -- is measured"),
+        ('setting-up', 'sessions under that of the last 53, those sessions among them --'),
     )),
     ('watchlist', 'vol_dry_recent_sessions', 8, (
-        ('setting-up', "Dry volume -- the last 8 sessions' volume against the 50"),
+        ('setting-up', 'the average volume of the last 8 sessions under that of the'),
     )),
 )
 #: the archived rules the table leaves out, and the test that holds each: a rule whose value the page
@@ -4321,3 +4322,626 @@ def test_the_risk_band_the_defaults_and_the_accounts_notes_are_the_records():
     assert notes == plan.account_notes(account)
     with edited(FULL, ("account", "notes"), []):
         assert lines_of(FULL, "size")[-1] == "This record carries no account notes."
+
+
+# ---------------------------------------------------------------------- events ----
+REGISTRY_TABLE = "The event registry this record archived"
+
+
+def test_the_registry_table_is_the_records_own_registry():
+    rules = FULL["rules"]["event_risk"]
+    registry = rules["registry"]
+    events = registry["events"]
+    assert line(FULL, "events", "A stock with an unresolved entry") == (
+        "A stock with an unresolved entry in the hand-kept registry -- from the day the entry is active until a "
+        "sourced resolution; a review that is overdue does not end it -- loses its order: its plan stays for research "
+        f"and no ticket is offered ({rules['policy']}, version {rules['version']}). An entry with a resolution date "
+        f"blocks nothing from that date on. Coverage: {rules['coverage']}: the registry lists pending cash "
+        "acquisitions someone found and sourced. It is not a news feed, and a stock that is not in it has not been "
+        f"cleared. This record's registry (digest {rules['registry_sha256']}) was reviewed on "
+        f"{registry['reviewed_on']} and holds {len(events)} entries:")
+    assert table(FULL, "events", REGISTRY_TABLE) == [
+        [ev["symbol"], ev["kind"], ev["active_from"], ev["review_due"], ev["active_until"] or "unresolved"]
+        for ev in events]
+    assert tables(section_html(FULL, "events"))[REGISTRY_TABLE][0] == ["symbol", "kind", "active from", "review due",
+                                                                       "resolved"]
+    assert event_risk.registry_digest(registry) == rules["registry_sha256"]
+    assert any(ev["active_until"] for ev in events) and any(ev["active_until"] is None for ev in events)
+    # another record's registry prints as that record archived it: each cell its own, and nothing of the code's
+    other = {"version": 1, "coverage": "manual_known_events_only", "reviewed_on": "2026-06-12", "events": [
+        {"symbol": "AAAA", "kind": "cash_acquisition", "active_from": "2026-01-05", "review_due": "2026-02-06",
+         "active_until": None},
+        {"symbol": "BBBB", "kind": "tender_offer", "active_from": "2026-03-09", "review_due": "2026-04-10",
+         "active_until": "2026-05-11"}]}
+    with edits(FULL, (("rules", "event_risk", "registry"), other), (("rules", "event_risk", "registry_sha256"), "f" * 64)):
+        assert table(FULL, "events", REGISTRY_TABLE) == [
+            ["AAAA", "cash_acquisition", "2026-01-05", "2026-02-06", "unresolved"],
+            ["BBBB", "tender_offer", "2026-03-09", "2026-04-10", "2026-05-11"]]
+        said = line(FULL, "events", "A stock with an unresolved entry")
+        assert said.endswith(f"This record's registry (digest {'f' * 64}) was reviewed on 2026-06-12 and holds 2 entries:")
+        assert not any(ev["symbol"] in section_text(FULL, "events").split("The earnings warning")[0] for ev in events)
+    with edited(FULL, ("rules", "event_risk")):
+        assert lines_of(FULL, "events")[1].startswith("This record's rules archive no event_risk family: the event "
+                                                      "registry did not exist when it was made")
+        assert REGISTRY_TABLE not in tables(section_html(FULL, "events"))
+
+
+def test_a_registry_entry_takes_the_order_from_its_first_day_until_a_sourced_resolution():
+    registry = FULL["rules"]["event_risk"]["registry"]
+    step = lambda day, n: (date.fromisoformat(day) + timedelta(days=n)).isoformat()
+    blocked = lambda symbol, day: event_risk.classify(symbol, day, registry=registry)
+    unresolved = next(ev for ev in registry["events"] if ev["active_until"] is None)
+    symbol, first, due = unresolved["symbol"], unresolved["active_from"], unresolved["review_due"]
+    assert blocked(symbol, step(first, -1))["blocked"] is False               # from the day the entry is active
+    assert blocked(symbol, first)["blocked"] is True
+    overdue = blocked(symbol, step(due, 30))                                  # an overdue review does not end it
+    assert overdue["blocked"] is True and overdue["status"] == "review_required"
+    resolved = next(ev for ev in registry["events"] if ev["active_until"])
+    until = resolved["active_until"]
+    assert blocked(resolved["symbol"], step(until, -1))["blocked"] is True
+    assert blocked(resolved["symbol"], until)["blocked"] is False             # nothing from that date on
+    unlisted = blocked("ZZZZ", first)                                         # not in it is not cleared
+    assert unlisted["blocked"] is False and unlisted["status"] == "not_in_registry"
+    assert "have not been cleared" in unlisted["reason"]
+    # it loses its order; the plan stays for research
+    p = _burst()
+    taken = event_risk.apply(p, symbol, first, registry=registry)
+    assert taken["eligible"] is False and taken["action"] == "refused"
+    assert taken["order_json"] is None and taken["order_line"] is None
+    assert (taken["entry_ref"], taken["limit"], taken["stop"], taken["shares"]) == \
+        (p["entry_ref"], p["limit"], p["stop"], p["shares"])
+    kept = event_risk.apply(p, "ZZZZ", first, registry=registry)
+    assert kept["eligible"] is True and kept["order_json"] == p["order_json"]
+
+
+def test_the_earnings_warning_estimates_and_reads_overdue_as_the_page_says():
+    from tests.test_earnings_risk import S, filing, quarters, verdict
+    E = earnings_risk
+    er = FULL["rules"]["earnings_risk"]
+    project, slack, late, reach = er["projection_days"], er["estimate_slack_days"], er["overdue_days"], er["reach_days"]
+    entry_day = FULL["rules"]["plan"]["entry_day"]
+    assert line(FULL, "events", "Each ticket carries an earnings warning") == (
+        f"Each ticket carries an earnings warning ({er['policy']}, version {er['version']}): estimated from the "
+        f"issuer's SEC results filings ({er['source']}, form {er['results_form']} item {er['results_item']}). Each of "
+        f"last year's reports is projected {project} days on, with {slack} days' slack either way, and read against "
+        f"the window ({er['window']}); filings are read back {reach} days (matching {er['matching']}, at most "
+        f"{er['max_tickets']} tickets). An estimate whose range ended before day {entry_day} with no results filing "
+        f"since reads overdue, for estimates up to {late} days (plus the slack) before the signal session; so does an "
+        "issuer later than its own longest gap between reports plus the slack. An issuer that files the foreign forms "
+        f"({', '.join(er['foreign_forms'])}) and no results filing gets no estimate: it reads unknown. It also lists "
+        f"the issuer's current reports ({', '.join(er['current_report_forms'])}) of the last "
+        f"{er['recent_report_days']} days, at most {er['max_current_reports']}, marking the material items "
+        f"{', '.join(er['material_items'])}. A material item among them holds the ticket for a person's review in the "
+        "handoff (reason sec_flag), as an SEC filing flag does, on this list of items and this window, which are not "
+        f"the SEC filing flags' own. Coverage: {er['coverage']}; unknown is {er['unknown_policy']}. The warning "
+        "withholds nothing from the record, and sizes and cuts no ticket.")
+    assert {f"earnings_risk.{k}": v for k, v in er.items()} == E.RULES            # the record's rules are the code's
+    assert reach == project + slack + late
+    signal = date.fromisoformat(S)
+    hold = [date.fromisoformat(d) for d in E.window(S)]
+    assert len(hold) == FULL["rules"]["plan"]["final_exit_day"] and hold[0] > signal
+
+    def estimate(offset):
+        """Last year's report ``offset`` days off a year before the signal, nothing filed since its quarter."""
+        anchor = signal - timedelta(days=project) + timedelta(days=offset)
+        got = verdict(quarters(anchor.isoformat(), through=(signal - timedelta(days=30)).isoformat()))
+        return anchor, got
+    anchor, inside = estimate(3)
+    assert inside["projection"]["date"] == (anchor + timedelta(days=project)).isoformat()      # projected a year on
+    assert (inside["projection"]["low"], inside["projection"]["high"]) == (
+        (anchor + timedelta(days=project - slack)).isoformat(), (anchor + timedelta(days=project + slack)).isoformat())
+    assert inside["verdict"] == "estimate_inside" and signal + timedelta(days=3) <= hold[-1]
+    far = (hold[-1] - signal).days + slack
+    assert estimate(far)[1]["verdict"] == "estimate_near"                    # the slack still reaches the window
+    assert estimate(far + 1)[1]["verdict"] == "estimate_outside"
+    # a range that ended before day 1 with nothing filed since: overdue, for estimates up to the horizon back
+    before = (hold[0] - signal).days - slack - 1
+    assert estimate(before)[1]["verdict"] == "overdue" and estimate(before + 1)[1]["verdict"] == "estimate_near"
+    at_horizon = verdict(quarters((signal - timedelta(days=project + late + slack)).isoformat(),
+                                  through=(signal - timedelta(days=200)).isoformat()))
+    past_horizon = verdict(quarters((signal - timedelta(days=project + late + slack + 1)).isoformat(),
+                                    through=(signal - timedelta(days=200)).isoformat()))
+    assert at_horizon["verdict"] == "overdue" and at_horizon["projection"] is not None
+    assert not (past_horizon["verdict"] == "overdue" and past_horizon["projection"] is not None)
+    reported = verdict(quarters((signal - timedelta(days=project + 20)).isoformat(),
+                                through=(signal - timedelta(days=200)).isoformat())
+                       + [filing((signal - timedelta(days=15)).isoformat())])
+    assert reported["verdict"] == "already_reported"                         # a results filing since ends it
+    # an issuer later than its own longest gap plus the slack
+    gap = 91
+    every = lambda newest: [filing((newest - timedelta(days=gap * k)).isoformat()) for k in range(8)]
+    assert verdict(every(signal - timedelta(days=gap + slack + 1)))["verdict"] == "overdue"
+    on_time = verdict(every(signal - timedelta(days=gap + slack)))
+    assert not (on_time["verdict"] == "overdue" and on_time["projection"] is None)
+    foreign = verdict([], foreign=True)
+    assert (foreign["verdict"], foreign["reason"]) == ("unknown", "foreign_issuer")
+
+
+def test_a_material_item_among_the_recent_current_reports_holds_the_ticket_for_review():
+    from tests.test_earnings_risk import S, current_report, items as report_items
+    er, flags = FULL["rules"]["earnings_risk"], FULL["rules"]["sec_flags"]
+    signal, recent = date.fromisoformat(S), er["recent_report_days"]
+    day = lambda n: (signal - timedelta(days=n)).isoformat()
+    for code in er["material_items"]:                  # each marked item, alone, is material
+        assert report_items([current_report(day(2), items=(code,))])["status"] == "material"
+    other = next(code for code in ("8.01", "7.01", "9.01") if code not in er["material_items"])
+    assert report_items([current_report(day(2), items=(other,))])["status"] == "listed"
+    kept, window = earnings_risk._recent_reports(
+        [current_report(day(recent)), current_report(day(recent + 1))], S, f"{S}T23:00:00Z")
+    assert window["count"] == 1 and [r["filing_date"] for r in kept] == [day(recent)]       # the last days, no further
+    many = [current_report(day(1 + n % 5), accepted=f"20:{n:02d}:00") for n in range(er["max_current_reports"] + 3)]
+    kept, window = earnings_risk._recent_reports(many, S, f"{S}T23:00:00Z")
+    assert len(kept) == er["max_current_reports"] and window["count"] == len(many)             # at most, the rest counted
+    assert er["current_report_forms"] == list(earnings_risk.CURRENT_REPORT_FORMS)
+    # this list and this window are not the SEC filing flags' own
+    assert set(er["material_items"]) != set(flags["items"]) and er["recent_report_days"] != flags["window_days"]
+    # in the handoff a material item is the reason sec_flag, which holds a ticket for review and blocks nothing
+    row = next(r for r in FULL["run"]["earnings"]["rows"] if r["ticker"] in FULL["trades"])
+    assert row["items"]["status"] == "material"
+    clear_flags = [{**r, "state": "clear", "filings": []} for r in FULL["run"]["sec_flags"]["rows"]]
+    with edited(FULL, ("run", "sec_flags", "rows"), clear_flags):
+        assert orders._sec_check(FULL, "burst", row["ticker"])[:2] == (orders.FAIL, "sec_flag")
+        with edited(row, ("items", "status"), "listed"):
+            assert orders._sec_check(FULL, "burst", row["ticker"])[:2] == (orders.PASS, None)
+    assert "sec_flag" in orders.REVIEW_REASONS and orders.ticket_status(["sec_flag"]) == orders.HUMAN_REVIEW
+    # the warning withholds nothing: the night's ticket carries an estimate inside its hold and is a ticket still
+    assert row["verdict"] in candidate_checks.EARNINGS_FLAGS
+    ticket = next(b for b in FULL["bursts"] if b["ticker"] == row["ticker"])
+    assert ticket["plan"]["eligible"] is True and ticket["plan"]["order_json"] and ticket["plan"]["shares"] > 0
+    with edited(FULL, ("rules", "earnings_risk", "material_items")):          # rules from before the current reports
+        said = line(FULL, "events", "Each ticket carries an earnings warning")
+        assert "It also lists the issuer's current reports" not in said
+        assert ("This record's rules archive no earnings_risk.material_items: the reading of each ticket's recent "
+                "current reports did not exist when it was made.") in said
+
+
+def test_an_sec_flag_or_an_unread_name_holds_the_ticket_and_unknown_is_never_clear():
+    flags = FULL["rules"]["sec_flags"]
+    said = [ln for ln in lines_of(FULL, "events") if ln.startswith("For up to")]
+    assert said[0] == (
+        f"For up to {flags['max_names']} ticketed and listed names (version {flags['version']}), the SEC filing list "
+        f"is read for the forms {', '.join(flags['forms'])} and for current reports carrying the items "
+        f"{', '.join(flags['items'])}, filed in the last {flags['window_days']} days. A flagged or unknown name holds "
+        "its ticket for a person's review in the handoff; it is never withheld from the record, and unknown is never "
+        "clear.")
+    from src import sec_flags
+    assert {f"sec_flags.{k}": v for k, v in flags.items()} == sec_flags.RULES
+    rows = FULL["run"]["sec_flags"]["rows"]
+    ticker = FULL["trades"][0]
+    mine = next(r for r in rows if r["ticker"] == ticker)
+
+    def checked(state, filings=()):
+        changed = [{**r, "state": state, "filings": list(filings)} if r is mine else r for r in rows]
+        quiet = [{**r, "items": {**r["items"], "status": "none"}} for r in FULL["run"]["earnings"]["rows"]]
+        with edits(FULL, (("run", "sec_flags", "rows"), changed), (("run", "earnings", "rows"), quiet)):
+            return orders._sec_check(FULL, "burst", ticker)[:2]
+    assert checked("clear") == (orders.PASS, None)
+    assert checked("flagged", mine["filings"]) == (orders.FAIL, "sec_flag")
+    assert checked("unknown") == (orders.FAIL, "sec_unknown")                # unknown is never clear
+    for reason in ("sec_flag", "sec_unknown"):                               # held for a person, not blocked
+        assert orders.ticket_status([reason]) == orders.HUMAN_REVIEW
+    # never withheld from the record: the night's flagged ticket is a ticket in the record
+    assert mine["state"] == "flagged" and ticker in FULL["trades"]
+    # the forms, the items and the window, each as the reader applies it
+    since = (date.fromisoformat(FULL["run"]["session"]) - timedelta(days=flags["window_days"])).isoformat()
+    assert FULL["run"]["sec_flags"]["since"] == since
+
+    def read(rows_of):
+        recent = {"form": [r[0] for r in rows_of], "items": [r[1] for r in rows_of],
+                  "filingDate": [r[2] for r in rows_of], "accessionNumber": [f"0000000001-26-{n:06d}" for n in range(len(rows_of))],
+                  "acceptanceDateTime": [f"{r[2]}T20:00:00.000Z" for r in rows_of],
+                  "primaryDocument": ["d.htm"] * len(rows_of), "reportDate": [r[2] for r in rows_of]}
+        raw = json.dumps({"cik": "1", "tickers": ["T"], "filings": {"recent": recent, "files": []}}).encode()
+        return sec_flags.read_name(lambda url: raw, {"T": [{"cik": 1}]}, None, {"stage": "burst", "ticker": "T"}, since)
+    for form in flags["forms"]:
+        assert read([(form, "", since)])["state"] == "flagged", form
+    for item in flags["items"]:
+        assert read([("8-K", item, since)])["state"] == "flagged", item
+    assert read([("8-K", "8.01", since), ("10-Q", "", since)])["state"] == "clear"
+    assert read([(flags["forms"][0], "", (date.fromisoformat(since) - timedelta(days=1)).isoformat())])["state"] == "clear"
+    assert sec_flags.read_name(lambda url: b"", {}, None, {"stage": "burst", "ticker": "T"}, since)["state"] == "unknown"
+
+
+def test_the_cross_check_blocks_on_a_price_or_a_volume_too_far_apart():
+    from src import cross_check
+    cc = FULL["rules"]["cross_check"]
+    said = [ln for ln in lines_of(FULL, "events") if ln.startswith(f"For up to {cc['max_names']} tickets")]
+    assert said == [
+        f"For up to {cc['max_names']} tickets (version {cc['version']}), the signal-day bar is read again from the "
+        f"{cc['feed']} feed. A price more than {cc['price_pct']:g}% off the record's bar, or a volume reading more "
+        f"than {cc['volume_pct']:g}% apart (compared as {cc['volume_basis']}), blocks the ticket in the handoff; a "
+        "name with no comparable bar is held for a person's review."]
+    assert {f"cross_check.{k}": v for k, v in cc.items()} == cross_check.RULES
+    flat = {"open": 0.0, "high": 0.0, "low": 0.0, "close": 0.0, "volume": 0.0}
+    assert cross_check.judge(flat, cc["price_pct"], cc["volume_pct"]) == []
+    for field in ("open", "high", "low", "close"):     # more than: a price exactly the tolerance off agrees
+        assert cross_check.judge({**flat, field: cc["price_pct"]}, cc["price_pct"], cc["volume_pct"]) == []
+        assert cross_check.judge({**flat, field: cc["price_pct"] + 0.01}, cc["price_pct"], cc["volume_pct"]) == [field]
+    assert cross_check.judge({**flat, "volume": cc["volume_pct"]}, cc["price_pct"], cc["volume_pct"]) == []
+    assert cross_check.judge({**flat, "volume": cc["volume_pct"] + 0.01}, cc["price_pct"], cc["volume_pct"]) == ["volume"]
+    # in the handoff: a failed comparison blocks, and a name with no comparable bar is held for a person
+    ticker = FULL["trades"][0]
+    rows = FULL["run"]["cross_check"]["rows"]
+
+    def checked(result):
+        with edited(FULL, ("run", "cross_check", "rows"), [{**r, "result": result} for r in rows]):
+            return orders._cross_check(FULL, "burst", ticker)[:2]
+    assert checked("pass") == (orders.PASS, None)
+    assert checked("fail") == (orders.FAIL, "cross_check_failed")
+    assert checked("unknown") == (orders.NOT_EVALUATED, "cross_check_unknown")
+    assert orders.ticket_status(["cross_check_failed"]) == orders.BLOCKED
+    assert orders.ticket_status(["cross_check_unknown"]) == orders.HUMAN_REVIEW
+    # compared as the ratio to each feed's own prior session: a feed that carries a tenth of the volume agrees
+    assert cc["volume_basis"] == cross_check.VOLUME_BASIS == "ratio_to_prior_session"
+    import pandas as pd
+    session = date(2026, 9, 10)
+    index = pd.DatetimeIndex(["2026-09-09", "2026-09-10"])
+    bars = lambda scale: pd.DataFrame({"Open": [10.0, 10.2], "High": [10.5, 10.9], "Low": [9.9, 10.1],
+                                       "Close": [10.2, 10.8], "Volume": [1_000_000 * scale, 3_000_000 * scale]},
+                                      index=index)
+    same = cross_check.compare(bars(1.0), bars(0.1), session)
+    assert same["result"] == "pass" and same["differences"]["volume"] == 0.0
+    assert cross_check.compare(bars(1.0), bars(0.1), session, basis="absolute")["result"] == "fail"
+    assert cross_check.compare(bars(1.0), None, session)["result"] == "unknown"
+
+
+def test_the_candidate_checks_take_their_names_in_the_records_order_of_roles(publications):
+    rules = FULL["rules"]["candidate_checks"]
+    band = "/".join(FULL["rules"]["pipeline"]["trade_grades"])
+    words = {"ticket": "tickets", "listed": "listed setups", "reviewed": "reviewed bursts",
+             "candidate": f"discovery-admitted {band} bursts without a veto", "also_quiet": "also-quiet coils"}
+    assert line(FULL, "events", "Up to") == (
+        f"Up to {rules['max_names']} of the night's candidates, taken as "
+        + ", then ".join(words[role] for role in rules["roles"]) + ", carry the same earnings estimate and recent "
+        "current reports, their merger and tender filings and their signal-day bar read again from the other feed, as "
+        f"flags ({rules['policy']}, version {rules['version']}; unknown is {rules['unknown_policy']}). A flag changes "
+        "no plan, ticket or order.")
+    assert rules["roles"] == list(candidate_checks.ROLES)
+    for role, (_, many) in candidate_checks.ROLE_WORDS.items():              # the module's own words, band filled in
+        assert words[role].startswith(many.format(band=band))
+    # the order of the roles is the order the module takes its names in, each name once, at its first role
+    ticket, listed = _feasible("TKT"), {"ticker": "LST", "plan": {"kind": "anticipation", "eligible": False}}
+    reviewed, candidate, vetoed, quiet = _feasible("REV", "B"), _feasible("CAN", "A"), _feasible("VET", "A"), {"ticker": "QUI"}
+    reviewed["review_selection"] = {"selected": True}
+    vetoed["vetoes"] = [quality.VETO_UP_DAYS_NAME]
+    stopped = _feasible("STP", "A")
+    _dollar_only(stopped)
+    for n, row in enumerate((candidate, vetoed, stopped, reviewed, ticket), 1):
+        row["rank"] = n
+    names = candidate_checks.names_of([candidate, vetoed, stopped, reviewed, ticket], ["TKT"],
+                                      {"top": [listed], "also_quiet": [quiet]}, FULL["rules"]["pipeline"]["trade_grades"])
+    assert [(n["ticker"], n["role"]) for n in names] == [("TKT", "ticket"), ("LST", "listed"), ("REV", "reviewed"),
+                                                         ("CAN", "candidate"), ("QUI", "also_quiet")]
+    # ... discovery-admitted, in the band, without a veto: a vetoed name and one the admission stops are not taken
+    assert {"VET", "STP"}.isdisjoint(n["ticker"] for n in names)
+    # another record's roles, in another order, print in that record's order
+    with edited(FULL, ("rules", "candidate_checks", "roles"), ["also_quiet", "ticket"]):
+        assert "taken as also-quiet coils, then tickets, carry" in line(FULL, "events", "Up to")
+    # no template of the module's reaches the page unfilled, over every fixture and the two newest real records
+    for name, data in list(NAMED.items()) + [(commit[:9], publications[commit]) for commit in PUBLICATIONS[-2:]]:
+        page = sp.build(json.dumps(data).encode())
+        assert "{" not in text_of(page.split("<body>")[1]) and "}" not in text_of(page.split("<body>")[1]), name
+    newest = publications[PUBLICATIONS[-1]]
+    assert "candidate_checks" in newest["rules"] or "candidate_checks" in publications[PUBLICATIONS[-2]]["rules"]
+
+
+def test_a_flag_on_a_candidate_changes_no_plan_ticket_or_order():
+    """The candidate checks are composed after the record's plans and handoff inputs: a block whose every row is
+    flagged leaves every decision of ``orders.json`` what it was (only its binding to the record's bytes moves)."""
+    decided = lambda built: {k: v for k, v in built.items() if k not in ("source", "content_sha256")}
+    before = decided(orders.build(json.dumps(FULL).encode()))
+    flagged = copy.deepcopy(FULL)
+    for row in flagged["candidate_checks"]["rows"]:
+        row["sec"] = {**row["sec"], "state": "flagged"}
+        row["cross_check"] = {**row["cross_check"], "result": "fail"}
+    assert flagged["candidate_checks"] != FULL["candidate_checks"]
+    assert decided(orders.build(json.dumps(flagged).encode())) == before and before["tickets"]
+    assert FULL["rules"]["candidate_checks"]["policy"] == candidate_checks.POLICY == "flag_only"
+
+
+# --------------------------------------------------------------------- setting up ----
+SETUP_TABLE = "The setting-up list's rules"
+
+
+def w(key: str):
+    return FULL["rules"]["watchlist"][key]
+
+
+def setup_rows(data: dict | None = None) -> dict:
+    return {row[0]: row for row in table(FULL if data is None else data, "setting-up", SETUP_TABLE)}
+
+
+def test_the_setting_up_list_has_its_own_ticket_and_no_grade_admission_or_read():
+    assert lines_of(FULL, "setting-up")[0] == (
+        "A separate list with its own ticket. It has no checklist grade, no admission gate and no chart read; the "
+        "light's multiplier still applies. A stock in the setting-up pool (Discovery, above) is listed when all of "
+        "these hold:")
+    listed = FULL["watchlist"]["top"]
+    assert listed and not any({"grade", "grade_mechanical", "admission", "claude", "review_selection"} & set(row)
+                              for row in listed)
+    rows = setup_rows()
+    assert list(rows) == list(watchlist.STAGE_C) + ["listing line", "dry volume", "the list"]
+    assert tables(section_html(FULL, "setting-up"))[SETUP_TABLE][0] == ["rule", "what it asks", "source"]
+    assert {f"watchlist.{k}": v for k, v in FULL["rules"]["watchlist"].items()} == watchlist.RULES
+    # the source column is the module's own provenance for the constants a row prints
+    for name, (_, keys) in sp.STAGE_WORDS.items():
+        marks = sorted({watchlist.PROVENANCE[f"watchlist.{k}"] for k in keys})
+        assert rows[name][2].split() == marks, name
+
+
+def test_each_check_of_the_setting_up_list_asks_what_its_row_says():
+    from tests.test_watchlist import ALONE, coil, compress_boundary_frame, only_failing, tight_boundary_frame
+    rows = setup_rows()
+    for rule in watchlist.STAGE_C:                     # each check, failing alone, is the one the list names
+        df = coil(**ALONE[rule])
+        only_failing(df, rule)
+        assert watchlist.measure(df)["reasons_failed"] == [rule]
+    assert watchlist.measure(coil())["admitted"] is True
+    # tight
+    assert rows["tight"][1] == (
+        f"Tight days: a day is tight when its range is under {w('tight_fraction_exclusive'):g} of the average range "
+        f"of the {w('adr_sessions')} sessions ending the day before; the last {w('ttt_sessions')} days are all tight, "
+        f"or at least {w('min_tight')} of the last {w('tight_lookback')} are. A run of {w('tt_sessions')} tight days "
+        "in a row is noted beside it.")
+    at = watchlist.measure(tight_boundary_frame((110.0, 110.77, 109.23, 110.0, 150_000)))
+    assert at["range_pct_today"] == at["tight_limit_pct"] == round(w("tight_fraction_exclusive") * at["adr20_pct"], 1)
+    assert at["tight_today"] is False                                                   # under, not at
+    assert watchlist.measure(tight_boundary_frame((110.0, 110.72, 109.28, 110.0, 150_000)))["tight_today"] is True
+    wide = coil(coil_highs=[110.5, 110.5, 110.5, 111.9, 110.5], coil_lows=[109.5, 109.5, 109.5, 108.1, 109.5])
+    got = watchlist.measure(wide)                      # the last days are not all tight, but enough of the lookback are
+    assert got["ttt"] is False and got["tight_n"] >= w("min_tight") and "tight" not in got["reasons_failed"]
+    assert got["tt"] is False and watchlist.measure(coil())["tt"] is True               # noted, deciding nothing
+    # compress, and the pin under it
+    assert rows["compress"][1] == (
+        f"Compression: the average range of the last {w('compress_recent_sessions')} sessions, over that of the "
+        f"{w('compress_base_sessions')} before them, is at most {w('max_compress'):g}.")
+    assert rows["pinned"][1] == (f"Not pinned: that compression is at least {w('min_compress'):g}. Under it the price "
+                                 "is pinned, as a pending cash takeover pins it, not coiled.")
+    for recent, ratio, failing in (((110.0, 114.13, 105.88, 110.0, 150_000), w("max_compress"), None),
+                                   ((110.0, 114.18, 105.82, 110.0, 150_000), round(w("max_compress") + 0.01, 2), "compress"),
+                                   ((110.0, 111.65, 108.35, 110.0, 150_000), w("min_compress"), None),
+                                   ((110.0, 111.6, 108.41, 110.0, 150_000), round(w("min_compress") - 0.01, 2), "pinned")):
+        got = watchlist.measure(compress_boundary_frame(recent))
+        assert got["compress"] == ratio == round(got["range_recent_pct"] / got["range_base_pct"], 2)
+        # (these frames are not tight, which is another check's business)
+        assert [r for r in got["reasons_failed"] if r in ("compress", "pinned")] == ([failing] if failing else []), ratio
+    # breakdowns, the up run, the extension
+    assert rows["breakdowns"][1] == (f"The breakdown days in the last {w('breakdown_lookback')} sessions number at "
+                                     f"most {w('max_breakdowns')}.")
+    assert watchlist.measure(coil(breakdown_at=(-7,)))["breakdowns"] == w("max_breakdowns")
+    assert watchlist.measure(coil(breakdown_at=(-7,)))["admitted"] is True
+    assert watchlist.measure(coil(breakdown_at=(-9, -7)))["reasons_failed"] == ["breakdowns"]
+    older = watchlist.measure(coil(breakdown_at=(-11, -7)))                              # one of them before the window
+    assert older["breakdowns"] == 1 and older["admitted"] is True and w("breakdown_lookback") == 10
+    assert rows["up_run"][1] == f"The rising closes in a row ending today number at most {w('max_up_run')}."
+    assert watchlist.measure(coil(coil_closes=[110.0, 110.0, 108.9, 109.4, 110.0]))["up_run"] == w("max_up_run")
+    assert watchlist.measure(coil(coil_closes=[110.0, 110.0, 108.9, 109.4, 110.0]))["admitted"] is True
+    assert watchlist.measure(coil(coil_closes=[110.0, 108.4, 108.9, 109.4, 110.0]))["reasons_failed"] == ["up_run"]
+    assert rows["extension"][1] == (f"The close is at most {w('max_extension'):g} times its {w('extension_sessions')}"
+                                    "-session average.")
+    at = watchlist.measure(coil(base_c=82.4, base_range=2.4))
+    assert at["extension"] == w("max_extension") == round(at["close"] / at["close_avg"], 2) and at["admitted"] is True
+    assert watchlist.measure(coil(base_c=81.0, base_range=2.4))["reasons_failed"] == ["extension"]
+    # the box
+    assert rows["box"][1] == (
+        f"A box: the longest run of {w('box_min_sessions')} to {w('box_max_sessions')} sessions ending today whose "
+        f"highs lie within {w('box_spread_adrs'):g} times the average range, as a share of today's close, of each "
+        "other.")
+    df = coil()
+    df.loc[df.index[-6], "High"] = 113.25
+    six = watchlist.measure(df)
+    assert six["box"]["spread_limit"] == round(w("box_spread_adrs") * six["adr20_pct"] / 100 * six["close"], 2)
+    assert six["box"]["length"] == 6 and six["box"]["spread"] == six["box"]["spread_limit"]   # within: at the limit
+    df.loc[df.index[-6], "High"] = 113.26
+    assert watchlist.measure(df)["box"]["length"] == 5                                    # the longest run that holds
+    assert watchlist.measure(coil(coil_n=w("box_max_sessions") + 1))["box"]["length"] == w("box_max_sessions")
+    assert watchlist.measure(coil(coil_highs=[110.5, 114.0, 110.5, 114.0, 110.5]))["box"] is None
+
+
+def test_the_listing_line_the_dry_volume_and_the_ranking_are_as_their_rows_say():
+    from tests.test_watchlist import coil, night
+    rows = setup_rows()
+    cents, fraction = w("trigger_cents"), w("trigger_fraction")
+    assert rows["listing line"][1] == (
+        f"Only a stock whose own trigger (the box high plus the larger of ${cents:.2f} and {fraction * 100:g}% of the "
+        f"close) is at most {w('max_risk_pct'):g}% above the lowest low of the last {w('stop_sessions')} sessions is "
+        "listed.")
+    for low, eligible in ((106.32, True), (106.30, False)):
+        got = watchlist.measure(coil(coil_lows=[109.5, 109.5, low, 109.5, 109.5]))
+        assert got["trigger"] == round(got["box"]["high"] + max(cents, fraction * got["close"]), 2)
+        assert got["stop_primary"] == low and got["risk_pct"] == round(100 * (got["trigger"] / low - 1), 1)
+        assert (got["risk_pct"] <= w("max_risk_pct")) is eligible is got["eligible"] and got["admitted"] is True
+    assert watchlist.measure(coil(coil_lows=[109.5, 106.0, 109.5, 109.5, 109.5]))["stop_primary"] == 109.5   # the last
+    cheap = watchlist.measure(coil(scale=5 / 110))     # the cents are the larger on a cheap name
+    assert cheap["trigger"] == round(cheap["box"]["high"] + cents, 2) and fraction * cheap["close"] < cents
+    assert rows["dry volume"][1] == (
+        f"Dry volume -- the average volume of the last {w('vol_dry_recent_sessions')} sessions under that of the last "
+        f"{w('vol_dry_base_sessions')}, those sessions among them -- is measured and decides nothing.")
+    for volume, dry in ((206_000, True), (208_889, False)):
+        df = coil(coil_v=volume, shelf_v=200_000)
+        got = watchlist.measure(df)
+        recent = round(df["Volume"].iloc[-w("vol_dry_recent_sessions"):].mean())
+        base = round(df["Volume"].iloc[-w("vol_dry_base_sessions"):].mean())          # the recent sessions among them
+        assert got["volume_ratio"] == round(recent / base, 2) and got["vol_dry"] is dry is (got["volume_ratio"] < 1)
+        assert got["admitted"] is True                                                # deciding nothing
+    assert rows["the list"][1] == (
+        f"The list keeps the top {w('top_n')}: the names whose last {w('ttt_sessions')} days are all tight come "
+        "before the rest, then the highest trend-intensity ratio, then the tightest compression. Up to "
+        f"{w('also_n')} more are shown as also-quiet rows, with no ticket: the listed names past the top, then the "
+        "names the listing line alone refuses, then the names short of the list by exactly one of the checks above "
+        "other than the pin.")
+    key = watchlist.rank_key
+    row = lambda **over: {"ttt": True, "ti65": 1.1, "compress": 0.5, "ticker": "T", **over}
+    assert key(row(ttt=True, ti65=1.0, compress=0.7)) < key(row(ttt=False, ti65=1.5, compress=0.3))   # all tight first
+    assert key(row(ti65=1.2, compress=0.7)) < key(row(ti65=1.1, compress=0.3))                        # then the ratio
+    assert key(row(compress=0.4)) < key(row(compress=0.5))                                            # then the squeeze
+    got = watchlist.build(night())
+    assert len(got["top"]) == w("top_n") and all(r["admitted"] and r["eligible"] for r in got["top"])
+    assert [r["why"] for r in got["also_quiet"]] == [f"outside the top {w('top_n')}", watchlist.STOP_WIDER,
+                                                     "failed compress"]
+    assert "N" not in {r["ticker"] for r in got["also_quiet"]}                         # the pin is no near miss
+    assert "I" not in {r["ticker"] for r in got["also_quiet"]}                         # short by more than one check
+    assert len(watchlist.build(night(), also_n=1)["also_quiet"]) == 1
+    assert not any("plan" in r for r in got["also_quiet"])                             # with no ticket
+
+
+def test_the_narrow_days_and_tonights_counts_are_the_records():
+    ant = FULL["rules"]["anticipation"]
+    assert line(FULL, "setting-up", "Each listed row carries its count of narrow days") == (
+        f"Each listed row carries its count of narrow days: of the last {ant['narrow_lookback']} sessions, those whose "
+        f"range is under the median of the {ant['range_norm_sessions']} before them -- a proxy, measured, deciding "
+        "nothing.")
+    assert (ant["narrow_lookback"], ant["range_norm_sessions"]) == (scans.NARROW_LOOKBACK, scans.RANGE_NORM_SESSIONS)
+    assert all(isinstance(row["narrow_range_days"], int) for row in FULL["watchlist"]["top"])
+    counts = FULL["watchlist"]["counts"]
+    assert line(FULL, "setting-up", "Tonight:") == (
+        f"Tonight: {counts['momentum']} momentum names, {counts['quiet']} quiet, {counts['coiled']} passing the coil "
+        f"checks, {counts['top']} listed.")
+    told = {"momentum": 41, "quiet": 17, "coiled": 9, "top": 4}
+    with edits(FULL, *[(("watchlist", "counts", key), value) for key, value in told.items()]):
+        assert line(FULL, "setting-up", "Tonight:") == ("Tonight: 41 momentum names, 17 quiet, 9 passing the coil "
+                                                        "checks, 4 listed.")
+
+
+def _coil_plan(**over):
+    inputs = dict(ticker="C", close=110.0, box_high=110.5, box_low=109.5, lows_last3=[109.5, 109.5, 109.5],
+                  account=plan.Account(equity=30000))
+    return plan.anticipation_plan(**{**inputs, **over})
+
+
+def test_the_setting_up_ticket_is_built_as_the_page_says():
+    said = items(FULL, "setting-up")
+    red = FULL["rules"]["breadth"]["size_multiplier"]["red"]
+    cents, fraction = tp("trigger_cents"), tp("trigger_fraction")
+    assert said[0] == (
+        f"Which names: the top {w('top_n')} of the setting-up list, measured and not graded: no checklist band and "
+        "no chart-reader review. Each is sized by the light's multiplier, so the red light's "
+        f"({red:g}) gives it no shares.")
+    assert said[1] == (f"Buy stop: the box's high plus the larger of ${cents:,.2f} and {fraction * 100:g}% of the "
+                       f"close. Limit: the buy stop plus {tp('trigger_limit_pct'):g}%.")
+    assert said[2] == (
+        f"Stop: the lowest low of the last {tp('stop_lookback_sessions')} sessions; a stop more than "
+        f"{tp('max_stop_pct'):g}% under the limit withholds the ticket. The list measures its own line from the "
+        "trigger, so a listed stock can still have its ticket withheld.")
+    assert said[3] == (
+        f"Size: at its limit, by the light's multiplier and the stop-risk multiplier ({tp('stop_risk_multiplier'):g} "
+        f"for a stop wider than {tp('ideal_stop_pct'):g}% of the limit). There are no hazards on this ticket.")
+    assert said[4] == (
+        f"The open: it has no skip line; a gap over {tp('gap_ok_pct'):g}% asks for a catalyst check before entry. A "
+        f"day {tp('entry_day')} that never reaches the buy stop ends the plan unfilled. A note beside the ticket, for "
+        f"research and never the ticket, reads an open entry for the top {tp('open_entry_top_n')} names only.")
+    p = _coil_plan()
+    cushion = max(cents, round(110.0 * fraction, 2))
+    assert p["trigger"] == round(110.5 + cushion, 2) and p["limit"] == round(p["trigger"] * (1 + tp("trigger_limit_pct") / 100), 2)
+    cheap = _coil_plan(close=5.0, box_high=5.1, box_low=5.0, lows_last3=[5.0, 5.0, 5.0])
+    assert cheap["trigger"] == round(5.1 + cents, 2)
+    low = _coil_plan(lows_last3=[108.9, 109.5, 109.2])
+    assert low["stop"] == 108.9 and low["stop_alt"] == 109.2                            # the lowest, not the last
+    with pytest.raises(ValueError):
+        _coil_plan(lows_last3=[109.5] * (tp("stop_lookback_sessions") + 1))
+    # withheld past the line at the limit; a stop the list's own line admits can still be past it there
+    at = round(p["limit"] * (1 - tp("max_stop_pct") / 100) + 0.005, 2)
+    inside, past = _coil_plan(lows_last3=[at]), _coil_plan(lows_last3=[round(at - 0.02, 2)])
+    assert inside["stop_pct"] <= tp("max_stop_pct") < past["stop_pct"]
+    assert inside["eligible"] is True and past["eligible"] is False and past["order_json"] is None
+    assert past["action"] == "refused" and past["trigger"] == p["trigger"]
+    from_trigger = 100 * (p["trigger"] / past["stop"] - 1)                               # the list's own measure
+    assert from_trigger <= w("max_risk_pct") < past["stop_pct"] + 0.2, (from_trigger, past["stop_pct"])
+    # size: at the limit, the light's multiplier times the stop-risk multiplier, and no hazard
+    budget = 30000 * plan.Account().risk_pct / 100
+    assert p["hazards"] == [] and p["multipliers"]["hazard"] == 1.0 and p["sizing_price"] == p["limit"]
+    wide = _coil_plan(lows_last3=[107.5])
+    assert tp("ideal_stop_pct") < wide["stop_pct"] and wide["stop_risk_multiplier"] == tp("stop_risk_multiplier")
+    assert wide["shares"] == math.floor(budget * tp("stop_risk_multiplier") / round(wide["limit"] - 107.5, 2))
+    half = _coil_plan(lows_last3=[107.5], size_multiplier=0.5)
+    assert half["sizing"]["budget_usd"] == budget * tp("stop_risk_multiplier") * 0.5
+    none = _coil_plan(size_multiplier=red)
+    assert red == 0 and none["shares"] == 0 and none["order_json"] is None and none["action"] == "no_new_longs"
+    # the open: no skip line, a catalyst check over the gap, and a day that never reaches the buy stop is unfilled
+    assert "skip_if_open_below" not in p and p["gap_ok_above"] == round(110.0 * (1 + tp("gap_ok_pct") / 100), 2)
+    assert f"more than {tp('gap_ok_pct'):g}% above" in p["gap_rule"] and "catalyst check" in p["gap_rule"]
+    pick = {"ticker": "C", "date": "2026-09-10", "kind": "anticipation", "entry_ref": p["trigger"],
+            "trigger": p["trigger"], "limit": p["limit"], "stop": p["stop"], "shares": p["shares"]}
+    assert record.ticket_levels(pick)["skip"] is None
+    never = record.fill(pick, _day(p["trigger"] - 1, p["trigger"] - 0.01, p["trigger"] - 1.5, p["trigger"] - 0.5))
+    assert never[0] == record.NOT_FILLED
+    gapped_down = record.fill(pick, _day(p["stop"] + 0.1, p["trigger"] + 1, p["stop"] + 0.05, p["trigger"]))
+    assert gapped_down[3] != "open_below_skip"
+    assert f"top {tp('open_entry_top_n')} names" in p["open_entry"]
+    assert p["order_json"]["order_type"] == "stop_limit" and p["action"] == "place_buy_stop"   # never the open entry
+
+
+# --------------------------------------------------------------------- allocation ----
+def _held(ticker: str, status: str, **over) -> dict:
+    return {"ticker": ticker, "status": status, "shares": 10, "remaining": 10, "entry_ref": 50.0, "limit": 51.0, **over}
+
+
+def test_bursts_and_setting_up_tickets_share_the_budget_in_rank_order():
+    policy = FULL["rules"]["plan"]["allocation_policy"]
+    assert lines_of(FULL, "allocation")[0] == (f"{policy}. Bursts and setting-up tickets draw on the same model "
+                                               "budget.")
+    said = items(FULL, "allocation")
+    assert said == [
+        "Tickets are taken in rank order, bursts before the setting-up list.",
+        "A ticket needs a free slot. An unfinished model plan holds a slot and reserves its whole original cost, and "
+        f"a part sale frees nothing; unfinished is any of {', '.join(allocation.OCCUPIED_STATUSES)} (the code's as it "
+        "stands).",
+        "A symbol an unfinished model plan holds gets no new ticket, and neither does a symbol already ticketed that "
+        "night.",
+        "The tickets' cost at their limits cannot exceed the equity less that reserve.",
+        "A plan that is cut keeps its levels and loses its order."]
+    assert lines_of(FULL, "allocation")[-2] == ("This is a model allocation over the configured account, not a "
+                                                "balance, settled cash or buying power.")
+    assert policy == allocation.POLICY
+    one = plan.Account(equity=30000, max_open_positions=1)
+    burst, coil = _burst(), _coil_plan()
+    rows = [{"ticker": "T", "plan": burst}]
+    lists = {"top": [{"ticker": "C", "plan": coil}]}
+    trades, _, budget = pipeline.allocate_plans(rows, lists, one, [])
+    assert trades == ["T"] and budget["within"] == ["T"]                                # the burst comes first
+    assert [(c["ticker"], c["kind"]) for c in budget["cut"]] == [("C", "slot_cap")]
+    second, third = _burst(), _burst()
+    second["ticker"], third["ticker"] = "A", "B"
+    ranked = pipeline.allocate_plans([{"ticker": "A", "plan": second}, {"ticker": "B", "plan": third}], {"top": []},
+                                     one, [])
+    assert ranked[0] == ["A"] and ranked[1] == ["B"]                                    # rank order within a stage
+    # a cut plan keeps its levels and loses its order
+    cut = lists["top"][0]["plan"]
+    assert cut["action"] == "refused" and cut["order_json"] is None and cut["allocation"]["admitted"] is False
+    assert (cut["trigger"], cut["limit"], cut["stop"], cut["shares"]) == (coil["trigger"], coil["limit"], coil["stop"],
+                                                                          coil["shares"])
+
+
+def test_an_unfinished_model_plan_holds_its_slot_its_whole_cost_and_its_symbol():
+    account = plan.Account(equity=30000)
+    for status in allocation.OCCUPIED_STATUSES:        # each of the statuses the page lists holds a slot
+        held = allocation.reservation([_held("X", status)], account)
+        assert (held["open_positions"], held["open_symbols"]) == (1, ["X"]), status
+    for status in record.FINISHED:                     # a finished plan holds nothing
+        assert allocation.reservation([_held("X", status)], account)["open_positions"] == 0, status
+    # its whole original cost, at the highest price the ticket permitted; a part sale frees nothing
+    sold = allocation.reservation([_held("X", "sell_half", remaining=4)], account)
+    assert sold["open_committed_usd"] == 10 * 51.0 == allocation.reservation([_held("X", "hold")], account)["open_committed_usd"]
+    unknown = allocation.reservation([_held("X", "unmeasured", shares=None)], account)
+    assert unknown["open_committed_usd"] == account.equity                             # an unknown cost frees nothing
+    # a free slot
+    p = _burst()
+    full = [_held(f"H{n}", "hold") for n in range(account.max_open_positions)]
+    assert [c["kind"] for c in allocation.budget([p], account, full)["cut"]] == ["slot_cap"]
+    assert allocation.budget([p], account, full[:-1])["within"] == ["T"]
+    # a symbol an unfinished plan holds, and a symbol already ticketed that night
+    assert [c["kind"] for c in allocation.budget([p], account, [_held("T", "hold")])["cut"]] == ["existing_position"]
+    again = allocation.budget([p, copy.deepcopy(p)], account, [])
+    assert again["within"] == ["T"] and [c["kind"] for c in again["cut"]] == ["duplicate"]
+    # the cost at the limit against the equity less the reserve
+    cost = p["position_usd"]
+    assert cost == round(p["shares"] * p["limit"], 2)
+    reserve = lambda dollars: [_held("H", "hold", shares=1, entry_ref=dollars, limit=dollars)]
+    assert allocation.budget([p], account, reserve(account.equity - cost))["within"] == ["T"]      # cannot exceed
+    over = allocation.budget([p], account, reserve(account.equity - cost + 0.01))
+    assert [c["kind"] for c in over["cut"]] == ["equity"]
+    with edited(FULL, ("rules", "plan", "allocation_policy")):
+        assert lines_of(FULL, "allocation")[0] == (
+            "This record's rules archive no plan.allocation_policy: the combined allocation did not exist when it was "
+            "made.")
+        assert items(FULL, "allocation") == []
