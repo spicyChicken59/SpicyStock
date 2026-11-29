@@ -108,3 +108,28 @@ def test_the_operations_note_names_the_slots_the_tool_runs():
         assert f"| `{workflow}` | {'; '.join(zones)} | {days} |" in note, workflow
     assert f"for {ds.DUE_MINUTES} minutes (`DUE_MINUTES`)" in note
     assert "**Actions: Read and write**" in note and "`deploy/scheduler/railway.json`" in note
+
+
+def test_ci_builds_both_images_from_the_root_through_the_committed_dockerignore():
+    import yaml
+    job = yaml.safe_load((ROOT / ".github" / "workflows" / "tests.yml").read_text())["jobs"]["docker"]
+    assert job["runs-on"] == "ubuntu-24.04" and job["steps"][0]["uses"] == CHECKOUT.split(" #")[0]
+    runs = "\n".join(step.get("run", "") for step in job["steps"])
+    assert "docker build -f Dockerfile -t spicystock-host:ci .\n" in runs
+    assert "docker build -f deploy/scheduler/Dockerfile -t spicystock-scheduler:ci .\n" in runs
+    assert "tools/dispatch_schedule.py plan --day 2026-11-30" in runs and '-eq 10' in runs
+    assert 'test "$status" -eq 2' in runs                    # no token in the container: refused, exit 2
+    assert "set -euo pipefail" in runs and "--build-context" not in runs and "secrets." not in str(job)
+
+
+def test_the_operations_note_states_the_token_check_from_the_tool():
+    from tools import dispatch_schedule as ds
+    note = re.sub(r"\s+", " ", (ROOT / "docs" / "operations" / "external-scheduler.md").read_text())
+    assert f"`GET /repos/{ds.REPOSITORY}/actions/workflows/{ds.TOKEN_CHECK_WORKFLOW}`, `TOKEN_CHECK_WORKFLOW`" in note
+    refused = ", ".join(str(s) for s in sorted(ds.TOKEN_REFUSED)[:-1]) + f" or {sorted(ds.TOKEN_REFUSED)[-1]}"
+    assert f"On {refused} (`TOKEN_REFUSED`) it waits {ds.REFUSED_PAUSE_SECONDS} seconds (`REFUSED_PAUSE_SECONDS`)" \
+        in note
+    assert "exits 2" in note and "token ok" in note and "a token with read alone passes it" in note
+    readme = re.sub(r"\s+", " ", (ROOT / "README.md").read_text())
+    assert f"on {refused} it waits {ds.REFUSED_PAUSE_SECONDS} seconds and exits 2" in readme
+

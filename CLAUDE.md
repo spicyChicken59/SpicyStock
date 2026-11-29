@@ -376,7 +376,7 @@ reaches zero settles there, and `record.r_multiple()` weights by quantity.
 The page and the mail say "open model plans" and "model allocation over
 configured sizing assumptions", never what the reader holds.
 
-The suite now collects 9170 tests, the chart check remains separate, and the page smoke walks twelve fixtures. Historical measurement: 1107 tests, the chart check, and the page smoke
+The suite now collects 9221 tests, the chart check remains separate, and the page smoke walks twelve fixtures. Historical measurement: 1107 tests, the chart check, and the page smoke
 over eleven fixtures walked through every view, stock, lens, search, the
 chooser and what its lens hides, the comparison and the pins a lens no
 longer shows, the map's own Compare column, the recorded evidence, the
@@ -16741,3 +16741,56 @@ finds nothing over `tests/fixtures/agent`, an evening-built feed, the offline
 
 **Not claimable:** the first feed an evening writes; that an outside agent
 reads it; any trading edge.
+
+## Checkpoint, 29 Nov 2026 -- the dispatcher's image builds from the root context, and checks its token at start (PR A)
+
+**What failed.** The on-time dispatcher's first Railway deployment failed at
+`deploy/scheduler/Dockerfile`'s first `COPY`: `"/requirements-scheduler.txt":
+not found` (an earlier attempt: `"/constraints.txt": not found`). Railway
+builds from the repository root, and the root `.dockerignore` admitted only
+`requirements.txt` and `requirements-host.txt` of the root's files.
+Reproduced here with Docker 29.10.0 and buildx 0.39.0 on `main` (`1edfa8f7`):
+the same error on `constraints.txt`.
+
+**The fix.** `.dockerignore` admits `requirements-scheduler.txt` and
+`constraints.txt` and nothing else new. The morning host's image built
+before and after is the same: 9,096 file hashes under `/app` and
+site-packages, their modes and owners, its config and its history (both
+built here through a copy of each Dockerfile carrying the proxy certificate
+as a bind mount, as `docs/operations/morning-railway.md` says).
+`tests/test_docker_context.py` reads `.dockerignore` as moby's patternmatcher
+does, for the forms the file uses, and refuses any other form. It holds that
+every file each Dockerfile copies is in the context and that nothing tracked
+is in it beside them, `Dockerfile` and `.dockerignore`. Docker's own context
+(`COPY . /ctx`) matched the reader's file for file: 133 files with the fix,
+131 on `main`, differing by exactly the two files. CI's new `docker` job in
+`tests.yml` builds both images from the root through the committed file,
+runs `plan --day 2026-11-30` inside the dispatcher's image (ten slots), holds
+its no-token start to exit 2, and imports `src.morning_host` in the host's.
+
+**The token check.** `tools/dispatch_schedule.py` had none. `loop` now asks
+`GET /repos/spicyChicken59/SpicyStock/actions/workflows/evening.yml`
+(`TOKEN_CHECK_WORKFLOW`) before its first tick (`start()`, `token_check()`).
+It logs `token ok` on 200, `HTTP <status>` otherwise, a transport fault by
+its type, never the token or the answer. On 401, 403 or 404
+(`TOKEN_REFUSED`) it waits `REFUSED_PAUSE_SECONDS` (60) and exits 2, so
+Railway restarts it once a minute rather than in a tight loop. Anything else
+starts the loop, whose ticks name their own failures. `check` runs it alone
+(0, 2 or 1). A read cannot prove Actions write: a read-only token passes and
+fails at its first dispatch with HTTP 403, which the note says. Inside the
+rebuilt image with no network, `check` logs `not answered (URLError)` and
+exits 1, and the service entrypoint logs the same line and keeps running.
+
+**Measured** (Python 3.12.3): the dispatcher, Docker-context, scheduler-image,
+workflow, docs and requirements tests pass (the last now runs here, the venv
+given pip by `ensurepip`). actionlint 1.7.12 is clean on `tests.yml`. 14 mutants
+died, each in the test naming its rule: each `.dockerignore` line dropped,
+`docs/` admitted, 404 not refused, no pause, any failure stopping, the token
+logged, `loop` skipping the check, the wrong workflow, 2xx read as 200, a
+transport fault refused, `check` skipping, the CI build or exit-code assertion
+dropped. A comment control lived. The full suite and CI are on the PR.
+
+**Owner's step after the merge.** Redeploy the Railway dispatcher from `main`
+(its `GITHUB_TOKEN` is already set). Its log's first line is the token check.
+
+**Not claimable:** that Railway builds it, until it does; an on-time start.

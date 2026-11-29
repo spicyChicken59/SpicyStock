@@ -5,6 +5,10 @@
 !.dockerignore
 !requirements.txt
 !requirements-host.txt
+# deploy/scheduler/Dockerfile (the on-time dispatcher) is built from this same
+# root context and copies these two; the morning host's Dockerfile copies neither.
+!requirements-scheduler.txt
+!constraints.txt
 !src/
 src/**
 !src/*.py
