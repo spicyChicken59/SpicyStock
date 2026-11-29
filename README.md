@@ -2919,7 +2919,15 @@ and, with a token, GitHub's own list of the workflows' runs:
   `main` after the watch's copy was taken, and the alert says to read `main`
   before acting on it. A finished run is not named beside a receipt bound to
   the record that says it quoted nothing, nor beside a go/cancel file for an
-  earlier version's `orders.json`.
+  earlier version's `orders.json`. When the run listing shows a dispatch in the
+  morning's slot that finished with its work, and the receipt on `main`, bound
+  to the record, was written after the entry window by a later run (a second
+  dispatch after the window writes an `inapplicable` receipt over the first),
+  the answer is `replaced` and no `morning:not_landed` is raised: the sentence
+  says the receipt was replaced after the window, that the earlier run's check
+  is no longer on `main`, and what the go/cancel file now says (a replaced
+  receipt turns it to `no_check`). Without a readable listing nothing changes:
+  the file alone reads as no check landed.
 - **Handoff.** Do `orders.json`, `positions-template.json` and
   `orders-morning.json` pass `src/orders.check()` against this record? Each
   problem is said in a fixed phrase, never with a path or an exception's text.
@@ -2934,7 +2942,10 @@ and, with a token, GitHub's own list of the workflows' runs:
   dispatcher's dispatch from one made by hand under the same name, and the
   watch claims nothing more. A dispatch in one of the dispatcher's later
   evening slots (7:20, 8:20 or 9:20 PM ET, or a weekend's or a holiday's
-  recovery) is named as that start and is still not on time, and a dispatch
+  recovery) is named as that start, by the dispatcher or by hand (the sentence
+  says the listing cannot tell, and its hint is conditional: read the
+  dispatcher's log if it is deployed; a hand dispatch needs nothing more), and
+  is still not on time, and a dispatch
   in a slot that ended without its work (failed, cancelled) is named and is no
   start in it. A rehearsal, another session's backfill, another branch's run,
   an evening cron whose guard skips it (not the active UTC slot, or a nominal
@@ -2959,12 +2970,34 @@ and, with a token, GitHub's own list of the workflows' runs:
   its key only once the run the listing shows has completed with its work.
   The runs are tied to the files
   by `run.run_id` and the receipt's `observation_run_id`. An evening with no
-  run listed by 6:50 PM ET (`EVENING_STARTED_BY_ET`) is `not_started`; one
+  run listed by 6:50 PM ET (`EVENING_STARTED_BY_ET`) is `not_started`, and it
+  raises its own alert (`evening:not_started:<session>`) only while the
+  dispatcher is in use for the evening: the listing shows a dispatch under the
+  dispatcher's evening run name inside one of its evening slots' due windows
+  in the last 3 days (`DISPATCHER_SEEN_DAYS`). The dispatcher starts the
+  evening four times every calendar day, so a working one is always there; a
+  dispatch made by hand inside such a window reads the same. With none seen,
+  which is every night until the dispatcher is deployed, the night is said
+  not started, its first start due "once it is deployed", and raises no alert
+  of its own before its `not_published` deadline: GitHub's own cron starts
+  it hours late, and that the dispatcher is not starting evenings is the
+  standing key's to say (`scheduler:evening:started_late`, weekly). The rule
+  has one cost: on the dispatcher's first days, before any of its evening
+  dispatches is in the listing, a missed first start is not mailed at 6:50 PM
+  ET, and the `not_published` deadline is the first alert; and a dispatcher
+  that has made no evening dispatch for 3 days is read as not in use again.
+  The lookback is 3 days and not the watch's own 10 (`WATCH_LOOKBACK_DAYS`)
+  because the watch reads one page of the listing (`LIST_PAGE`, 50 runs),
+  which the dispatcher's four starts a day and GitHub's four crons a night
+  fill in about six days. The evening crons a guard skipped that are listed
+  for such a night are named in its sentence, as the morning's are. An evening
   whose every run failed is `failed`; the watch reports a gap in its own
   previous slot, after the fact. Only a watch dispatched in one of the
   dispatcher's slots is judged so: one that ended failed or cancelled did not
   finish and is not a start, and a watch run GitHub's own cron started, red or
-  green, is read by no watch. A dispatch GitHub stamped less than 60 seconds
+  green, is read by no watch. A hand run of the watch inside one of those
+  slots' due windows is read as that slot's start: the listing cannot tell it
+  from the dispatcher's. A dispatch GitHub stamped less than 60 seconds
   (`STAMP_ALLOWANCE_SECONDS`, one tick of the dispatcher) after the slot's due
   window ended is still that slot's, and is said so: the dispatcher's last
   tick made it, and its own due window is not widened. Without a token every scheduler answer that
@@ -2997,11 +3030,19 @@ read but unable to say whether its next session is published carries its
 SHA-256 (`record:unknown`). The judgement word is part of the key, so a change
 of state mails once. With `--mail` a run mails its new alerts as one message
 through the evening's own transport, trying a refused send once more after 20
-seconds (`MAIL_RETRY_SECONDS`), and with `--ledger FILE` it mails a key it has
+seconds (`MAIL_RETRY_SECONDS`). The alerts about a session or a record come
+first in it (evening, morning, handoff), the standing scheduler keys after
+them, and the message's subject names the first alert about a session when
+there is one: a weekly repeat never hides the alert that needs a look that
+day behind "and 2 more". With `--ledger FILE` it mails a key it has
 already mailed again only after 7 days (`REPEAT_DAYS`): a session's alert is
 mailed once, a standing one weekly while it stands, and a standing one at
 once when it returns after its condition cleared (the run listing's own key
-only once 2 watch runs in a row fail again), because the ledger also
+only once 2 watch runs in a row fail again). The standing scheduler keys are
+mailed together: when one of them is mailed (its first mail, its weekly
+repeat or its return), every other standing key the run still raises is
+repeated in the same message and stamped with it, so the keys that say one
+fact keep one weekly day. All of this is so because the ledger also
 records when each standing key's condition was last answered on time, and
 when the run listing began and last failed and on how many watch runs in a
 row. The ledger holds keys, instants and that count only, no address and no
@@ -3038,10 +3079,12 @@ watch, which reads one that ended red as a watch that did not start; a red run
 GitHub's cron started is read by no watch, and is seen only in Actions. The
 on-time dispatcher (below) starts it at its own
 slots; these crons are the backup and are hours late on most days: the four
-daily crons are placed so that one of them lands inside the alert window
+daily crons are placed so that, when the crons are late by about the same
+amount, one of them lands inside the alert window
 before the open while the scheduler is up to 10.3 hours late in daylight time
 and 11.3 in standard time (the longest delay the 13 October schedule reading
-recorded was 504.9 minutes, 8.4 hours), and nothing here can make GitHub's
+recorded was 504.9 minutes, 8.4 hours); each late by its own amount, none of
+them may land there, and nothing here can make GitHub's
 scheduler punctual. With GitHub's crons alone the morning alert cannot arrive
 before the open: it is due five minutes before it, and no cron lands there.
 Nothing outside GitHub watches the watch: the dispatcher on Railway, once the

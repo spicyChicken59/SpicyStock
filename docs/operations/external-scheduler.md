@@ -165,19 +165,34 @@ It reads the Actions run listing of `evening.yml`, `morning.yml` and its own
 - `started_late`: the work started, but not by a dispatch in that first slot.
   A dispatch in one of the dispatcher's later evening slots (19:20, 20:20 or
   21:20 ET, or a weekend's or a holiday's recovery start) is named as that
-  start; anything else (the backup cron, a dispatch outside every slot) is
-  said to be no dispatch in any of its slots;
+  start, by the dispatcher or by hand: the sentence says the listing cannot
+  tell, and its hint is conditional (read this dispatcher's log for the first
+  slot if it is deployed; a dispatch made by hand inside that window needs
+  nothing more). Anything else (the backup cron, a dispatch outside every
+  slot) is said to be no dispatch in any of its slots;
 - `not_started`: for the evening, no run listed by 18:50 ET (an evening cron
   whose guard skips it -- not the active UTC slot, or a weekday holiday's own
-  crons, whose nominal date is no session -- is no run, and one its guard runs
-  for another session is that session's); for the morning, no run listed that
+  crons, whose nominal date is no session -- is no run, and is named in the
+  sentence when it is listed for that night; one its guard runs for another
+  session is that session's). That night raises its own alert
+  (`evening:not_started:<session>`) only while this dispatcher is in use for
+  the evening: the listing shows a dispatch under its evening run name inside
+  one of its evening slots' due windows in the last 3 days
+  (`DISPATCHER_SEEN_DAYS`; it starts the evening four times every calendar
+  day, so a working one is always there, and a dispatch made by hand inside
+  such a window reads the same). With none seen the night is said not
+  started, its first start due "once it is deployed", and raises no alert of
+  its own before its `not_published` deadline; that the dispatcher is not
+  starting evenings is the standing key's to say. For the morning, no run listed that
   its guard would run (the other season's cron pair, and a cron created at or
   after the entry cutoff or on a later day, are skipped by the morning guard
   and are no run), said beside the morning's own alert; for the watch, no run dispatched in
   its own previous slot, or one dispatched there that ended failed or
   cancelled, said after the fact by a later watch. A watch run GitHub's cron
   started, red or green, is read by no watch: a red one is seen only in
-  Actions;
+  Actions. A hand run of the watch inside one of its slots' due windows is
+  read as that slot's start: the listing cannot tell it from this
+  dispatcher's;
 - `failed`: every run of the evening ended without publishing; a dispatch in a
   first slot that ended without its work, beside a run that did not, is named
   and makes the start `started_late`, before the publication and after it. A
@@ -220,18 +235,36 @@ go/cancel file that is not `checked` is said with its own reason: an
 (`orders_earlier_version`, the morning after a merge that moves that version)
 is no fault of `morning.yml`'s run, and the next evening run rewrites it.
 
+A second dispatch of the morning check after the entry window writes an
+`inapplicable` receipt over the first one's, and the go/cancel file turns to
+`no_check`. When the listing shows the dispatch in the morning's slot finished
+with its work and the receipt on `main` was written after the window by a
+later run, the watch says the receipt was replaced, that the earlier run's
+check is no longer on `main` and what the go/cancel file now says, and raises
+no `morning:not_landed` for it (`replaced`). Without a readable listing the
+file alone reads as no check landed.
+
 A `started_late` evening or morning, a watch slot with no dispatched run and a
 listing that cannot be read are standing conditions: each is mailed once,
 again only after 7 days (`REPEAT_DAYS`) while it stands, and at once when it
 returns after clearing (the watch's ledger records when each was last answered
 on time), except the listing's own key, which returns only once 2 watch runs
-in a row fail again. An evening `not_started` or `failed` is about one session and
-is mailed once for it. It also still flags an evening run that started more
+in a row fail again. The standing keys are mailed together: when one of them
+is mailed, every other one the run still raises is repeated in the same
+message and stamped with it, so they keep one weekly day. An evening
+`not_started` or `failed` is about one session and is mailed once for it. In
+a message that carries both kinds the alerts about a session come first and
+name its subject. It also still flags an evening run that started more
 than 60 minutes after its 18:16 ET primary slot (`LATE_START_MINUTES`, read
 off the record when no listing answers), and a morning check that had not
 landed by 08:25 CT (`MORNING_ALERT_CT`), on every session. Until this
-dispatcher is deployed every one of these is true: the backup crons are what
-run, hours late.
+dispatcher is deployed the standing conditions and the morning's are true
+every day: the backup crons are what run, hours late. The evening's
+`not_started` is not raised until then. That rule has one cost: on this
+dispatcher's first days, before any of its evening dispatches is in the
+listing, a missed first start is not mailed at 18:50 ET, and the night's
+`not_published` deadline is its first alert; and once it has made no evening
+dispatch for 3 days it is read as not in use again.
 
 ## The limit: nothing outside GitHub watches the watch
 

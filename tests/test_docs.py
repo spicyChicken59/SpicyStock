@@ -1014,6 +1014,43 @@ def test_the_readme_quotes_the_service_watch_from_the_tool_and_its_workflow():
     assert f"Past the limit it is `missing`, flagged for {sw.MISSING_ALERT_HOURS} hours" in README
     assert sw.EVENING_PUBLISHED_BY_ET == "21:45" and "from 9:45 PM ET as well (`EVENING_PUBLISHED_BY_ET`)" in README
     assert sw.EVENING_STARTED_BY_ET == "18:50" and "by 6:50 PM ET (`EVENING_STARTED_BY_ET`)" in README
+    # the night's own not-started alert needs the dispatcher in use: the rule, its lookback and its one cost
+    from tools import dispatch_schedule as listing_reader
+    assert (f"raises its own alert (`evening:not_started:<session>`) only while the dispatcher is in use for the "
+            f"evening: the listing shows a dispatch under the dispatcher's evening run name inside one of its evening "
+            f"slots' due windows in the last {sw.DISPATCHER_SEEN_DAYS} days (`DISPATCHER_SEEN_DAYS`)") in README
+    assert ("With none seen, which is every night until the dispatcher is deployed, the night is said not started, "
+            "its first start due \"once it is deployed\", and raises no alert of its own before its `not_published` "
+            "deadline") in README
+    assert ("The rule has one cost: on the dispatcher's first days, before any of its evening dispatches is in the "
+            "listing, a missed first start is not mailed at 6:50 PM ET, and the `not_published` deadline is the first "
+            f"alert; and a dispatcher that has made no evening dispatch for {sw.DISPATCHER_SEEN_DAYS} days is read as "
+            "not in use again") in README
+    per_day = sum(len(times) for name, _, _, times in listing_reader.SLOTS if name == sw.EVENING_WORKFLOW) \
+        + len(sw.EVENING_CRONS)
+    assert (f"The lookback is {sw.DISPATCHER_SEEN_DAYS} days and not the watch's own {sw.WATCH_LOOKBACK_DAYS} "
+            f"(`WATCH_LOOKBACK_DAYS`) because the watch reads one page of the listing (`LIST_PAGE`, "
+            f"{listing_reader.LIST_PAGE} runs), which the dispatcher's four starts a day and GitHub's four crons a "
+            "night fill in about six days") in README
+    assert per_day == 8 and listing_reader.LIST_PAGE // per_day == 6
+    assert ("The evening crons a guard skipped that are listed for such a night are named in its sentence, as the "
+            "morning's are") in README
+    # a later slot is named by the dispatcher or by hand; a hand run of the watch in a slot is that slot's start
+    assert ("is named as that start, by the dispatcher or by hand (the sentence says the listing cannot tell, and its "
+            "hint is conditional") in README
+    assert "If the dispatch was made by hand" in sw.LATER_SLOT_HINT and "If the on-time dispatcher is deployed" in sw.LATER_SLOT_HINT
+    assert ("A hand run of the watch inside one of those slots' due windows is read as that slot's start: the listing "
+            "cannot tell it from the dispatcher's") in README
+    # a receipt replaced after the window is said, and is no missing check
+    assert sw.REPLACED == "replaced" and "the answer is `replaced` and no `morning:not_landed` is raised" in README
+    assert "Without a readable listing nothing changes: the file alone reads as no check landed" in README
+    # the message: the session's alerts first and in the subject; the standing keys together
+    assert ("The alerts about a session or a record come first in it (evening, morning, handoff), the standing "
+            "scheduler keys after them, and the message's subject names the first alert about a session when there is "
+            "one") in README
+    assert ("The standing scheduler keys are mailed together: when one of them is mailed (its first mail, its weekly "
+            "repeat or its return), every other standing key the run still raises is repeated in the same message and "
+            "stamped with it") in README
     assert f"Flagged, for {sw.MORNING_ALERT_HOURS} hours after the alert time, on every session, ticket or not" in README
     assert sw.MORNING_ALERT_CT == "08:25" and "From 8:25 AM CT on the applicable session (`MORNING_ALERT_CT`)" in README
     assert sw.MORNING_DUE_CT == "08:45" and "through 8:45 AM CT (`MORNING_DUE_CT`, the go-live gate's own line)" in README
@@ -1162,6 +1199,12 @@ def test_the_readme_quotes_the_service_watch_from_the_tool_and_its_workflow():
     assert f"up to {coverage[0]} hours late in daylight time and {coverage[1]} in standard time" in README
     workflow = comments(ROOT / ".github" / "workflows" / "service-watch.yml")
     assert f"up to {coverage[0]} hours late in daylight time and {coverage[1]} in standard time" in workflow
+    # that coverage is of crons late by the same amount: late by different amounts, none of the four may land there
+    assert ("are placed so that, when the crons are late by about the same amount, one of them lands inside the alert "
+            "window before the open") in README
+    assert "each late by its own amount, none of them may land there" in README
+    assert "are placed so that, when the crons are late by about the same amount, one of them lands inside" in workflow
+    assert "(each late by its own amount, none of them may)" in workflow
     assert "With GitHub's crons alone the morning alert cannot arrive before the open" in README
 
 
@@ -1199,6 +1242,22 @@ def test_the_operations_note_and_the_example_quote_the_watch_from_the_tool_and_i
     assert f"{sw.MORNING_ALERT_CT} CT for the morning check" in note
     assert f"landed by {sw.MORNING_ALERT_CT} CT (`MORNING_ALERT_CT`)" in note
     assert f"again only after {sw.REPEAT_DAYS} days (`REPEAT_DAYS`) while it stands" in note
+    # the evening's not-started alert needs this dispatcher in use; its cost; the standing keys together
+    assert (f"only while this dispatcher is in use for the evening: the listing shows a dispatch under its evening run "
+            f"name inside one of its evening slots' due windows in the last {sw.DISPATCHER_SEEN_DAYS} days "
+            "(`DISPATCHER_SEEN_DAYS`") in note
+    assert ("The evening's `not_started` is not raised until then. That rule has one cost: on this dispatcher's first "
+            "days, before any of its evening dispatches is in the listing, a missed first start is not mailed at "
+            f"{sw.EVENING_STARTED_BY_ET} ET, and the night's `not_published` deadline is its first alert; and once it "
+            f"has made no evening dispatch for {sw.DISPATCHER_SEEN_DAYS} days it is read as not in use again") in note
+    assert "The standing keys are mailed together" in note and "come first and name its subject" in note
+    assert "by the dispatcher or by hand: the sentence says the listing cannot tell, and its hint is conditional" in note
+    assert ("A hand run of the watch inside one of its slots' due windows is read as that slot's start: the listing "
+            "cannot tell it from this dispatcher's") in note
+    assert "raises no `morning:not_landed` for it (`replaced`)" in note
+    example = prose(ROOT / ".env.example")
+    assert ("a night with no evening run by 6:50 PM ET is mailed only while one of the dispatcher's own evening "
+            f"starts is in the listing of the last {sw.DISPATCHER_SEEN_DAYS} days") in example.replace("# ", "")
     assert f"more than {sw.LATE_START_MINUTES} minutes after its 18:16 ET primary slot" in note
     first = next(times for name, _, _, times in ds.SLOTS if name == "evening.yml")
     assert f"evening not started by {sw.EVENING_STARTED_BY_ET}" in note and first[0] < sw.EVENING_STARTED_BY_ET

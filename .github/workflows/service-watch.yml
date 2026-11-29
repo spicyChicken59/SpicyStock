@@ -9,9 +9,11 @@ name: Service watch
 # main-only Actions cache, holds the keys already mailed, when each standing
 # condition last cleared, and when the run listing began and last failed and on
 # how many watch runs in a row, so a repeat is dropped, a standing condition is
-# mailed again weekly or at once when it returns after clearing, and a listing
+# mailed again weekly (the standing scheduler keys together, in one message) or
+# at once when it returns after clearing, and a listing
 # failure is mailed only when two watch runs in a row had it, after a clear as
-# at first.
+# at first. The alerts about a session come first in the message and name its
+# subject; the standing keys follow.
 #
 # A run that judged and mailed is green: its judgement is in the job summary and
 # the watch step's outputs (exit_code, alerts, mail, ledger). Red means the watch
@@ -24,9 +26,11 @@ name: Service watch
 # The on-time dispatcher (tools/dispatch_schedule.py, on Railway) starts this
 # watch at its five slots on every session; these crons are the backup, and
 # Actions starts scheduled runs hours late. 03:07, 05:07, 07:07 and 09:07 UTC
-# are placed so that one of them lands inside the hours before the next
+# are placed so that, when the crons are late by about the same amount, one of
+# them lands inside the hours before the next
 # session's open (13:30 UTC, 14:30 in winter) while the scheduler is up to 10.3
-# hours late in daylight time and 11.3 in standard time, and 16:07 UTC on
+# hours late in daylight time and 11.3 in standard time (each late by its own
+# amount, none of them may), and 16:07 UTC on
 # weekdays lands after the entry window has closed. None of them can land in the
 # five minutes before the open in which the morning alert is due: with GitHub's
 # crons alone that alert arrives after the open. Nothing outside GitHub watches
