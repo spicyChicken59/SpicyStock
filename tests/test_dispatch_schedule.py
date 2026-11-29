@@ -420,6 +420,22 @@ def test_the_wait_is_read_off_the_listing_when_the_ledger_does_not_hold_the_disp
     assert posted(gh) == [("service-watch.yml", "08:29")]
 
 
+def test_the_wait_runs_from_the_newest_dispatch_of_the_check_this_tools_or_anyones():
+    """The dispatcher started the check at 8:20, and a second dispatch of it was made at 8:23:40 (by hand, or by a
+    second copy): the wait runs from the newest of them, so the watch starts at 8:27 and not at 8:25."""
+    gh = ClockedGitHub()
+    memory = ds._fresh_state()
+    ticks(gh, "08:20", "08:23", state=memory)
+    assert posted(gh) == [("morning.yml", "08:20")]
+    gh.runs["morning.yml"].append((at("2026-11-20", "08:23", CT) + timedelta(seconds=40), 778))
+    ticks(gh, "08:24", "08:29", state=memory)
+    assert posted(gh) == [("morning.yml", "08:20"), ("service-watch.yml", "08:27")]
+    # the control: the 8:20 dispatch alone is 150 seconds old long before 8:25, and holds nothing back
+    gh = ClockedGitHub()
+    ticks(gh, "08:20", "08:29", state=ds._fresh_state())
+    assert posted(gh) == [("morning.yml", "08:20"), ("service-watch.yml", "08:25")]
+
+
 def test_a_morning_check_someone_else_started_on_time_does_not_hold_the_watch_back():
     gh = ClockedGitHub()
     gh.runs["morning.yml"] = [(at("2026-11-20", "08:21", CT), 777)]
@@ -456,6 +472,81 @@ def test_the_loop_keeps_its_ledger_in_memory_so_a_dispatch_not_yet_listed_is_not
     gh = Lagging()
     ticks(gh, "08:25", "08:27")
     assert [w for w, _ in posted(gh)].count("morning.yml") == 3
+
+
+class LoopClock:
+    """The clock ``ds.loop`` reads and sleeps on: a sleep moves it, and so does whatever a tick's calls cost."""
+
+    def __init__(self, start: datetime):
+        self.now, self.slept, self.ticks = start, [], []
+
+    def __call__(self) -> datetime:
+        return self.now
+
+    def sleep(self, seconds: float) -> None:
+        self.slept.append(round(seconds, 3))
+        self.now += timedelta(seconds=seconds)
+
+
+class HangingGitHub(ClockedGitHub):
+    """ClockedGitHub on the loop's clock: every call made in ``[hang_from, hang_until)`` costs ``cost`` seconds and
+    times out, as a request that reaches ``TIMEOUT_SECONDS`` does; every other call is answered at once."""
+
+    def __init__(self, clock: LoopClock, hang_from: datetime, hang_until: datetime, cost: float):
+        super().__init__()
+        self.clock, self.hang_from, self.hang_until, self.cost = clock, hang_from, hang_until, cost
+
+    def send(self, method, path, body=None):
+        self.now = self.clock.now
+        if self.hang_from <= self.clock.now < self.hang_until:
+            self.clock.now += timedelta(seconds=self.cost)
+            raise TimeoutError()
+        return super().send(method, path, body)
+
+
+def test_the_pause_is_to_the_next_minute_and_none_when_the_tick_overran_it():
+    minute = at("2026-11-20", "08:28", CT)
+    assert ds.pause(minute, minute + timedelta(seconds=2)) == 58
+    assert ds.pause(minute + timedelta(seconds=0.25), minute + timedelta(seconds=2.75)) == 57.25
+    assert ds.pause(minute + timedelta(seconds=59.5), minute + timedelta(seconds=59.75)) == 0.25
+    # a tick that ended at or past the boundary is followed at once: the minute it ran into is not skipped
+    assert ds.pause(minute, minute + timedelta(seconds=ds.TICK_SECONDS)) == 0
+    assert ds.pause(minute, minute + timedelta(seconds=60.5)) == 0
+    assert ds.pause(minute + timedelta(seconds=0.25), minute + timedelta(seconds=150)) == 0
+
+
+def test_the_loop_ticks_on_the_minute_and_at_once_after_a_tick_that_overran(monkeypatch):
+    clock = LoopClock(at("2026-11-20", "08:26", CT) + timedelta(seconds=0.25))
+    costs = iter([1.0, 60.5, 2.0, 0.5, 90.0, 0.5])
+
+    def tick(now, github, state_path=None, state=None):
+        assert state is not None and state_path is None       # no file: the ledger is held in memory, one for all
+        clock.ticks.append(now.astimezone(CT).strftime("%H:%M:%S.%f")[:11])
+        clock.now += timedelta(seconds=next(costs))
+        return ds.EXIT_OK
+    monkeypatch.setattr(ds, "tick", tick)
+    ds.loop(None, None, turns=6, now=clock, sleep=clock.sleep)
+    # 8:26:00.25; 8:27 (it takes 60.5 s, into 8:28); 8:28:00.5 at once; 8:29; 8:30 (90 s, past 8:31); 8:31:30 at once
+    assert clock.ticks == ["08:26:00.25", "08:27:00.00", "08:28:00.50", "08:29:00.00", "08:30:00.00", "08:31:30.00"]
+    assert clock.slept == [58.75, 0, 57.5, 59.5, 0, 29.5]
+
+
+def test_two_timeouts_at_8_28_do_not_cost_the_pre_open_watch_its_last_tick(caplog):
+    """A restart at 8:28 AM CT into a GitHub that hangs for a minute: the check's listing and the watch's each
+    time out after 30 seconds, and the tick ends just past 8:29:00. The next tick begins at once, inside 8:29:
+    the check is caught up and the watch dispatched at its last tick, before the 8:30 open."""
+    day = "2026-11-20"
+    clock = LoopClock(at(day, "08:28", CT) + timedelta(seconds=0.1))
+    gh = HangingGitHub(clock, at(day, "08:28", CT), at(day, "08:29", CT), cost=ds.TIMEOUT_SECONDS)
+    with caplog.at_level(logging.INFO, logger="spicystock.dispatch"):
+        ds.loop(gh, None, turns=3, now=clock, sleep=clock.sleep)
+    assert [r.getMessage() for r in caplog.records if r.levelno == logging.ERROR] == [
+        "morning.yml@2026-11-20T08:20:00-06:00 not started: TimeoutError",
+        "service-watch.yml@2026-11-20T08:25:00-06:00 not started: TimeoutError"]
+    assert clock.slept[0] == 0                                   # the 8:28 tick ran 60 seconds: no sleep after it
+    assert posted(gh) == [("morning.yml", "08:29"), ("service-watch.yml", "08:29")]
+    assert dispatched(gh) == [("morning.yml", "08:29"), ("service-watch.yml", "08:29")]
+    assert max(when for runs in gh.runs.values() for when, _ in runs) < at(day, "08:30", CT)
 
 
 @pytest.mark.parametrize("raises", [http.client.IncompleteRead(b"cut"), http.client.BadStatusLine("garbled"),

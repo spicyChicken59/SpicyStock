@@ -28,7 +28,9 @@ calendar the run itself reads), and does nothing else:
   ``WAIT_SECONDS`` after its newest dispatch, this tool's or anyone's. It
   never waits past the last tick before the open: at that tick it is
   dispatched whatever the wait says, so a catch-up that starts the check
-  late starts the watch late too, and still before the open.
+  late starts the watch late too, and still before the open. A tick that
+  overruns its minute (slow or refused requests) is followed at once by the
+  next (``pause()``), so the minute it ran into still gets its tick.
 
 GitHub's own crons stay in each workflow as the backup; every workflow's
 guard already makes a second start harmless.
@@ -424,6 +426,29 @@ def tick(now: datetime, github: GitHub, state_path: Path | None = None, state: d
     return EXIT_FAILED if failed else EXIT_OK
 
 
+def pause(started: datetime, finished: datetime) -> float:
+    """How long ``loop`` sleeps after a tick that began at ``started`` and ended at ``finished``: to the first
+    ``TICK_SECONDS`` boundary after the tick began (the next whole minute), and not at all when the tick ran past
+    it. A tick held up by slow or refused requests is so followed at once by the next one, and the minute it ran
+    into is not skipped: the last tick before the open (``last_tick()``) among them."""
+    boundary = (started.timestamp() // TICK_SECONDS + 1) * TICK_SECONDS
+    return max(0.0, boundary - finished.timestamp())
+
+
+def loop(github: GitHub, state_path: Path | None = None, turns: int | None = None, now=None, sleep=None) -> None:
+    """A tick every ``TICK_SECONDS``, on the minute, for ever (``turns`` ticks, for a test); ``now`` and ``sleep``
+    are the clock's. Without a file the ledger is held in memory: a dispatch this loop made is known before GitHub
+    lists it. After a tick that overran its minute the next begins at once (``pause()``)."""
+    now = now if now is not None else (lambda: datetime.now(timezone.utc))
+    sleep = sleep if sleep is not None else clock.sleep
+    memory = None if state_path is not None else _fresh_state()
+    while turns is None or turns > 0:
+        started = now()
+        tick(started, github, state_path, memory)
+        sleep(pause(started, now()))
+        turns = None if turns is None else turns - 1
+
+
 def token_from(env: dict) -> str:
     token = (env.get(TOKEN_ENV) or "").strip()
     if not token:
@@ -452,11 +477,8 @@ def main(argv=None, env=None) -> int:
         github = GitHub(token_from(env))
         if args.command == "tick":
             return tick(_aware(args.now or datetime.now(timezone.utc)), github, args.state)
-        # without a file the loop keeps its ledger in memory: a dispatch it made is known before GitHub lists it
-        memory = None if args.state is not None else _fresh_state()
-        while True:                                   # pragma: no cover - the service's own loop
-            tick(datetime.now(timezone.utc), github, args.state, memory)
-            clock.sleep(TICK_SECONDS - datetime.now(timezone.utc).second % TICK_SECONDS)
+        loop(github, args.state)                      # pragma: no cover - the service's own loop, for ever
+        return EXIT_OK                                # pragma: no cover
     except Refused as exc:
         log.error("refused: %s", exc)
         return EXIT_REFUSED
