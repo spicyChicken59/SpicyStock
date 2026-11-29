@@ -45,6 +45,29 @@ def test_the_readme_quotes_the_pipelines_own_numbers():
     assert f"{market_holdback()} minutes behind the clock" in README
 
 
+def test_the_readme_and_the_agent_guide_quote_the_feeds_own_numbers():
+    """words-1: the feed's figures in README and its guide were held by no test."""
+    from src import agent_feed
+    guide = prose(ROOT / "docs" / "operations" / "agent-feed.md")
+    mib = agent_feed.ARCHIVE_MAX_BYTES // (1024 * 1024)
+    assert agent_feed.ARCHIVE_MAX_BYTES == mib * 1024 * 1024
+    assert f"the last {agent_feed.BARS_SESSIONS} sessions (`agent_feed.BARS_SESSIONS`)" in README
+    assert f"at most {agent_feed.SESSIONS_MAX} sessions (`agent_feed.SESSIONS_MAX`)" in README
+    assert f"{mib} MiB (`agent_feed.ARCHIVE_MAX_BYTES`)" in README
+    assert ("warns only when the byte cap took a session the session cap would have kept, naming it"
+            in README)
+    assert f"its last {agent_feed.BARS_SESSIONS} sessions of daily bars" in guide
+    assert f"`BARS_SESSIONS` ({agent_feed.BARS_SESSIONS})" in guide
+    assert f"at most {agent_feed.SESSIONS_MAX} sessions (`SESSIONS_MAX`) and {mib} MiB" in guide
+    assert (f"(`archive N of {agent_feed.SESSIONS_MAX} sessions, X of {agent_feed.ARCHIVE_MAX_BYTES} bytes`)"
+            in guide)
+    assert "It warns only when the byte cap took a session the session cap would have kept" in guide
+    for text in (README, guide):                         # the warning no longer reads a fraction of the cap
+        assert "of the byte cap" not in text and "of its byte cap" not in text
+    assert f"the first {agent_feed.SET_ASIDE_HEX} hex of its SHA-256" in guide
+    assert f"`index.json.unreadable-<{agent_feed.SET_ASIDE_HEX} hex>`" in README
+
+
 def market_holdback() -> str:
     from src import market_data
     return {16: "sixteen"}[market_data.SIP_HOLDBACK_MINUTES]
@@ -689,13 +712,34 @@ def test_the_mail_names_the_day_two_line_only_when_it_is_not_the_limit():
 # the v2.11.0 action bar and field group live -- the burst map and the Following
 # shelf were never fetched, while the gate printed "Verified". It reads the list
 # off docs/index.html now, and these hold it to the page.
-def test_the_publication_gate_fetches_every_asset_the_page_cannot_work_without():
+#
+# Both read the committed docs/ for the page and its assets, which is their subject. The agent feed's own state on
+# main is not: the publisher builds and verifies the rest of the site over a feed problem (agent_files()), so a
+# feed problem on main must not turn every pull request red through these two. They collect it and hold the list.
+PAGE_ASSETS = ("index.html", "data.json", "picks.json",
+               "app.js", "app.css", "app-chart.js", "app-map.js", "app-follow.js",
+               "design-system/sc.css", "design-system/sc-charts.js",
+               "design-system/sc-theme.js", "design-system/sc-motion.js")
+
+
+def gate_files(root: Path = ROOT) -> set:
+    """What the gate asks Pages for over ``root``, a feed problem collected (the publisher's own call), not
+    raised."""
     from tools import publish_dashboard
-    verified = set(publish_dashboard.public_files(ROOT))
-    for name in ("index.html", "data.json", "picks.json",
-                 "app.js", "app.css", "app-chart.js", "app-map.js", "app-follow.js",
-                 "design-system/sc.css", "design-system/sc-charts.js",
-                 "design-system/sc-theme.js", "design-system/sc-motion.js"):
+    return set(publish_dashboard.public_files(root, []))
+
+
+def page_references(root: Path = ROOT) -> set:
+    """The local assets the page names, read a different way from the tool so the two cannot agree by sharing a
+    parse."""
+    page = (root / "docs" / "index.html").read_text()
+    return {token for token in re.findall(r"[\"']([\w./-]+\.(?:js|css|json|png|svg|ico))[\"']", page)
+            if "://" not in token and not token.startswith("/")}
+
+
+def test_the_publication_gate_fetches_every_asset_the_page_cannot_work_without():
+    verified = gate_files()
+    for name in PAGE_ASSETS:
         assert name in verified, f"publication never fetches {name}; readers could get a stale one"
 
 
@@ -703,13 +747,33 @@ def test_the_publication_gate_covers_every_local_reference_the_page_makes():
     """Read the page a different way from the tool, so this cannot pass by
     agreeing with the tool's own parse: whatever index.html grows next is
     verified without being listed anywhere."""
-    from tools import publish_dashboard
-    verified = set(publish_dashboard.public_files(ROOT))
-    page = (ROOT / "docs" / "index.html").read_text()
-    referenced = {token for token in re.findall(r"[\"']([\w./-]+\.(?:js|css|json|png|svg|ico))[\"']", page)
-                  if "://" not in token and not token.startswith("/")}
+    referenced = page_references()
     assert referenced, "no local asset was found in docs/index.html at all"
-    assert referenced <= verified, sorted(referenced - verified)
+    assert referenced <= gate_files(), sorted(referenced - gate_files())
+
+
+def test_a_feed_problem_does_not_fail_the_gates_asset_list(tmp_path):
+    """regress-3 (third review): the two tests above called public_files(ROOT), which raises on any agent-feed
+    problem in the committed docs/. The publisher tolerates that state, so through them it turned every pull
+    request's pytest red until a commit fixed main. Over a site with the page's own references and a real feed
+    problem, the asset list still holds, and the problem is still a problem to the caller that asks."""
+    from tools import publish_dashboard
+    from tests.test_publish_dashboard import write_reader_records
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "index.html").write_bytes((ROOT / "docs" / "index.html").read_bytes())
+    write_reader_records(docs)
+    for name in sorted(page_references() | set(PAGE_ASSETS)):
+        if not (docs / name).exists():
+            (docs / name).parent.mkdir(parents=True, exist_ok=True)
+            (docs / name).write_text("/* a stand-in for the committed asset */")
+    (docs / "agent").mkdir()
+    (docs / "agent" / "notes.txt").write_text("not the feed's")
+    with pytest.raises(RuntimeError, match="The agent feed does not match the committed publication"):
+        publish_dashboard.public_files(tmp_path)
+    verified = gate_files(tmp_path)
+    assert set(PAGE_ASSETS) <= verified and page_references(tmp_path) <= verified
+    assert not any(name.startswith("agent/") for name in verified)
 
 
 def test_the_publication_gate_refuses_a_reference_the_checkout_does_not_carry(tmp_path):

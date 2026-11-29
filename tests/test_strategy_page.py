@@ -5819,10 +5819,12 @@ def test_the_files_after_the_record_are_listed_in_the_order_the_run_writes_them(
     calls = [name for name in re.findall(r"^\s+(publish_\w+)\(", source, re.M)]
     assert calls == [writer for writer, _, _ in sp.AFTER_RECORD]                          # the run's own order
     # each row names the files its writer writes
-    from src import brief, orders as handoff, research_outcomes, stop_research
+    from src import agent_feed, brief, orders as handoff, research_outcomes, stop_research
     written = {"publish_stop_research": [stop_research.RECEIPT_FILE], "publish_research_outcomes": [research_outcomes.RECEIPT_FILE],
                "publish_brief": [brief.JSON_FILE, brief.MD_FILE],
                "publish_orders": [handoff.FILE, handoff.POSITIONS_FILE, handoff.MORNING_FILE],
+               "publish_agent_feed": [f"{agent_feed.DIR}/{agent_feed.LATEST_FILE}", f"{agent_feed.DIR}/{agent_feed.INDEX_FILE}",
+                                      f"{agent_feed.DIR}/{agent_feed.SESSIONS_DIR}/<session>/"],
                "publish_strategy": [sp.FILE]}
     for writer, files, _ in sp.AFTER_RECORD:
         assert files.split(", ") == written[writer], writer

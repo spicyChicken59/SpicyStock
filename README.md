@@ -2702,6 +2702,156 @@ The agent's guide is `docs/operations/orders.md`.
 `tests/fixtures/orders/` holds golden files over the page and morning
 fixtures; `generate.py --check` runs in CI.
 
+### The agent feed
+
+One stable, versioned, archived feed for an outside agent at `docs/agent/`
+(`src/agent_feed.py`, written by `pipeline.publish_agent_feed()` after the
+execution handoff and the record's final write, so its manifest binds that
+night's `orders.json` and the record's installed bytes):
+
+- **`docs/agent/latest.json`**: the newest publication's manifest, byte for
+  byte, the one stable address. It names the session's files (three, or two
+  where `bars.json` was left out over its bound) with the bytes and SHA-256
+  of each, binds the `data.json`, `reader.json`, `picks.json` and
+  `orders.json` they belong to by SHA-256 (`null` where there is none; for
+  `picks.json` also on a dry run, which writes none; for `orders.json` where
+  none bound to this record exists), carries the record's freshness instants
+  and the freshness rule in its own field names, says what it `supersedes`,
+  names any `index_set_aside` file beside it, and is sealed with its own
+  `content_sha256`. Its `urls.schema` and `urls.guide` are the Pages
+  addresses of the schema and the guide themselves, and the publication
+  gate verifies Pages serving both.
+- **`docs/agent/sessions/<session>/feed.json`**: the night (status and
+  problems, the light, the entry window (all six fields or none), the market
+  block with all five regime rules, the account, what the `orders.json`
+  bound to the record says (with `earlier_version` where an earlier version
+  of the handoff wrote it: the handoff then cancels every ticket, whatever a
+  row copies), `event_registry` (the manual registry's coverage word, review
+  date, own note and the record's sentence for a name that is not on it,
+  stated once), the funnel, the admission, a summary of each per-name check
+  block) and one slim row for EVERY candidate
+  whatever the light: every reaction candidate, every listed setting-up row
+  and every also-quiet coil, in the record's order. A row carries the signal
+  bar, the scan route, the grades and score, the eight checks' marks, the
+  admission, the funnel stage and label as the record wrote them, the
+  reader's state, `ticket` (true only for a ticket the record published: its
+  publication, not permission to enter), on a ticket row `orders`
+  (`orders.json`'s own status and reasons for it with the night's verdict
+  beside them, `night_trade_allowed` and `night_reasons`, or `not_bound`; a
+  row's status is its ticket's own check, and a night `orders.json` does not
+  allow cancels every ticket whatever its status), its levels
+  (the record's plan, else the record's plan rule over the row's own bar
+  labelled research and carrying no share count and no cost, else the named
+  reason there are none; never a share count the plan does not carry; a
+  ticket row's trigger, limit, stop and share count are each a number), why
+  it has no ticket, its event state (the plan's, else the record's archived
+  registry read for the name; `blocked: false` means only that the name is
+  not on that manual list, never that it is clear), the rows
+  the record's `run.sec_flags`, `run.earnings`, `run.cross_check` and a
+  top-level `candidate_checks` block file for it (copied verbatim; `null` is
+  not checked, never clear), its evidence id, its bars summary and its links
+  (the page route, the retained reader chart where one exists, its entry in
+  `bars.json`). It also carries the universe's changes and the breadth
+  revisions (below).
+- **`.../bars.json`**: the last 60 sessions (`agent_feed.BARS_SESSIONS`) of
+  daily bars for every candidate, from the record's own series, else the
+  run's frames, on one shared date axis; a ticker with none is named with
+  its reason.
+- **`.../universe.json`**: the symbols the run selected from, held to the
+  record's `run.universe.identity`. `feed.json`'s `universe.changes` is the
+  set difference against the newest earlier archived session that holds,
+  carries one and that tonight's retention keeps (`compared`, `compared_across_gap`,
+  `compared_previous_session_unknown`), or says why there is none
+  (`no_previous_feed`, `previous_membership_not_retained`,
+  `previous_sessions_not_read`, `not_comparable`,
+  `membership_not_supplied`, `membership_identity_mismatch`). A session is
+  the base only when it holds and its `universe.json` has the shapes the code
+  reads; one another version wrote is never read, and a failure inside the
+  comparison says `not_comparable` in the block and never costs the feed.
+- **`breadth_revisions`**: the record's `scorecard_reading.breadth_revisions`
+  copied, the differing sessions read again uncapped from its own
+  `published` map, and the count of sessions not compared.
+- **`docs/agent/index.json`**: the archive. It keeps at most 30 sessions
+  (`agent_feed.SESSIONS_MAX`) and 96 MiB (`agent_feed.ARCHIVE_MAX_BYTES`);
+  past either the oldest session gives way, tonight's never; a session's
+  bytes are its manifest and the files that manifest names. The run log
+  states the archive against both caps every night and warns only when the
+  byte cap took a session the session cap would have kept, naming it. A
+  second publication of a session replaces
+  that session's four files and names the manifest it supersedes, the one
+  that was on disk. Each derived night reads every session's directory again
+  and removes one only when retention lets it go, never because a check
+  failed: a session that holds (`agent_feed.session_entry()`, strictly: its
+  manifest's own seal, this code's version, kind and status, the files it
+  must name, and each file's bytes, SHA-256, session and `data.json`) gets
+  its entry from its own directory; one that does not hold stays on disk
+  untouched and in the index under its stored entry, and the gate names it
+  until a person acts; one whose manifest another version wrote keeps its
+  stored entry and is never judged by this code's bounds or shape rules; and
+  a session directory the index does not own (a hand-deleted entry) is
+  admitted again where it holds, for retention to keep or let go, and left
+  on disk and named where it does not. A removal retention decided and could
+  not finish is recorded under the index's `pending_removal` and finished by
+  the next derived night. Each is named in the run log, and git keeps what
+  retention lets go. An index the code cannot read is set aside beside itself
+  (`index.json.unreadable-<12 hex>`) and rebuilt from the session manifests
+  on disk, on an unavailable night too: every session directory with a
+  manifest stays indexed (one that does not hold, or that another version
+  wrote, under its entry in the set-aside file where that reads, else under
+  its manifest's hash), so it stays under retention's count and is named as
+  not holding, never as a stray; an absent index is rebuilt the same way.
+  The set-aside file is evidence, not a fault, named in the run log and in
+  `latest.json`, whose list the gate holds to the files on disk exactly.
+
+Nothing in it is a new decision and the record gains no field: every stage,
+grade, admission, reader state and breadth revision is copied, and
+`rules_version` does not move. Its `mode` is `orders.json`'s when that file
+is bound to the same record, else `paper`; only the go-live gate can make
+`orders.json` live, and the feed adds no order field. A ticket row repeats
+its plan's prices and shares; the order's type, time in force, protective
+stop and validity window are in `orders.json` alone, and where the bound
+`orders.json` ticket names another trigger, limit, stop or share count the
+evening writes no feed that says both: that night's feed is unavailable,
+by name. It reads no clock and
+names no source-frame evidence object. A derivation that fails installs a
+`latest.json` that says so, bound to the night's bytes; anything else is one
+warning, with a `latest.json` bound to an earlier record removed; neither
+costs the night. Its schema is `docs/operations/agent-feed-schema.json`,
+checked by `src/schema_check.py`; the publication gate (`agent_files()`)
+holds, with the standard library alone, the whole archive to its index and
+the index to its own fields (with or without a `latest.json`; with no index
+that reads, the session directories with a manifest are the archive, and one
+that does not hold is named as not holding; an index or a `latest.json`
+another version wrote is held to its shape or its binding alone), names
+every path under `docs/agent` that is not the feed's, and holds to the
+record the manifest's own copies of it (its sessions, run and rules
+identity, its freshness instants, its universe size), the light, the entry
+window, the account, the rows, each reaction row's grades, score and bar,
+every recorded plan's trigger, limit, stop and share count (a ticket row's
+also to the bound `orders.json` ticket), the `orders` statuses, the universe
+changes and the record-series bars; `docs/operations/agent-feed.md` lists
+exactly what it holds and what only `--check` does. A problem in an archived
+session other than tonight's is named and stops none of tonight's checks. A
+feed problem never stops the rest of the site: the publisher still requests
+the Pages build and verifies every other public file (and tonight's feed
+files, where every problem is in another archived session), then fails
+naming the feed; at its deadline it names the files found stale at their
+latest check and, apart from them, any it never reached. `python -m src.agent_feed --docs docs --check` also re-derives
+`feed.json` byte for byte, with the reader charts read off `docs/evidence`,
+and holds a bar from the run's frames to its retained source frame where one
+is on disk (nothing committed carries it otherwise). `python -m
+src.agent_feed --docs docs` builds offline a session the archive does not
+hold, and never replaces one it does: it writes that session and its index
+entry and leaves every other entry and directory as stored (it reads no entry
+again, and admits, evicts and removes nothing), and refuses an index it cannot
+read, session directories with no index, and a session that would make another
+give way. The agent's guide is
+`docs/operations/agent-feed.md`. `tests/fixtures/agent/` holds golden
+archives over the page fixtures; `generate.py --check` runs in CI. The
+evening run's artifact keeps `docs/agent/` and the `orders.json`,
+`orders-morning.json` and `positions-template.json` it binds, so a dry run's
+feed and its binding can be read there.
+
 ### The go-live gate
 
 `orders.json` is paper only until the record's own gate says otherwise
@@ -2751,7 +2901,7 @@ Two things the gate cannot read: a hand dispatch with
 
 `docs/strategy.html` is the strategy as the installed record's rules state
 it (`src/strategy_page.py`, written by `pipeline.publish_strategy()` after the
-handoff each night, linked from the Method view). It follows the rule sheet
+handoff and the agent feed each night, linked from the Method view). It follows the rule sheet
 (`knowledge/rules.md`) section by section, under a contents list: whose each
 part is (the sheet's seven-row table and its provenance classes), when the run
 reads and which session its plans are for, the universe, the bars and their
@@ -3648,6 +3798,7 @@ src/            history.py (public recovery and coverage)
                 go_live.py (the go-live gate, operational only: the owner's Fidelity protocol record and ten on-time sessions, a ledger of closed sessions, whether tonight's publication is forward, and whether orders.json is live or paper)
                 strategy_page.py (strategy.html: the strategy as the installed record's rules state it, section by section in the rule sheet's order with the record's own sentence for the night beside each; every figure a rule the record archived, the code's constant marked where the record archives none, a rule said not to have existed when the record was made, or a named service rule no record archives)
                 orders.py (the execution handoff: orders.json and its positions template each night, and the morning's go/cancel file, from committed bytes and no clock) · schema_check.py (the JSON Schema subset the handoff's schema uses; any other keyword is refused)
+                agent_feed.py (the agent feed, agent/ beside the record: every candidate whatever the light, 60 sessions of bars, the universe and its changes, the breadth revisions, a sealed manifest binding data.json, reader.json, picks.json and orders.json by SHA-256; archived 30 sessions; copies the record, decides nothing; standard library only at module level)
                 sec_flags.py (each ticket's and listed setup's recent tender-offer, merger-proxy and deal 8-K filings, named by form and item; a flag that holds a ticket for review in orders.json, never a refusal or a clearance)
                 cross_check.py (each ticket's signal-day bar read again from the iex feed; prices within 0.5% and the two feeds' volume ratios within 10%, or the ticket is blocked in orders.json)
                 candidate_checks.py (the night's candidates, up to 80, read against SEC filings, the earnings estimate and the iex feed through one shared SEC reader and an iex batch of their own; flags for a reader, never a gate; unknown never clear)
@@ -3660,6 +3811,7 @@ docs/           index.html · app.js · app.css · app-reading.js · app-method.
                 stop-research.json · stop-research/ (registered comparison and immutable cohorts)
                 research-outcomes.json · research-outcomes/ (dated conditional follow-through snapshots)
                 brief.json · brief.md (the analyst's daily brief, derived each evening and bound to data.json and picks.json by SHA-256; written by the first evening run after this change)
+                agent/ (latest.json · index.json · sessions/<session>/ with manifest.json, feed.json, bars.json and universe.json: the agent feed, derived each evening; written by the first evening run after this change)
                 analyst/ (prompt.md · bootstrap.md · README.md: the outside analyst's standing instructions, the short note that tells a bot to fetch them, and the owner's guide; public, no account data; held to the modules by tests/test_analyst_prompt.py)
                 historical-validation.json · historical-findings.json (read-only evidence the Record view fetches; the second built from the evidence files, not written by the run)
                 historical-validation/ (the study's case files -- each case's archive context and evidence, byte for byte, under the digests the study recorded; frozen by tools/freeze_validation_cases.py because the archive below prunes, and held by its --check)
@@ -3668,7 +3820,7 @@ docs/           index.html · app.js · app.css · app-reading.js · app-method.
                 quality-ledger/ (versioned publication facts; created by future real publications)
 knowledge/      strategy.md (the rulebook the grader reads) · method.md (whose number is whose) · rules.md (every rule the run applies, in pipeline order, each with its constant and class; held by tests/test_rule_sheet.py)
                 broker-fidelity.md (the ticket on Fidelity's order entry; each fact labelled Fidelity's words, a regulator's words, inferred, unconfirmed, SpicyStock's advice, the owner's words, Fidelity's screen or the owner's practice) · broker-fidelity-protocol.md (the one-sitting check, order entry by price state, cash working rules) · trade-ledger.md (the outside analyst's ledger of real orders and fills) · event-coverage.md (what is checked about events and for whom; the ten-item check)
-tests/          the suite, the doubles (fakes.py), the synthetic frames, fixtures/page/ · fixtures/brief/ (the brief's golden pair from the page fixture full; generate.py --check holds it) · fixtures/model-record/ (the 17 November 2026 record with its bars, frozen from git by its build.py; --check holds it)
+tests/          the suite, the doubles (fakes.py), the synthetic frames, fixtures/page/ · fixtures/brief/ (the brief's golden pair from the page fixture full; generate.py --check holds it) · fixtures/agent/ (the agent feed's golden archives over the page fixtures full, next and red; generate.py --check holds them) · fixtures/model-record/ (the 17 November 2026 record with its bars, frozen from git by its build.py; --check holds it)
 tools/          make_fixture.py · page_smoke.mjs · chart_check.mjs · publish_dashboard.py · publish_morning.py · probe_morning_sources.py · sync_morning_service.py
                 probe_sec_access.py (a dispatch-only diagnostic: SEC requests for AAPL and ZIM, or up to four named tickers, through the issuer collector's transport, and the index rows its row rules refuse, printed to the log; never published)
                 capture_sec_document.py (dispatch-only: one SEC Archives document's byte count, SHA-256 and bounded excerpts through the same transport, for a review of the event registry; resolves nothing, never published)

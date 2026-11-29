@@ -5,8 +5,9 @@ publication workflow requests one explicitly, then checks every public file
 against the committed checkout: the HTML, the records app.js fetches (the two
 the run writes and the two historical findings files the Record view reads),
 each script and stylesheet the page loads, the vendored design system it
-is drawn on, and the analyst's daily brief when the evening has written one
-(``brief_files``). The list is read off ``docs/index.html`` (``public_files``) so it
+is drawn on, the analyst's daily brief when the evening has written one
+(``brief_files``), and the agent feed's latest manifest, its index and the
+session it names (``agent_files``). The list is read off ``docs/index.html`` (``public_files``) so it
 cannot fall behind the page; the fetched records are named in ``RECORD_FILES``
 because the page does not link them. No market-data, scoring or delivery credentials are used, and
 no scan artifacts are read.
@@ -250,6 +251,68 @@ def orders_files(root: Path) -> tuple[str, ...]:
                  if (docs / name).exists())
 
 
+def agent_files(root: Path, problems: list | None = None) -> tuple[str, ...]:
+    """The agent feed, held to the committed record by ``agent_feed.check()``.
+
+    Absent (no ``docs/agent``), it names no files: a new installation has none
+    until its first evening run writes it. Without a ``latest.json`` (a failed
+    install removes one bound to another record) the archive left under
+    ``docs/agent`` is still held to its index, and nothing of it is named for
+    the served-bytes comparison. Present, the check holds, with the standard library alone, that no part of it is a
+    link, every file is within its bound and meets the schema, ``latest.json``
+    is the session's ``manifest.json`` and is bound to the committed
+    ``data.json``, ``reader.json``, ``picks.json`` and ``orders.json``, every
+    file the manifest names has the bytes and SHA-256 it names, every
+    archived session's manifest and files are what its index entry names
+    (a session another version wrote is held to its entry's manifest hash
+    alone; with no index that reads, the session directories with a manifest
+    are the archive, and one that does not hold is named as not holding),
+    ``latest.json``'s ``index_set_aside`` is the set-aside index
+    files on disk, no path under ``docs/agent`` is outside the feed's own, and the
+    manifest's own copies of the record (its sessions, its freshness instants,
+    its universe size), the light, the entry window, the rows, each recorded
+    plan's trigger, limit, stop and share count, a ticket row's against the
+    bound ``orders.json`` ticket, the tickets and their ``orders`` statuses, the
+    mode, funnel stages, grades, check rows,
+    breadth revisions, membership, universe changes and counts it states are
+    the record's, its ``orders.json``'s and its archive's. Of the bars it
+    holds the record-series entries to the record and every entry's counts;
+    a bar from the run's frames is not in the record, and ``--check`` holds it
+    to a retained source frame where one is on disk. Named for the served-bytes
+    comparison: latest.json, index.json, the schema and the guide the manifest's
+    ``urls`` name, and tonight's session; older sessions
+    are held by their hashes in the index and are not fetched.
+
+    A feed that does not match raises, as every other check does, unless the
+    caller passes ``problems``: then the problem is appended there and no feed
+    file is named, so ``publish()`` still requests the build and verifies every
+    other public file, and fails at the end naming the feed. A feed problem
+    never stops the rest of the site from being built and checked. Where every
+    problem is confined to an archived session other than the one
+    ``latest.json`` names (``agent_feed.gate()``), tonight's own files are
+    still named for the served-bytes comparison: an old session that does not
+    hold never leaves tonight's ``latest.json`` and session files unverified.
+    The check also holds the index's own fields (its ``latest``, ``as_of``,
+    bounds and pending removals) and names ``docs/agent`` when it is not a
+    directory; an ``index.json`` or a ``latest.json`` another code version
+    wrote is held to its shape, or its binding, alone."""
+    docs = root / 'docs'
+    from src import agent_feed
+    agent = docs / agent_feed.DIR
+    if not agent.exists() and not agent.is_symlink():
+        return ()
+    found, tonight_stands = agent_feed.gate(docs)
+    if found:
+        message = ('The agent feed does not match the committed publication: ' + found[0]
+                   + (f' (and {len(found) - 1} more)' if len(found) > 1 else ''))
+        if problems is None:
+            raise RuntimeError(message)
+        problems.append(message)
+        # a problem confined to another archived session never leaves tonight's own files unverified
+        return agent_feed.served(docs) if tonight_stands else ()
+    return agent_feed.served(docs)
+
+
 STUDY_FILE = "historical-validation.json"
 STUDY_CASE_DIR = "historical-validation"
 MAX_STUDY_BYTES = 1024 * 1024
@@ -292,10 +355,11 @@ def study_case_files(root: Path) -> tuple[str, ...]:
     return tuple(names)
 
 
-def public_files(root: Path) -> tuple[str, ...]:
+def public_files(root: Path, problems: list | None = None) -> tuple[str, ...]:
     """Every file a reader's browser is asked for: index.html, each local asset
     it references -- its own modules AND the vendored design system -- and the
-    records app.js fetches.
+    records app.js fetches. ``problems``, when given, collects the agent feed's
+    problem instead of raising it (``agent_files()``).
 
     Read off the page rather than kept in a tuple beside it, because a hand-kept
     list drifts in silence: it named six of the fourteen assets index.html
@@ -331,6 +395,7 @@ def public_files(root: Path) -> tuple[str, ...]:
     names.extend(name for name in research_outcomes_files(root) if name not in names)
     names.extend(name for name in brief_files(root) if name not in names)
     names.extend(name for name in orders_files(root) if name not in names)
+    names.extend(name for name in agent_files(root, problems) if name not in names)
     names.extend(name for name in strategy_files(root) if name not in names)
     names.extend(name for name in study_case_files(root) if name not in names)
     return tuple(names)
@@ -357,7 +422,11 @@ def public_bytes(url: str, timeout: float) -> bytes:
 
 
 def publish(repository: str, root: Path) -> None:
-    files = public_files(root)
+    deferred: list = []
+    files = public_files(root, deferred)
+    if deferred:
+        print(f"{deferred[0]}. The rest of the site is still built and verified, and this run fails at the end.",
+              flush=True)
     expected = {name: hashlib.sha256((root / "docs" / name).read_bytes()).hexdigest()
                 for name in files}
     site = github_api(repository, "pages")
@@ -375,30 +444,52 @@ def publish(repository: str, root: Path) -> None:
         raise RuntimeError("GitHub did not acknowledge a Pages build request.")
     print(f"Pages build requested; checking the {len(files)} files a reader loads.", flush=True)
     deadline = time.monotonic() + WAIT_SECONDS
-    pending = list(files)
+    # each file's answer at its latest check: True as committed, False not; a file no pass reached has none
+    served: dict = {}
     while time.monotonic() < deadline:
-        pending = []
+        pending, reached = [], 0
         for name, digest in expected.items():
             remaining = deadline - time.monotonic()
             if remaining <= 0:
-                pending.append(name)
-                continue
+                break                    # the deadline fell inside this pass: what it did not reach was not checked
             query = urlencode({"publication": digest, "attempt": time.monotonic_ns()})
             try:
                 received = public_bytes(f"{base.rstrip('/')}/{name}?{query}", min(20, remaining))
-                matches = hashlib.sha256(received).hexdigest() == digest
+                served[name] = hashlib.sha256(received).hexdigest() == digest
             except (OSError, TimeoutError, HTTPException):
-                matches = False
-            if not matches:
+                served[name] = False
+            reached += 1
+            if not served[name]:
                 pending.append(name)
+        if reached < len(expected):
+            break
         if not pending:
             print(f"Verified: every one of the {len(expected)} public files "
                   "matches committed main.")
+            if deferred:
+                raise RuntimeError(f"{deferred[0]}. Every other public file was verified; the agent feed's were not.")
             return
         print("Waiting for Pages: " + ", ".join(pending), flush=True)
         time.sleep(max(0, min(10, deadline - time.monotonic())))
-    raise RuntimeError("Pages did not serve the committed files before the deadline: "
-                       + ", ".join(pending) + ". The committed record remains in main.")
+    raise RuntimeError(deadline_message(expected, served) + " The committed record remains in main."
+                       + (f" {deferred[0]}." if deferred else ""))
+
+
+def deadline_message(expected, served: dict) -> str:
+    """What the deadline failure says: the files Pages did not serve as committed at their latest check, and,
+    apart from them, the files no pass reached before the deadline, which were never checked. A file a completed
+    pass found as committed is named in neither list."""
+    mismatched = [name for name in expected if served.get(name) is False]
+    unreached = [name for name in expected if name not in served]
+    said = []
+    if mismatched:
+        said.append("Pages did not serve the committed files before the deadline: " + ", ".join(mismatched) + ".")
+    if unreached:
+        said.append(f"The deadline came before these were reached, so they were not checked: {', '.join(unreached)}.")
+    if not said:
+        said.append("No pass before the deadline found every public file as committed, though each matched at its "
+                    "latest check.")
+    return " ".join(said)
 
 
 def main() -> int:

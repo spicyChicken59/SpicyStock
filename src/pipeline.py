@@ -1099,9 +1099,10 @@ def run_evening(*, dry_run: bool = False, tickers: list[str] | None = None,
             except Exception as exc:  # noqa: BLE001
                 rep.problem("email_failed", f"{type(exc).__name__}: {exc}")
                 data["run"]["email"] = "failed"
-                finish_publication(rep, docs, data, rec, frames, stats, minutes, closed, failure=exc)
+                finish_publication(rep, docs, data, rec, frames, stats, minutes, closed, failure=exc,
+                                   membership=uni.symbols)
                 return rep
-        finish_publication(rep, docs, data, rec, frames, stats, minutes, closed)
+        finish_publication(rep, docs, data, rec, frames, stats, minutes, closed, membership=uni.symbols)
         return rep
     except PreflightError:
         raise
@@ -1175,9 +1176,11 @@ def slots_held(open_plans: list[dict]) -> int:
 
 
 def finish_publication(rep: RunReport, docs: Path, data: dict, rec: dict, frames: dict, stats, minutes,
-                       closed: bool, failure: BaseException | None = None) -> None:
+                       closed: bool, failure: BaseException | None = None, membership=None) -> None:
     """After delivery: restamp the record and write it once more, derive the
-    optional research from the installed bytes, and retain them. A restamp
+    optional research and companions from the installed bytes (the agent feed
+    last, after the handoff it binds, with ``membership``, the symbols this run
+    selected from), and retain them. A restamp
     write that is refused (the canonical bound, a full disk) leaves the
     record first installed in place; the research and the retained copies
     are taken from that record and the run fails after publication (exit 3)
@@ -1195,6 +1198,7 @@ def finish_publication(rep: RunReport, docs: Path, data: dict, rec: dict, frames
     publish_research_outcomes(docs, rec)
     publish_brief(docs, data, rec, frames, minutes)
     publish_orders(docs)
+    publish_agent_feed(docs, data, frames, membership)
     publish_strategy(docs)
     if failure is not None:
         rep.fail(failure)
@@ -1291,6 +1295,41 @@ def publish_orders(docs: Path) -> None:
                 log.warning("Execution handoff: removed %s, bound to an earlier publication.", " and ".join(removed))
         except Exception as inner:  # noqa: BLE001 -- never fails the night
             log.warning("Execution handoff: the earlier files could not be removed (%s).", type(inner).__name__)
+
+
+def publish_agent_feed(docs: Path, data: dict, frames: dict, membership) -> None:
+    """The agent feed (``src/agent_feed.py``): every candidate whatever the
+    light, the last ``agent_feed.BARS_SESSIONS`` sessions of bars (the
+    record's own series where a row carries one, else this run's frames, which
+    are passed here for the candidates alone), the universe this run selected
+    from and its changes, the breadth revisions, and a manifest binding
+    data.json, reader.json, picks.json and orders.json, archived per session
+    under ``docs/agent/``. Written after the handoff and the final restamp, so
+    its manifest binds tonight's orders.json and the record's installed bytes,
+    and each ticket row carries orders.json's own status for it.
+    It never fails the run: a derivation that fails installs a ``latest.json``
+    that says so, and anything else is one warning, with a ``latest.json``
+    bound to an earlier record removed (the archived sessions stay, each bound
+    to its own record)."""
+    try:
+        from src import agent_feed
+        bars = {}
+        for ticker in agent_feed.tickers(data):
+            frame = frames.get(ticker) if isinstance(frames, dict) else None
+            if frame is not None and len(frame):
+                bars[ticker] = series_of(frame, agent_feed.BARS_SESSIONS)
+        result = agent_feed.write_publication(docs, bars=bars, membership=membership)
+        log.log(logging.INFO if result["status"] == agent_feed.DERIVED else logging.WARNING,
+                "Agent feed: %s.", result["sentence"])
+    except Exception as exc:  # noqa: BLE001 -- optional derived companion only
+        log.warning("Agent feed unavailable (%s); evening record retained.", type(exc).__name__)
+        try:
+            from src import agent_feed
+            removed = agent_feed.discard_unbound(docs)
+            if removed:
+                log.warning("Agent feed: removed %s, bound to an earlier publication.", " and ".join(removed))
+        except Exception as inner:  # noqa: BLE001 -- never fails the night
+            log.warning("Agent feed: the earlier latest.json could not be removed (%s).", type(inner).__name__)
 
 
 def publish_strategy(docs: Path) -> None:

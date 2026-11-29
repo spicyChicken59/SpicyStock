@@ -239,6 +239,7 @@ def test_the_page_loads_the_findings_before_the_app_and_the_harnesses_name_it():
 
 
 def test_the_publication_gate_fetches_both_study_files():
-    files = publish_dashboard.public_files(ROOT)
+    # a feed problem on main is collected, as the publisher collects it: this holds the study's files
+    files = publish_dashboard.public_files(ROOT, [])
     assert "historical-findings.json" in files and "historical-validation.json" in files
     assert "app-findings.js" in files
