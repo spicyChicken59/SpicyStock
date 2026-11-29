@@ -16794,3 +16794,56 @@ dropped. A comment control lived. The full suite and CI are on the PR.
 (its `GITHUB_TOKEN` is already set). Its log's first line is the token check.
 
 **Not claimable:** that Railway builds it, until it does; an on-time start.
+
+## Checkpoint, 29 Nov 2026 -- the cross-check blocks a ticket only on a contradiction of the sip bar (PR B)
+
+**Revision.** Branch `claude/spicystock-gaps-audit-jrh8rl-cross-check`, from
+`main` at `1edfa8f7` with PR A's one commit merged in, so the two PRs never
+conflict here. The owner's decision of 29 November 2026, on the 25 and 27
+November nights, where 9 of 86 readings passed (47 failed on a price over
+0.5%, 30 on volume alone): use the recommendation. No published record, pick,
+history, evidence or ledger is edited; no scan, grade, admission, light, plan
+or exit rule moves; no run, mail, dispatch or provider call.
+
+**The rule** (`src/cross_check.py`, version 2, `block_rule`
+`sip_contradiction`). A ticket is blocked in `orders.json` only where its iex
+bar contradicts the sip bar (`contradictions()`): an iex open, high, low or
+close outside the sip high-low range, or more iex volume than the sip tape,
+which carries every trade IEX prints. A difference past the version-1
+tolerances (0.5% on a price, 10% between the two volume ratios, unrounded) is
+a flag on the row (`flags`, with `differences`) and blocks nothing; in
+`orders.json` it is the passing check's `detail`. Each row keeps both bars as
+lists in `BAR_KEYS` order (lists, because as objects the worst-case 80-row
+candidate block was 266,828 bytes against its 262,144 bound; as lists
+258,612), and `row_fault()` re-derives differences, flags, contradictions,
+result and reason from them. `unknown()` is the one shape of an unread row. A
+record made under version 1 is held to version 1's rule (`archived_version()`;
+its result from its differences), so the 25 and 27 November publications
+validate unchanged. The candidate checks carry the version-2 row and name
+contradictions apart from flags; the strategy page prints the rule the record
+archived. `rules_version` moves, so every record-derived fixture was
+regenerated through its own generator.
+
+**The go-live count.** The gate reads no rules digest; a test closes the last
+version-1 record with a version-2 evening and holds the count to ten of ten,
+equal to a version-1 evening's.
+
+**The replay** (`tools/cross_check_replay.py`, held by
+`tests/test_cross_check_replay.py`, the two publications fetched by whole
+id). Version 1 kept unsigned differences and no iex bar. Of the 86 readings:
+all 77 failures are flags under version 2; none is certainly a price
+contradiction, 5 certainly not, 81 undecidable from those bytes (each has a
+bar inside the sip range); volume is undecidable for all. From the next run
+every row keeps both bars.
+
+**The decision's wording.** It says "the SIP close or levels fall outside the
+IEX bar's high-low range", the ranges the other way round from the
+recommendation. A correct iex bar lies inside the sip range, and the sip high
+is over the iex high whenever another venue printed it, so the literal reading
+of the levels would block correct data. Built as recommended; the PR says so,
+and the literal reading is one function.
+
+**Measured, mutation pass, CI:** on the PR.
+
+**Not claimable:** a live night under version 2; how often a real
+contradiction occurs.
