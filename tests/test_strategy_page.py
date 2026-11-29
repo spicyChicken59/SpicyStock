@@ -197,12 +197,16 @@ def test_the_intro_names_the_record_it_was_built_from_and_binds_its_bytes():
 
 
 def test_the_page_says_it_states_rules_and_decides_and_places_nothing():
-    dek = text_of(re.search(r'<p class="sc-dek">(.*?)</p>', sp.build(RAW), re.S).group(1))
-    assert dek.endswith("This page states rules: it decides nothing and places nothing, and the owner places every "
-                        "order. The broker notes it prints are labelled as SpicyStock's advice on entering an order.")
-    # the page does print advice (the broker notes), so it never says it recommends or advises nothing
-    whole = text_of(sp.build(RAW)).lower()
-    assert "recommends nothing" not in whole and "advises nothing" not in whole
+    # over each page fixture, never the rolling record: the words are the page's own whatever a night carried
+    for name, data in NAMED.items():
+        page = sp.build(json.dumps(data).encode())
+        dek = text_of(re.search(r'<p class="sc-dek">(.*?)</p>', page, re.S).group(1))
+        assert dek.endswith("This page states rules: it decides nothing and places nothing, and the owner places "
+                            "every order. The broker notes it prints are labelled as SpicyStock's advice on entering "
+                            "an order."), name
+        # the page does print advice (the broker notes), so it never says it recommends or advises nothing
+        whole = text_of(page).lower()
+        assert "recommends nothing" not in whole and "advises nothing" not in whole, name
 
 
 def test_building_the_page_reaches_no_network_and_writes_no_file(monkeypatch, tmp_path):
