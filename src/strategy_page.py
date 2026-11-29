@@ -252,11 +252,14 @@ FEASIBLE_WORDS = {
     "no_order": "it carries an order",
 }
 
-#: the page's own style, after the design system's: cells and headers wrap (a policy name or a digest
-#: is a long word, and a phone never scrolls the page sideways), no first column is pinned (it took most
-#: of a phone's width, and with wrapping cells no table needs it), and a sub-heading stands off the
-#: table or the line above it
-STYLE = ("<style>.sc-page p, .sc-page li, .sc-page td, .sc-page th { overflow-wrap: anywhere; } "
+#: the page's own style, after the design system's: a paragraph breaks a word wider than its line (a
+#: digest is one long word, and a phone never scrolls the page sideways); a table's cells and headers wrap
+#: between words and never inside one, a code identifier after an underscore (``_breakable()``), so a
+#: narrow column keeps its words whole and a table too wide for a small phone scrolls inside its own
+#: named scroller; no first column is pinned (it took most of a phone's width); and a sub-heading
+#: stands off the table or the line above it
+STYLE = ("<style>.sc-page p, .sc-page li { overflow-wrap: anywhere; } "
+         ".sc-page td, .sc-page th { overflow-wrap: break-word; } "
          ".sc-page .sc-table thead th { white-space: normal; line-height: normal; } "
          ".sc-page .sc-table-scroll th:first-child, .sc-page .sc-table-scroll td:first-child { position: static; } "
          ".sc-page h3 { margin-top: var(--sc-s3); }</style>\n")
@@ -499,6 +502,9 @@ def _shown(value) -> str:
         return "not a finite number" if isinstance(value, float) else UNRECORDED
 
 
+_CODE = re.compile(r"<code>(?P<name>.*?)</code>", re.S)
+
+
 def _plain(value):
     """A value as JSON would carry it: tuples are lists."""
     if isinstance(value, (list, tuple)):
@@ -523,12 +529,18 @@ def _code_rules() -> dict:
     return _CODE_RULES
 
 
+def _breakable(cell: str) -> str:
+    """A cell whose code identifiers may wrap after an underscore: a narrow column then breaks a long
+    name between its words, and no word of the cell is ever split."""
+    return _CODE.sub(lambda m: "<code>" + m.group("name").replace("_", "_<wbr>") + "</code>", cell)
+
+
 def _table(label: str, head: list[str], rows: list[list], cls: str = "sc-table sc-table--compact") -> str:
     """A table in its own keyboard-reachable scroller, named ``label`` for a screen
     reader; a header that carries a capital keeps its case."""
     cased = ' class="sc-case"'
     th = "".join(f'<th scope="col"{cased if h != h.lower() else ""}>{_e(h)}</th>' for h in head)
-    body = "".join("<tr>" + "".join(f"<td>{c}</td>" for c in row) + "</tr>" for row in rows)
+    body = "".join("<tr>" + "".join(f"<td>{_breakable(c)}</td>" for c in row) + "</tr>" for row in rows)
     return (f'<div class="sc-table-scroll" role="region" aria-label="{_e(label)}" tabindex="0">'
             f'<table class="{cls}"><thead><tr>{th}</tr></thead><tbody>{body}</tbody></table></div>')
 
@@ -1518,9 +1530,10 @@ def events(data: dict, r: Rules) -> str:
     parts = ["<h3>The event registry</h3>"]
     if r.has("event_risk"):
         registry = _d(r.value("event_risk", "registry"))
-        rows = [[_e(_text(ev.get("symbol"))), _e(_text(ev.get("kind"))), _e(_text(ev.get("active_from"))),
-                 _e(_text(ev.get("review_due"))),
-                 _e(_text(ev.get("active_until")) if ev.get("active_until") else "unresolved")]
+        rows = [[_e(_text(ev.get("symbol"))), f"<code>{_e(_text(ev.get('kind')))}</code>",
+                 _e(f"from {_text(ev.get('active_from'))}, "
+                    + (f"resolved {_text(ev.get('active_until'))}" if ev.get("active_until") else "unresolved")),
+                 _e(_text(ev.get("review_due")))]
                 for ev in _l(registry.get("events")) if isinstance(ev, dict)]
         parts.append(
             f"<p>A stock with an unresolved entry in the hand-kept registry -- from the day the entry is active "
@@ -1534,7 +1547,7 @@ def events(data: dict, r: Rules) -> str:
             f"<code>{_e(_text(r.rule('event_risk', 'registry_sha256')))}</code>) was reviewed on "
             f"{_e(_text(registry.get('reviewed_on')))} and holds {_e(_int(len(rows)))} entries:</p>"
             + (_table("The event registry this record archived",
-                      ["symbol", "kind", "active from", "review due", "resolved"], rows) if rows else ""))
+                      ["symbol", "kind", "active", "review due"], rows) if rows else ""))
     else:
         parts.append(r.lacks("event_risk", "the event registry"))
     parts.append("<h3>The earnings warning</h3>")

@@ -49,7 +49,7 @@ RED = fixture("red")
 YELLOW = fixture("yellow")
 NAMED = {"full": FULL, "thin": THIN, "degraded": DEGRADED, "red": RED, "yellow": YELLOW}
 
-INLINE = re.compile(r"</?(?:code|strong|em|q|span|a)\b[^>]*>")
+INLINE = re.compile(r"</?(?:code|strong|em|q|span|a|wbr)\b[^>]*>")
 BLOCK_END = re.compile(r"</(?:p|li|h1|h2|h3|tr|td|th)>")
 MISSING = object()
 
@@ -4341,10 +4341,10 @@ def test_the_registry_table_is_the_records_own_registry():
         f"cleared. This record's registry (digest {rules['registry_sha256']}) was reviewed on "
         f"{registry['reviewed_on']} and holds {len(events)} entries:")
     assert table(FULL, "events", REGISTRY_TABLE) == [
-        [ev["symbol"], ev["kind"], ev["active_from"], ev["review_due"], ev["active_until"] or "unresolved"]
-        for ev in events]
-    assert tables(section_html(FULL, "events"))[REGISTRY_TABLE][0] == ["symbol", "kind", "active from", "review due",
-                                                                       "resolved"]
+        [ev["symbol"], ev["kind"], f"from {ev['active_from']}, " + (f"resolved {ev['active_until']}"
+                                                                    if ev["active_until"] else "unresolved"),
+         ev["review_due"]] for ev in events]
+    assert tables(section_html(FULL, "events"))[REGISTRY_TABLE][0] == ["symbol", "kind", "active", "review due"]
     assert event_risk.registry_digest(registry) == rules["registry_sha256"]
     assert any(ev["active_until"] for ev in events) and any(ev["active_until"] is None for ev in events)
     # another record's registry prints as that record archived it: each cell its own, and nothing of the code's
@@ -4355,8 +4355,8 @@ def test_the_registry_table_is_the_records_own_registry():
          "active_until": "2026-05-11"}]}
     with edits(FULL, (("rules", "event_risk", "registry"), other), (("rules", "event_risk", "registry_sha256"), "f" * 64)):
         assert table(FULL, "events", REGISTRY_TABLE) == [
-            ["AAAA", "cash_acquisition", "2026-01-05", "2026-02-06", "unresolved"],
-            ["BBBB", "tender_offer", "2026-03-09", "2026-04-10", "2026-05-11"]]
+            ["AAAA", "cash_acquisition", "from 2026-01-05, unresolved", "2026-02-06"],
+            ["BBBB", "tender_offer", "from 2026-03-09, resolved 2026-05-11", "2026-04-10"]]
         said = line(FULL, "events", "A stock with an unresolved entry")
         assert said.endswith(f"This record's registry (digest {'f' * 64}) was reviewed on 2026-06-12 and holds 2 entries:")
         assert not any(ev["symbol"] in section_text(FULL, "events").split("The earnings warning")[0] for ev in events)
@@ -6041,9 +6041,27 @@ def test_what_the_legend_prints_in_capitals_keeps_its_case():
     assert "sc-eyebrow--case" in (DOCS / "design-system" / "sc.css").read_text()
 
 
+def test_a_table_cell_wraps_between_words_and_a_code_identifier_after_an_underscore():
+    """A narrow column keeps its words whole: no cell may break inside a word (the style says
+    ``break-word``, which never shrinks a column under its longest word), and an identifier, one long word
+    to a browser, carries a break opportunity after each underscore -- in a table cell and nowhere else."""
+    for name, page in pages().items():
+        cells = re.findall(r"<td>(.*?)</td>", page, re.S)
+        names = [code for cell in cells for code in re.findall(r"<code>(.*?)</code>", cell, re.S)]
+        assert any("_" in code for code in names), name
+        for code in names:
+            assert code.replace("_<wbr>", "").count("_") == 0 and code.count("<wbr>") == code.count("_"), (name, code)
+        outside = re.sub(r"<td>.*?</td>", "", page, flags=re.S)
+        assert "<wbr>" not in outside and "_" in outside, name
+    assert sp._breakable("a_b <code>sell_half_8pct</code> c_d <code>plain</code>") == (
+        "a_b <code>sell_<wbr>half_<wbr>8pct</code> c_d <code>plain</code>")
+    assert text_of(sp._breakable("<code>sell_half_8pct</code>")) == "sell_half_8pct"       # the reader's text is whole
+
+
 def test_the_pages_own_style_wraps_cells_unpins_the_first_column_and_spaces_sub_headings():
-    """The four rules a phone needs, after the design system's sheet so they win at equal weight, and each
-    selector at least as specific as the rule it answers."""
+    """The five rules a phone needs, after the design system's sheet so they win at equal weight, and each
+    selector at least as specific as the rule it answers. A paragraph may break a word wider than its line;
+    a table cell never breaks inside a word."""
     for name, page in pages().items():
         head = page.split("</head>")[0]
         assert head.count("<style>") == 1 and head.index('href="design-system/sc.css"') < head.index("<style>"), name
@@ -6051,7 +6069,8 @@ def test_the_pages_own_style_wraps_cells_unpins_the_first_column_and_spaces_sub_
         rules = dict(re.findall(r"([^{}]+)\{([^{}]*)\}", style))
         rules = {" ".join(sel.split()): " ".join(body.split()) for sel, body in rules.items()}
         assert rules == {
-            ".sc-page p, .sc-page li, .sc-page td, .sc-page th": "overflow-wrap: anywhere;",
+            ".sc-page p, .sc-page li": "overflow-wrap: anywhere;",
+            ".sc-page td, .sc-page th": "overflow-wrap: break-word;",
             ".sc-page .sc-table thead th": "white-space: normal; line-height: normal;",
             ".sc-page .sc-table-scroll th:first-child, .sc-page .sc-table-scroll td:first-child": "position: static;",
             ".sc-page h3": "margin-top: var(--sc-s3);",
