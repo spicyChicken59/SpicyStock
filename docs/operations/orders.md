@@ -100,8 +100,12 @@ Any JSON Schema validator reads it; the repository checks its own files with
     ticket's own frame through the session and the session before it
     (`inputs_unknown`), or when a burst's chart review was accepted without
     its chart (`reader_chart_missing`); `blocked` when the event registry
-    refuses it, its iex signal-day bar differs from the record's past the
-    archived tolerance, the record names its stock among the stocks without
+    refuses it, its iex signal-day bar fails the record's archived
+    cross-check rule (from cross-check version 2, 29 November 2026: an iex
+    price outside the record's sip high-low range, or more iex volume than its
+    whole tape; under version 1, any difference past the archived tolerance;
+    a smaller difference under version 2 is a flag the passing check names in
+    its `detail` and blocks nothing), the record names its stock among the stocks without
     a usable session frame or among the frames held under an open model plan
     (`inputs_exception`), a burst has no accepted chart review
     (`reader_not_accepted`), or the position cap or the risk budget is

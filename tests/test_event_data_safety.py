@@ -151,31 +151,92 @@ DAY, PRIOR = date(2026, 11, 18), "2026-11-17"
 SIP = frame([(PRIOR, 99.0, 100.0, 98.0, 99.5, 1_000_000), ("2026-11-18", 100.0, 106.0, 99.5, 105.0, 2_000_000)])
 
 
-def iex(close=105.0, volume=60_000, prior_volume=30_000, open_=100.0):
+def iex(close=105.0, volume=60_000, prior_volume=30_000, open_=100.0, high=106.0, low=99.5):
     # IEX's own volume is a few percent of the tape's; its ratio to its own prior day is what agrees
-    return frame([(PRIOR, 99.0, 100.0, 98.0, 99.5, prior_volume), ("2026-11-18", open_, 106.0, 99.5, close, volume)])
+    return frame([(PRIOR, 99.0, 100.0, 98.0, 99.5, prior_volume), ("2026-11-18", open_, high, low, close, volume)])
+
+
+FLAG = "differs past the tolerance (a flag, no block): "
 
 
 def test_agreeing_prices_and_agreeing_volume_ratios_pass_though_iex_is_one_venue():
     out = cross_check.compare(SIP, iex(), DAY)
     assert out == {"result": "pass", "reason": None,
-                   "differences": {"open": 0.0, "high": 0.0, "low": 0.0, "close": 0.0, "volume": 0.0}}
-    # the literal comparison fails every one-venue reading, which is why the ratio is the rule
-    assert cross_check.compare(SIP, iex(), DAY, basis="absolute")["result"] == "fail"
+                   "differences": {"open": 0.0, "high": 0.0, "low": 0.0, "close": 0.0, "volume": 0.0},
+                   "flags": [], "contradictions": [],
+                   "bars": {"sip": [100.0, 106.0, 99.5, 105.0, 2_000_000.0, 1_000_000.0],
+                            "iex": [100.0, 106.0, 99.5, 105.0, 60_000.0, 30_000.0]}}
+    assert cross_check.BAR_KEYS == ("open", "high", "low", "close", "volume", "prior_volume")
+    # the literal comparison flags every one-venue reading, which is why the ratio is the volume rule; a flag
+    # blocks nothing, and a venue's volume under the tape's contradicts nothing
+    absolute = cross_check.compare(SIP, iex(), DAY, basis="absolute")
+    assert (absolute["result"], absolute["flags"], absolute["contradictions"]) == ("pass", ["volume"], [])
 
 
-@pytest.mark.parametrize("kwargs, result, reason", [
-    ({"close": 105.0 * 1.006}, "fail", "differ: close"),
-    ({"close": 105.0 * 1.004}, "pass", None),
-    ({"close": 105.0 * (1 + cross_check.PRICE_PCT / 100)}, "pass", None),
-    ({"open_": 100.0 * 0.99}, "fail", "differ: open"),
-    ({"volume": 60_000 * 1.15}, "fail", "differ: volume"),
-    ({"volume": 60_000 * 1.09}, "pass", None),
-    ({"volume": 60_000 * 1.5, "close": 90.0}, "fail", "differ: close, volume"),
+@pytest.mark.parametrize("kwargs, flags", [
+    ({"close": 105.0 * 1.006}, ["close"]),                       # a 0.6% price gap: recorded, and no block
+    ({"close": 105.0 * 1.004}, []),
+    ({"close": 105.0 * (1 + cross_check.PRICE_PCT / 100)}, []),
+    ({"volume": 60_000 * 1.15}, ["volume"]),
+    ({"volume": 60_000 * 1.09}, []),
+    ({"volume": 60_000 * 1.5, "close": 100.0}, ["close", "volume"]),
 ])
-def test_a_price_past_half_a_percent_or_a_volume_ratio_past_ten_fails(kwargs, result, reason):
+def test_a_price_past_half_a_percent_or_a_volume_ratio_past_ten_is_a_flag_that_blocks_nothing(kwargs, flags):
     out = cross_check.compare(SIP, iex(**kwargs), DAY)
-    assert (out["result"], out["reason"]) == (result, reason)
+    assert (out["result"], out["flags"], out["contradictions"]) == ("pass", flags, [])
+    assert out["reason"] == ((FLAG + ", ".join(flags)) if flags else None)
+    assert all(out["differences"][f] > (cross_check.VOLUME_PCT if f == "volume" else cross_check.PRICE_PCT)
+               for f in flags)
+
+
+@pytest.mark.parametrize("kwargs, contradictions", [
+    ({"high": 106.01}, ["high"]),                                # a cent over the sip high
+    ({"low": 99.49}, ["low"]),                                   # a cent under the sip low
+    ({"open_": 99.0}, ["open"]),                                 # an open under the sip low
+    ({"close": 106.5, "high": 106.5}, ["high", "close"]),        # a close over the sip high
+    ({"volume": 2_000_001}, ["volume"]),                         # one share more than the whole tape
+    ({"high": 107.0, "volume": 3_000_000}, ["high", "volume"]),
+])
+def test_an_iex_bar_that_contradicts_the_sip_bar_blocks(kwargs, contradictions):
+    """The tape carries every trade IEX prints: an iex price outside the sip bar's high-low range, or more iex
+    volume than the whole tape, is a feed that is wrong, and that alone blocks."""
+    out = cross_check.compare(SIP, iex(**kwargs), DAY)
+    assert (out["result"], out["contradictions"]) == ("fail", contradictions)
+    assert out["reason"] == "contradicts the sip bar: " + ", ".join(contradictions)
+
+
+def test_an_iex_bar_on_the_sip_bars_edges_contradicts_nothing():
+    out = cross_check.compare(SIP, iex(high=106.0, low=99.5, open_=99.5, close=106.0, volume=2_000_000,
+                                       prior_volume=1_000_000), DAY)
+    assert (out["result"], out["contradictions"]) == ("pass", [])
+
+
+def test_a_contradiction_blocks_the_ticket_and_a_six_tenths_percent_gap_does_not():
+    """The handoff over the next night's record, its first ticket's row replaced by a real reading: a
+    contradiction blocks it, a 0.6% price gap leaves it go with the flag on the passing check's detail, and both
+    records hold to the validator."""
+    data = clean(page("next"))
+    admitted = morning.admitted_rows(data)[0]
+    stage = "burst" if admitted["kind"] == "burst" else "anticipation"
+
+    def with_row(reading):
+        rows = [{"stage": stage, "ticker": admitted["ticker"], **reading}]
+        block = {**data["run"]["cross_check"], "rows": rows, "status": cross_check.status_of(rows)}
+        block["sentence"] = cross_check.sentence(block)
+        forged = copy.deepcopy(data)
+        forged["run"]["cross_check"] = block
+        return forged, block
+    contradicted, block = with_row(cross_check.compare(SIP, iex(high=106.01), DAY))
+    assert cross_check.faults(contradicted) == [] and block["status"] == "fail"
+    t = ticket_of(contradicted, sec_flags=sec_block(data, "clear"))
+    assert (t["status"], t["reasons"]) == ("blocked", ["cross_check_failed"])
+    assert next(c for c in t["checks"] if c["key"] == "cross_check")["detail"] == "contradicts the sip bar: high"
+    gapped, block = with_row(cross_check.compare(SIP, iex(close=105.0 * 1.006), DAY))
+    assert cross_check.faults(gapped) == [] and block["status"] == "pass"
+    t = ticket_of(gapped, sec_flags=sec_block(data, "clear"))
+    assert (t["status"], t["reasons"]) == ("go", [])
+    assert next(c for c in t["checks"] if c["key"] == "cross_check")["detail"] == FLAG + "close"
+    assert "flagged: " + admitted["ticker"] + " (close)" in block["sentence"]
 
 
 def test_a_missing_bar_or_a_missing_prior_volume_is_unknown_never_a_pass():
@@ -246,9 +307,16 @@ def ticket_of(data: dict, **run_blocks) -> dict:
 
 
 def cross_block(data, result, reason=None):
+    """The record's cross-check block with one row for its first ticket: a real reading for a pass or a failure
+    (a failure is a contradiction of the sip bar), the unknown row ``cross_check.unknown()`` writes otherwise."""
     admitted = morning.admitted_rows(data)[0]
     stage = "burst" if admitted["kind"] == "burst" else "anticipation"
-    rows = [{"stage": stage, "ticker": admitted["ticker"], "result": result, "reason": reason, "differences": None}]
+    if result == "unknown":
+        reading = cross_check.unknown(reason or "no_iex_bar")
+    else:
+        reading = cross_check.compare(SIP, iex(high=106.01) if result == "fail" else iex(), DAY)
+        assert reading["result"] == result
+    rows = [{"stage": stage, "ticker": admitted["ticker"], **reading}]
     return {**data["run"]["cross_check"], "rows": rows, "status": cross_check.status_of(rows)}
 
 
@@ -289,7 +357,7 @@ def test_an_sec_flag_or_an_unread_name_holds_the_ticket_for_review(state, status
 ])
 def test_a_cross_check_that_fails_blocks_the_ticket_and_one_that_could_not_be_made_holds_it(result, status, reasons):
     data = clean(page("next"))
-    t = ticket_of(data, sec_flags=sec_block(data, "clear"), cross_check=cross_block(data, result, "differ: close"))
+    t = ticket_of(data, sec_flags=sec_block(data, "clear"), cross_check=cross_block(data, result))
     assert (t["status"], t["reasons"]) == (status, reasons)
 
 
@@ -416,7 +484,14 @@ def test_the_readme_quotes_the_flags_and_the_cross_checks_numbers_from_the_modul
     assert f"at most {cross_check.MAX_NAMES} tickets" in readme
     assert f"more than {cross_check.PRICE_PCT:g}% from the sip bar" in readme
     assert f"a volume reading more than {cross_check.VOLUME_PCT:g}% off" in readme
-    assert f"prices within {cross_check.PRICE_PCT:g}% and the two feeds' volume ratios within {cross_check.VOLUME_PCT:g}%" in readme
+    assert f"prices past {cross_check.PRICE_PCT:g}% or volume ratios past {cross_check.VOLUME_PCT:g}% are flags" in readme
+    assert f"(block rule `{cross_check.BLOCK_RULE}`" in readme and cross_check.BLOCK_RULE == "sip_contradiction"
+    assert "only where the iex bar contradicts the sip bar: an iex open, high, low or close outside the sip " \
+           "bar's high-low range, or more iex volume than the sip bar's whole tape" in readme
+    assert "is recorded as a flag on the row with its numbers and blocks nothing" in readme
+    assert f"(`bars`, in `cross_check.BAR_KEYS` order)" in readme and len(cross_check.BAR_KEYS) == 6
+    assert "A record made under version 1 (every publication through 27 November 2026) is read under its own " \
+           "rule, where any difference past a tolerance blocked the ticket" in readme
     assert cross_check.VOLUME_BASIS == "ratio_to_prior_session"
     assert "(`cross_check.VOLUME_BASIS`, a departure from the program's literal volume rule" in readme
 
@@ -424,6 +499,10 @@ def test_the_readme_quotes_the_flags_and_the_cross_checks_numbers_from_the_modul
 def test_the_env_example_names_the_cross_checks_bound_and_needs_no_new_variable():
     env = " ".join((ROOT / ".env.example").read_text().split())
     assert f"at most {cross_check.MAX_NAMES} tickets (run.cross_check)" in env
+    comments = " ".join(" ".join(line.lstrip("#").strip() for line in
+                                 (ROOT / ".env.example").read_text().splitlines()).split())
+    assert "whose iex bar contradicts the sip bar (a price outside its high-low range, or more volume than its " \
+           "tape) is blocked in docs/orders.json, a smaller difference is a recorded flag that blocks nothing" in comments
     assert "never fails the run. No new variable." in env
 
 
@@ -467,9 +546,9 @@ def test_a_prior_row_that_is_not_the_session_before_in_both_feeds_is_unknown():
     ({"close": 105.0 * 1.005004}, "close"),
     ({"volume": 60_000 * 1.10004}, "volume"),
 ])
-def test_a_difference_just_past_its_tolerance_fails_unrounded(kwargs, field):
+def test_a_difference_just_past_its_tolerance_is_flagged_unrounded(kwargs, field):
     out = cross_check.compare(SIP, iex(**kwargs), DAY)
-    assert (out["result"], out["reason"]) == ("fail", f"differ: {field}")
+    assert (out["result"], out["flags"], out["reason"]) == ("pass", [field], FLAG + field)
     tolerance = cross_check.PRICE_PCT if field == "close" else cross_check.VOLUME_PCT
     assert tolerance < out["differences"][field] < tolerance + 0.01
 
@@ -482,27 +561,114 @@ def _crossed() -> dict:
     return data
 
 
-def test_the_validator_rederives_each_rows_result_from_its_differences():
+def test_the_validator_rederives_each_rows_differences_flags_contradictions_and_result_from_its_bars():
     data = _crossed()
     assert cross_check.faults(data) == []
     report.validate(data)
     row = data["run"]["cross_check"]["rows"][0]
+    assert row["result"] == "pass" and row["bars"]["sip"] and row["bars"]["iex"]
+
+    def forged_with(**change):
+        forged = copy.deepcopy(data)
+        target = forged["run"]["cross_check"]["rows"][0]
+        for key, value in change.items():
+            if value is KeyError:
+                del target[key]
+            else:
+                target[key] = value
+        forged["run"]["cross_check"]["status"] = cross_check.status_of(forged["run"]["cross_check"]["rows"])
+        return forged
+    high = cross_check.BAR_KEYS.index("high")
+    above = [*row["bars"]["iex"]]
+    above[high] = row["bars"]["sip"][high] * 2
+    for change, words in (
+            ({"differences": {**row["differences"], "close": 9.0}}, "is not what its bars give: differences"),
+            ({"flags": ["close"]}, "is not what its bars give: flags or contradictions"),
+            ({"contradictions": ["high"]}, "is not what its bars give: flags or contradictions"),
+            ({"result": "fail"}, "is not what its bars give: result or reason"),
+            ({"reason": "x"}, "is not what its bars give: result or reason"),
+            ({"bars": None}, "carries no readable bars"),
+            ({"bars": {**row["bars"], "iex": row["bars"]["iex"][:5]}}, "carries no readable bars"),
+            ({"bars": {**row["bars"], "iex": [*row["bars"]["iex"][:4], -1.0, row["bars"]["iex"][5]]}},
+             "carries no readable bars"),
+            ({"bars": {**row["bars"], "iex": above}}, "is not what its bars give: differences"),
+            ({"flags": KeyError}, "does not carry a version-2 row's fields"),
+            ({"result": "unknown", "reason": "no_iex_bar"}, "an unknown row carries a reading or no reason")):
+        forged = forged_with(**change)
+        assert any(words in f for f in cross_check.faults(forged)), (change, cross_check.faults(forged))
+        with pytest.raises(ValueError, match="cross_check"):
+            report.validate(forged)
+    # a contradiction the bars show, written as a pass, is refused for its result
+    moved = forged_with(bars={**row["bars"], "iex": above})
+    target = moved["run"]["cross_check"]["rows"][0]
+    sip, x = cross_check.bar_of(target["bars"]["sip"]), cross_check.bar_of(target["bars"]["iex"])
+    target["differences"] = cross_check.differences(sip, x)
+    target["flags"] = cross_check.judge(target["differences"], cross_check.PRICE_PCT, cross_check.VOLUME_PCT)
+    target["contradictions"] = cross_check.contradictions(sip, x)
+    assert target["contradictions"] == ["high"] and target["result"] == "pass"
+    assert "is not what its bars give: result or reason" in " ".join(cross_check.faults(moved))
+    loosened = copy.deepcopy(data)
+    loosened["run"]["cross_check"]["price_pct"] = 9.0
+    assert "run.cross_check tolerances are not the rules it archived" in cross_check.faults(loosened)
+    ruled = copy.deepcopy(data)
+    ruled["run"]["cross_check"]["block_rule"] = "tolerance"
+    assert cross_check.faults(ruled) == ["run.cross_check block rule is not the rules it archived"]
+    unknown_version = copy.deepcopy(data)
+    unknown_version["rules"]["cross_check"]["version"] = 3
+    assert cross_check.faults(unknown_version) == ["rules archive a cross-check version this code does not know"]
+    older = copy.deepcopy(data)
+    older["run"]["cross_check"]["version"] = 1
+    assert cross_check.faults(older) == ["run.cross_check is missing or not the version its rules archived"]
+
+
+#: version 1's rules as every publication through 27 November 2026 archived them
+V1_RULES = {"version": 1, "feed": "iex", "price_pct": 0.5, "volume_pct": 10.0,
+            "volume_basis": "ratio_to_prior_session", "max_names": 20}
+
+
+def as_version_one(data: dict) -> dict:
+    """The record as version 1 would have written it: its rules archive version 1, each read row keeps its result,
+    reason and differences, its result version 1's (any difference past a tolerance fails)."""
+    out = copy.deepcopy(data)
+    out["rules"]["cross_check"] = dict(V1_RULES)
+    block = out["run"]["cross_check"]
+    rows = []
+    for r in block["rows"]:
+        if r["result"] == "unknown":
+            rows.append({"stage": r["stage"], "ticker": r["ticker"], "result": "unknown", "reason": r["reason"],
+                         "differences": None})
+            continue
+        over = cross_check.judge(r["differences"], V1_RULES["price_pct"], V1_RULES["volume_pct"])
+        rows.append({"stage": r["stage"], "ticker": r["ticker"], "result": "fail" if over else "pass",
+                     "reason": ("differ: " + ", ".join(over)) if over else None, "differences": r["differences"]})
+    block.update(version=1, rows=rows, status=cross_check.status_of(rows))
+    block.pop("block_rule")
+    return out
+
+
+def test_a_record_made_under_version_one_is_held_under_version_ones_rule():
+    """Old nights are read under their frozen rule: version 1's result from its differences, never version 2's
+    bars, and a version-1 row with a difference past the tolerance is a failure there."""
+    v1 = as_version_one(_crossed())
+    assert cross_check.faults(v1) == []
+    row = v1["run"]["cross_check"]["rows"][0]
     for diffs, result, words in (
             ({"open": 9.0, "high": 9.0, "low": 9.0, "close": 9.0, "volume": 80.0}, "pass", "is not what its differences give"),
             ({"open": 0.0, "high": 0.0, "low": 0.0, "close": 0.0, "volume": 0.0}, "fail", "is not what its differences give"),
             (None, "pass", "carries no finite differences"),
             ({"open": None, "high": 0.0, "low": 0.0, "close": 0.0, "volume": 0.0}, "pass", "carries no finite differences")):
-        forged = copy.deepcopy(data)
+        forged = copy.deepcopy(v1)
         target = forged["run"]["cross_check"]["rows"][0]
         target.update(result=result, differences=diffs, reason=None if result == "pass" else "differ: x")
         forged["run"]["cross_check"]["status"] = cross_check.status_of(forged["run"]["cross_check"]["rows"])
         assert any(words in f for f in cross_check.faults(forged)), words
-        with pytest.raises(ValueError, match="cross_check"):
-            report.validate(forged)
-    assert row["ticker"]
-    loosened = copy.deepcopy(data)
-    loosened["run"]["cross_check"]["price_pct"] = 9.0
-    assert "run.cross_check tolerances are not the rules it archived" in cross_check.faults(loosened)
+    flagged = copy.deepcopy(v1)
+    flagged["run"]["cross_check"]["rows"][0].update(
+        result="fail", reason="differ: close", differences={**row["differences"], "close": 0.6})
+    flagged["run"]["cross_check"]["status"] = "fail"
+    assert cross_check.faults(flagged) == []                       # version 1 blocked a 0.6% gap; it still reads so
+    assert cross_check.row_fault({"result": "pass", "reason": None, "differences": {**row["differences"], "close": 0.6}},
+                                 V1_RULES) == "is not what its differences give"
 
 
 def test_an_amended_merger_proxy_is_flagged_as_the_issuer_reader_reads_it():

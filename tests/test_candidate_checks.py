@@ -21,6 +21,22 @@ from src import candidate_checks as CC
 from src import cross_check, earnings_risk, history, issuer_evidence, report, sec_flags
 from tests.fakes import FakeSec
 
+
+def cross_from(sip: dict, iex: dict) -> dict:
+    """A version-2 cross-check reading made from two bars by the module's own rules: internally consistent, so
+    a validator that refuses it refuses it for something else."""
+    diffs = cross_check.differences(sip, iex)
+    flags = cross_check.judge(diffs, cross_check.PRICE_PCT, cross_check.VOLUME_PCT)
+    contra = cross_check.contradictions(sip, iex)
+    return {"result": "fail" if contra else "pass", "reason": cross_check.reason_of(contra, flags),
+            "differences": diffs, "flags": flags, "contradictions": contra,
+            "bars": {"sip": cross_check.kept(sip), "iex": cross_check.kept(iex)}}
+
+
+SIP_BAR = {"open": 100.0, "high": 106.0, "low": 99.5, "close": 105.0, "volume": 2_000_000.0, "prior_volume": 1_000_000.0}
+#: an iex high a dollar over the sip high: a contradiction, which blocks
+CONTRADICTING = cross_from(SIP_BAR, {**SIP_BAR, "high": 107.0, "volume": 60_000.0, "prior_volume": 30_000.0})
+
 ROOT = Path(__file__).resolve().parents[1]
 PAGE = ROOT / "tests" / "fixtures" / "page"
 NOW = datetime(2026, 9, 10, 22, 30, tzinfo=timezone.utc)
@@ -281,7 +297,8 @@ def test_a_refused_batch_is_every_rows_with_its_type_and_a_name_outside_it_is_no
                "attempts": 1}
     assert CC._cross(names[0], refused, {}, session)["reason"] == "iex_unavailable (PermissionError)"
     outside = {**refused, "exception": None, "requested": []}
-    assert CC._cross(names[0], outside, {}, session) == {"result": "unknown", "reason": "not_checked", "differences": None}
+    assert CC._cross(names[0], outside, {}, session) == {"result": "unknown", "reason": "not_checked", "differences": None,
+                                                        "flags": None, "contradictions": None, "bars": None}
 
 
 # ---------------------------------------------- the night, flag only ------
@@ -347,8 +364,7 @@ def flag_everything(real):
                 r["sec"] = {"state": "flagged", "reason": None, "filings_count": 1,
                             "filings": [{"accession": "0000000001-26-000001", "filing_date": data["run"]["session"],
                                          "form": "SC TO-T", "items": []}]}
-                r["cross_check"] = {"result": "fail", "reason": "differ: close",
-                                    "differences": {"open": 0.0, "high": 0.0, "low": 0.0, "close": 9.0, "volume": 0.0}}
+                r["cross_check"] = dict(CONTRADICTING)
             rows.append(r)
         return CC._block(data, CC.record_names(data), rows, block["requests"], block["shed"])
     return collect
@@ -405,8 +421,7 @@ def test_the_night_reads_each_sec_url_once_and_its_ticket_rows_agree(night_marke
 @pytest.mark.parametrize("part, change, words", [
     ("earnings", {"verdict": "estimate_outside", "reason": None}, "earnings"),
     ("sec", {"state": "clear", "filings": [], "filings_count": 0}, "sec"),
-    ("cross_check", {"result": "fail", "reason": "differ: close",
-                     "differences": {"open": 0.0, "high": 0.0, "low": 0.0, "close": 9.0, "volume": 0.0}}, "cross_check"),
+    ("cross_check", CONTRADICTING, "cross_check"),
     ("items", {"codes": ["1.01", "9.99"]}, "items"),
     ("source", {"bytes": 1}, "source"),
 ])
@@ -471,8 +486,13 @@ def max_row(data: dict, name: dict) -> dict:
         {**earn, "window": earnings_risk.window(session)}, hold=CC._hold(name["role"]))}
     row["cik"] = 1234567
     row["source"] = {"bytes": 2_000_000, "retrieved_at": "2026-09-10T22:30:00Z", "sha256": "a" * 64}
-    row["cross_check"] = {"result": "pass", "reason": None,
-                          "differences": {k: 0.123456789012345 for k in ("open", "high", "low", "close", "volume")}}
+    # a passing reading at its widest: every value carries all the digits a float prints, and every field flagged
+    sip = {"open": 100.123456789012345, "high": 106.123456789012345, "low": 99.123456789012345,
+           "close": 105.123456789012345, "volume": 2_000_000.123456789012, "prior_volume": 1_000_000.123456789012}
+    iex = {"open": 99.423456789012345, "high": 105.423456789012345, "low": 99.623456789012345,
+           "close": 104.523456789012345, "volume": 90_000.123456789012, "prior_volume": 30_000.123456789012}
+    row["cross_check"] = cross_from(sip, iex)
+    assert row["cross_check"]["result"] == "pass" and len(row["cross_check"]["flags"]) == 5
     return row
 
 
@@ -624,7 +644,15 @@ def test_a_record_from_before_the_rule_is_asked_for_no_block_and_one_beside_no_r
     (("candidate_checks", "rows", 0, "sec"), "x", "candidate_checks parts for AAPL"),
     (("candidate_checks", "rows", 0, "earnings", "sentence"), "x", "candidate_checks earnings sentence for AAPL"),
     (("candidate_checks", "rows", 2, "cross_check", "differences", "close"), 9.0,
-     "candidate_checks cross-check for AMD is not what its differences give"),
+     "candidate_checks cross-check for AMD is not what its bars give: differences"),
+    (("candidate_checks", "rows", 2, "cross_check", "bars", "iex", 1), 1e9,
+     "candidate_checks cross-check for AMD is not what its bars give: differences"),
+    (("candidate_checks", "rows", 2, "cross_check", "contradictions"), ["high"],
+     "candidate_checks cross-check for AMD is not what its bars give: flags or contradictions"),
+    (("candidate_checks", "rows", 2, "cross_check", "result"), "fail",
+     "candidate_checks cross-check for AMD is not what its bars give: result or reason"),
+    (("candidate_checks", "rows", 2, "cross_check", "bars"), None,
+     "candidate_checks cross-check for AMD carries no readable bars"),
     (("candidate_checks", "rows", 2, "items", "material_count"), 3, "candidate_checks current-report items for AMD"),
     (("candidate_checks", "rows", 2, "role"), "boss", "candidate_checks row identity"),
     (("candidate_checks", "session"), "2026-09-11", "candidate_checks session differs from the run's"),
@@ -813,8 +841,7 @@ def test_a_closed_night_carries_the_previous_block_while_it_holds_and_reads_agai
                     frames=sip_for(data, names)) is block
     # tonight's cross-check for the ticket read differently: the previous block no longer holds
     moved = copy.deepcopy(data)
-    moved["run"]["cross_check"]["rows"][0]["reason"] = "no_iex_bar"
-    moved["run"]["cross_check"]["rows"][0].update(result="unknown", differences=None)
+    moved["run"]["cross_check"]["rows"][0].update(cross_check.unknown("no_iex_bar"))
     moved["run"]["cross_check"]["status"] = "unknown"
     assert CC.carried(block, moved) is None
     again = CC.night(moved, previous=block, reader=CC.SecReader(fake_sec, now=NOW), iex=iex_for(moved, names),

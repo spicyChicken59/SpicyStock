@@ -139,7 +139,10 @@ REASONS = {
     "event_blocked": "the manual event registry refuses this ticket",
     "sec_flag": "an SEC filing flag needs a person's review",
     "sec_unknown": "SEC filings could not be read for this ticket, which is not clear: a person reviews it",
-    "cross_check_failed": "the iex feed's signal-day bar differs from the record's past the archived tolerance",
+    "cross_check_failed": "the iex feed's signal-day bar fails the record's archived cross-check rule: from "
+                          "version 2 only a contradiction of the sip bar (an iex price outside its high-low "
+                          "range, or more iex volume than its whole tape); under version 1 any difference past "
+                          "the archived tolerance",
     "cross_check_unknown": "the iex feed had no comparable signal-day bar for this ticket: a person reviews it",
     "position_cap": "shares at the limit cost more than the position cap",
     "risk_budget": "shares at the limit risk more than the night's risk budget",
@@ -586,7 +589,8 @@ def _cross_check(data: dict, kind: str, ticker: str) -> tuple[str, str | None, s
         return NOT_EVALUATED, "cross_check_unknown", (row or {}).get("reason") if isinstance(row, dict) else None
     if row["result"] == "fail":
         return FAIL, "cross_check_failed", row.get("reason")
-    return PASS, None, None
+    # a difference past the tolerance is a flag from version 2 on: it rides on the passing check's detail
+    return PASS, None, row.get("reason") if isinstance(row.get("reason"), str) else None
 
 
 def _ticket(data: dict, admitted: dict, days: list[str]) -> dict:

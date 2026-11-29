@@ -4,7 +4,7 @@
  "app": {
   "name": "SpicyStock",
   "version": "2.0",
-  "rules_version": "d6bd08a3c383"
+  "rules_version": "106ae22cae7d"
  },
  "cover": {
   "h1": "Stand aside.",
@@ -948,7 +948,7 @@
   },
   "evidence": {
    "version": 1,
-   "context_sha256": "6c3ec53ab2adbd9084bb14aebb214e8629f3082c91f8d7cc8c7217ee93e8885a"
+   "context_sha256": "720de686f0f05f374cc20d1c17f110d00a04a5bee5c636926930cacbbaa03f35"
   },
   "earnings": {
    "version": 2,
@@ -1000,12 +1000,13 @@
    "sentence": "SEC filings since 2026-08-11 were read for 1 name: none flagged; 1 could not be read (COIL), which is not clear. A flag names a filing's form or item, never what it says, and refuses nothing by itself."
   },
   "cross_check": {
-   "version": 1,
+   "version": 2,
    "feed": "iex",
    "session": "2026-09-10",
    "price_pct": 0.5,
    "volume_pct": 10.0,
    "volume_basis": "ratio_to_prior_session",
+   "block_rule": "sip_contradiction",
    "rows": [],
    "status": "not_applicable",
    "sentence": "No ticket to cross-check."
@@ -1714,12 +1715,13 @@
    "max_names": 20
   },
   "cross_check": {
-   "version": 1,
+   "version": 2,
    "feed": "iex",
    "price_pct": 0.5,
    "volume_pct": 10.0,
    "volume_basis": "ratio_to_prior_session",
-   "max_names": 20
+   "max_names": 20,
+   "block_rule": "sip_contradiction"
   },
   "candidate_checks": {
    "version": 1,
@@ -2501,8 +2503,8 @@
     "kind": "burst",
     "ticker": "AAPL",
     "session": "2026-09-10",
-    "rules_version": "d6bd08a3c383",
-    "context_sha256": "6c3ec53ab2adbd9084bb14aebb214e8629f3082c91f8d7cc8c7217ee93e8885a",
+    "rules_version": "106ae22cae7d",
+    "context_sha256": "720de686f0f05f374cc20d1c17f110d00a04a5bee5c636926930cacbbaa03f35",
     "gate": {
      "reader_coverage": "accepted",
      "regime": "red",
@@ -2512,7 +2514,7 @@
      "reason": "regime_gate",
      "detail": null
     },
-    "id": "516e066700f8a1087bf6e493263e1ca496b3f5b83ab81107304923d805b1556b"
+    "id": "7381bff071c923ce451c19134dfdb9b6fbb00dc7083e401f6076ad4645b40de6"
    },
    "series": [
     {
@@ -3757,8 +3759,8 @@
     "kind": "burst",
     "ticker": "AMD",
     "session": "2026-09-10",
-    "rules_version": "d6bd08a3c383",
-    "context_sha256": "6c3ec53ab2adbd9084bb14aebb214e8629f3082c91f8d7cc8c7217ee93e8885a",
+    "rules_version": "106ae22cae7d",
+    "context_sha256": "720de686f0f05f374cc20d1c17f110d00a04a5bee5c636926930cacbbaa03f35",
     "gate": {
      "reader_coverage": "not_selected_budget",
      "regime": "red",
@@ -3768,7 +3770,7 @@
      "reason": "regime_gate",
      "detail": null
     },
-    "id": "f20e3a1bd2dec5d2e6b8b2816aaa22d3bb557978b75b3973ff7748ccd4adf235"
+    "id": "71374a7f6b1c14c438ce0397c885bb5e35a17c5b6cc885a81d619b6a1437f1cf"
    },
    "series": [
     {
@@ -4981,8 +4983,8 @@
     "kind": "burst",
     "ticker": "NVDA",
     "session": "2026-09-10",
-    "rules_version": "d6bd08a3c383",
-    "context_sha256": "6c3ec53ab2adbd9084bb14aebb214e8629f3082c91f8d7cc8c7217ee93e8885a",
+    "rules_version": "106ae22cae7d",
+    "context_sha256": "720de686f0f05f374cc20d1c17f110d00a04a5bee5c636926930cacbbaa03f35",
     "gate": {
      "reader_coverage": "not_selected_budget",
      "regime": "red",
@@ -4992,7 +4994,7 @@
      "reason": "regime_gate",
      "detail": null
     },
-    "id": "742c19bd9bbe1c8e6ea492124ae4a65cb4f81d9934e8aad71902dc7866077f16"
+    "id": "6e6e43c3aa2d94402d4c7612ae57dad407c57054032065ca8ba6e02385e9208a"
    },
    "series": [
     {
@@ -6308,8 +6310,8 @@
     "kind": "burst",
     "ticker": "TSLA",
     "session": "2026-09-10",
-    "rules_version": "d6bd08a3c383",
-    "context_sha256": "6c3ec53ab2adbd9084bb14aebb214e8629f3082c91f8d7cc8c7217ee93e8885a",
+    "rules_version": "106ae22cae7d",
+    "context_sha256": "720de686f0f05f374cc20d1c17f110d00a04a5bee5c636926930cacbbaa03f35",
     "gate": {
      "reader_coverage": "accepted",
      "regime": "red",
@@ -6319,7 +6321,7 @@
      "reason": "regime_gate",
      "detail": null
     },
-    "id": "cda6aa73f1d570fd00e84af64c86c1f24bf7aaa09e9fce4bc27468096e5ed3b5"
+    "id": "8bbbb1495f689c0e41ea6058928f28126ab2d105aa6d9c90319321ad1b185555"
    },
    "series": [
     {
@@ -7566,8 +7568,8 @@
     "kind": "burst",
     "ticker": "MSFT",
     "session": "2026-09-10",
-    "rules_version": "d6bd08a3c383",
-    "context_sha256": "6c3ec53ab2adbd9084bb14aebb214e8629f3082c91f8d7cc8c7217ee93e8885a",
+    "rules_version": "106ae22cae7d",
+    "context_sha256": "720de686f0f05f374cc20d1c17f110d00a04a5bee5c636926930cacbbaa03f35",
     "gate": {
      "reader_coverage": "not_selected_budget",
      "regime": "red",
@@ -7577,7 +7579,7 @@
      "reason": "regime_gate",
      "detail": null
     },
-    "id": "a86d84643bb306a58abd072d63a6f5893768a4937128521a1322e34995b65a49"
+    "id": "c7d9c4a1938f3937810a3312b352cbe8659e3d0b65ec331d44359ccd7ff27837"
    },
    "series": [
     {
@@ -8823,8 +8825,8 @@
     "kind": "burst",
     "ticker": "PLUG",
     "session": "2026-09-10",
-    "rules_version": "d6bd08a3c383",
-    "context_sha256": "6c3ec53ab2adbd9084bb14aebb214e8629f3082c91f8d7cc8c7217ee93e8885a",
+    "rules_version": "106ae22cae7d",
+    "context_sha256": "720de686f0f05f374cc20d1c17f110d00a04a5bee5c636926930cacbbaa03f35",
     "gate": {
      "reader_coverage": "not_selected_budget",
      "regime": "red",
@@ -8834,7 +8836,7 @@
      "reason": "regime_gate",
      "detail": null
     },
-    "id": "21600bf6aa29370167cd2b3954ac3f77185c4c16e81b3b331826bd08d3e5de31"
+    "id": "04e0e17b7b1bc9f5c498d88ffdc27b5fde4b3a93ef32775908c9c88769cde3df"
    },
    "series": [
     {
@@ -10082,8 +10084,8 @@
     "kind": "burst",
     "ticker": "DLLR",
     "session": "2026-09-10",
-    "rules_version": "d6bd08a3c383",
-    "context_sha256": "6c3ec53ab2adbd9084bb14aebb214e8629f3082c91f8d7cc8c7217ee93e8885a",
+    "rules_version": "106ae22cae7d",
+    "context_sha256": "720de686f0f05f374cc20d1c17f110d00a04a5bee5c636926930cacbbaa03f35",
     "gate": {
      "reader_coverage": "not_selected_budget",
      "regime": "red",
@@ -10093,7 +10095,7 @@
      "reason": "regime_gate",
      "detail": null
     },
-    "id": "b6ec379c1ae856a124dcda70e5e9e4b173c46efe03b7e4ef16afbe72768ae5fe"
+    "id": "c8e4678162c434ae0be80c05ced2c8f9e75ac6dcbad6068cec2251932be5e857"
    },
    "series": [
     {
@@ -11356,8 +11358,8 @@
      },
      "evidence_ref": {
       "version": 1,
-      "id": "8ed80f92bb6d2d01e89110874e48575dcf232d74a9bc03494b525e2bbb8305c0",
-      "context_sha256": "6c3ec53ab2adbd9084bb14aebb214e8629f3082c91f8d7cc8c7217ee93e8885a",
+      "id": "554b21ceef9ecedf3623d6b2c5313b77a446bcffd90b3fd1792f5c07de1e687a",
+      "context_sha256": "720de686f0f05f374cc20d1c17f110d00a04a5bee5c636926930cacbbaa03f35",
       "plan_sha256": "06dd8760bc45083db70bcf28f93a6d990d8064b027e909287d4d2ea29d05a8c3",
       "pick_sha256": "54966b85e25b3ea1e78f42fd652783d9efd61f338c6ad3b6fe9a7efa63f2a57f"
      }
@@ -12365,8 +12367,8 @@
      "kind": "anticipation",
      "ticker": "COIL",
      "session": "2026-09-10",
-     "rules_version": "d6bd08a3c383",
-     "context_sha256": "6c3ec53ab2adbd9084bb14aebb214e8629f3082c91f8d7cc8c7217ee93e8885a",
+     "rules_version": "106ae22cae7d",
+     "context_sha256": "720de686f0f05f374cc20d1c17f110d00a04a5bee5c636926930cacbbaa03f35",
      "gate": {
       "regime": "red",
       "final_grade": "watch",
@@ -12375,7 +12377,7 @@
       "reason": "regime_gate",
       "detail": null
      },
-     "id": "8ed80f92bb6d2d01e89110874e48575dcf232d74a9bc03494b525e2bbb8305c0"
+     "id": "554b21ceef9ecedf3623d6b2c5313b77a446bcffd90b3fd1792f5c07de1e687a"
     }
    }
   ],
@@ -12467,7 +12469,7 @@
    "expected_session": "2026-09-10",
    "evaluated_session": "2026-09-10"
   },
-  "replay_rules_version": "d6bd08a3c383"
+  "replay_rules_version": "106ae22cae7d"
  },
  "observations": {
   "as_of": "2026-09-10",
@@ -12758,116 +12760,116 @@
    }
   },
   "signals": {
-   "burst:AAPL:2026-09-09:d6bd08a3c383": {
+   "burst:AAPL:2026-09-09:106ae22cae7d": {
     "ticker": "AAPL",
     "session": "2026-09-09",
     "kind": "burst",
-    "rules_version": "d6bd08a3c383",
+    "rules_version": "106ae22cae7d",
     "coverage": "observed"
    },
-   "burst:AMD:2026-09-09:d6bd08a3c383": {
+   "burst:AMD:2026-09-09:106ae22cae7d": {
     "ticker": "AMD",
     "session": "2026-09-09",
     "kind": "burst",
-    "rules_version": "d6bd08a3c383",
+    "rules_version": "106ae22cae7d",
     "coverage": "observed"
    },
-   "burst:NVDA:2026-09-09:d6bd08a3c383": {
+   "burst:NVDA:2026-09-09:106ae22cae7d": {
     "ticker": "NVDA",
     "session": "2026-09-09",
     "kind": "burst",
-    "rules_version": "d6bd08a3c383",
+    "rules_version": "106ae22cae7d",
     "coverage": "observed"
    },
-   "burst:TSLA:2026-09-09:d6bd08a3c383": {
+   "burst:TSLA:2026-09-09:106ae22cae7d": {
     "ticker": "TSLA",
     "session": "2026-09-09",
     "kind": "burst",
-    "rules_version": "d6bd08a3c383",
+    "rules_version": "106ae22cae7d",
     "coverage": "observed"
    },
-   "burst:MSFT:2026-09-09:d6bd08a3c383": {
+   "burst:MSFT:2026-09-09:106ae22cae7d": {
     "ticker": "MSFT",
     "session": "2026-09-09",
     "kind": "burst",
-    "rules_version": "d6bd08a3c383",
+    "rules_version": "106ae22cae7d",
     "coverage": "observed"
    },
-   "burst:PLUG:2026-09-09:d6bd08a3c383": {
+   "burst:PLUG:2026-09-09:106ae22cae7d": {
     "ticker": "PLUG",
     "session": "2026-09-09",
     "kind": "burst",
-    "rules_version": "d6bd08a3c383",
+    "rules_version": "106ae22cae7d",
     "coverage": "observed"
    },
-   "burst:DLLR:2026-09-09:d6bd08a3c383": {
+   "burst:DLLR:2026-09-09:106ae22cae7d": {
     "ticker": "DLLR",
     "session": "2026-09-09",
     "kind": "burst",
-    "rules_version": "d6bd08a3c383",
+    "rules_version": "106ae22cae7d",
     "coverage": "observed"
    },
-   "anticipation:COIL:2026-09-09:d6bd08a3c383": {
+   "anticipation:COIL:2026-09-09:106ae22cae7d": {
     "ticker": "COIL",
     "session": "2026-09-09",
     "kind": "anticipation",
-    "rules_version": "d6bd08a3c383",
+    "rules_version": "106ae22cae7d",
     "coverage": "observed"
    },
-   "burst:AAPL:2026-09-10:d6bd08a3c383": {
+   "burst:AAPL:2026-09-10:106ae22cae7d": {
     "ticker": "AAPL",
     "session": "2026-09-10",
     "kind": "burst",
-    "rules_version": "d6bd08a3c383",
+    "rules_version": "106ae22cae7d",
     "coverage": "observed"
    },
-   "burst:AMD:2026-09-10:d6bd08a3c383": {
+   "burst:AMD:2026-09-10:106ae22cae7d": {
     "ticker": "AMD",
     "session": "2026-09-10",
     "kind": "burst",
-    "rules_version": "d6bd08a3c383",
+    "rules_version": "106ae22cae7d",
     "coverage": "observed"
    },
-   "burst:NVDA:2026-09-10:d6bd08a3c383": {
+   "burst:NVDA:2026-09-10:106ae22cae7d": {
     "ticker": "NVDA",
     "session": "2026-09-10",
     "kind": "burst",
-    "rules_version": "d6bd08a3c383",
+    "rules_version": "106ae22cae7d",
     "coverage": "observed"
    },
-   "burst:TSLA:2026-09-10:d6bd08a3c383": {
+   "burst:TSLA:2026-09-10:106ae22cae7d": {
     "ticker": "TSLA",
     "session": "2026-09-10",
     "kind": "burst",
-    "rules_version": "d6bd08a3c383",
+    "rules_version": "106ae22cae7d",
     "coverage": "observed"
    },
-   "burst:MSFT:2026-09-10:d6bd08a3c383": {
+   "burst:MSFT:2026-09-10:106ae22cae7d": {
     "ticker": "MSFT",
     "session": "2026-09-10",
     "kind": "burst",
-    "rules_version": "d6bd08a3c383",
+    "rules_version": "106ae22cae7d",
     "coverage": "observed"
    },
-   "burst:PLUG:2026-09-10:d6bd08a3c383": {
+   "burst:PLUG:2026-09-10:106ae22cae7d": {
     "ticker": "PLUG",
     "session": "2026-09-10",
     "kind": "burst",
-    "rules_version": "d6bd08a3c383",
+    "rules_version": "106ae22cae7d",
     "coverage": "observed"
    },
-   "burst:DLLR:2026-09-10:d6bd08a3c383": {
+   "burst:DLLR:2026-09-10:106ae22cae7d": {
     "ticker": "DLLR",
     "session": "2026-09-10",
     "kind": "burst",
-    "rules_version": "d6bd08a3c383",
+    "rules_version": "106ae22cae7d",
     "coverage": "observed"
    },
-   "anticipation:COIL:2026-09-10:d6bd08a3c383": {
+   "anticipation:COIL:2026-09-10:106ae22cae7d": {
     "ticker": "COIL",
     "session": "2026-09-10",
     "kind": "anticipation",
-    "rules_version": "d6bd08a3c383",
+    "rules_version": "106ae22cae7d",
     "coverage": "observed"
    }
   },
@@ -13202,6 +13204,26 @@
       "low": 0.0,
       "close": 0.0,
       "volume": 0.0
+     },
+     "flags": [],
+     "contradictions": [],
+     "bars": {
+      "sip": [
+       110.0,
+       110.5,
+       109.5,
+       110.0,
+       120000.0,
+       120000.0
+      ],
+      "iex": [
+       110.0,
+       110.5,
+       109.5,
+       110.0,
+       120000.0,
+       120000.0
+      ]
      }
     }
    },
@@ -13281,6 +13303,26 @@
       "low": 0.0,
       "close": 0.0,
       "volume": 0.0
+     },
+     "flags": [],
+     "contradictions": [],
+     "bars": {
+      "sip": [
+       118.96,
+       124.49,
+       118.35,
+       124.21,
+       3000000.0,
+       600000.0
+      ],
+      "iex": [
+       118.96,
+       124.49,
+       118.35,
+       124.21,
+       3000000.0,
+       600000.0
+      ]
      }
     }
    },
@@ -13326,6 +13368,26 @@
       "low": 0.0,
       "close": 0.0,
       "volume": 0.0
+     },
+     "flags": [],
+     "contradictions": [],
+     "bars": {
+      "sip": [
+       114.71,
+       124.77,
+       113.59,
+       124.21,
+       3000000.0,
+       600000.0
+      ],
+      "iex": [
+       114.71,
+       124.77,
+       113.59,
+       124.21,
+       3000000.0,
+       600000.0
+      ]
      }
     }
    },
@@ -13387,6 +13449,26 @@
       "low": 0.0,
       "close": 0.0,
       "volume": 0.0
+     },
+     "flags": [],
+     "contradictions": [],
+     "bars": {
+      "sip": [
+       123.12,
+       123.28,
+       123.1,
+       123.27,
+       2600000.0,
+       600000.0
+      ],
+      "iex": [
+       123.12,
+       123.28,
+       123.1,
+       123.27,
+       2600000.0,
+       600000.0
+      ]
      }
     }
    },
@@ -13452,6 +13534,26 @@
       "low": 0.0,
       "close": 0.0,
       "volume": 0.0
+     },
+     "flags": [],
+     "contradictions": [],
+     "bars": {
+      "sip": [
+       123.46,
+       127.57,
+       123.0,
+       126.88,
+       3400000.0,
+       600000.0
+      ],
+      "iex": [
+       123.46,
+       127.57,
+       123.0,
+       126.88,
+       3400000.0,
+       600000.0
+      ]
      }
     }
    }

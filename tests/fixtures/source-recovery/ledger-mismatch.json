@@ -6,15 +6,15 @@
   "previous_observation_sha256": null,
   "dry_run": true,
   "publication": {
-    "data_sha256": "15d7b9cfa09a76962f2ba0b03625fb50ad2fa1b755a63cd0ec0227f1c15297c1",
-    "context_sha256": "6c3ec53ab2adbd9084bb14aebb214e8629f3082c91f8d7cc8c7217ee93e8885a",
+    "data_sha256": "7597359a3f087de6a6fae04fdac3c9e4f597d2d60e8813ed8034a293dff1f610",
+    "context_sha256": "720de686f0f05f374cc20d1c17f110d00a04a5bee5c636926930cacbbaa03f35",
     "run_id": null,
-    "rules_version": "d6bd08a3c383",
+    "rules_version": "106ae22cae7d",
     "measured_session": "2026-09-10",
     "applicable_session": "2026-09-11",
     "published_at": "2026-09-10T22:30:00+00:00",
     "reader_projection_version": 1,
-    "reader_sha256": "ef2abaf9ef0f6d4f9ffb9cd3281242ab0acb9aecc352b0af4b6caf105b274b0d"
+    "reader_sha256": "56d87223e9e93254c1898581ff7b61d538653ed942e89c527aab6d18ec1c3f98"
   },
   "frozen": {
     "session": "2026-09-10",
@@ -29,7 +29,7 @@
     "universe_size": 100,
     "intended_identity": "e5bc4085eaa4130b",
     "coverage_sha256": "b1c923dca9a30bd6724990f1ebeeaf0f41d2a0e1ed2646d5759ff24665a20a29",
-    "rules_version": "d6bd08a3c383"
+    "rules_version": "106ae22cae7d"
   },
   "window": {
     "next_session": "2026-09-11",
@@ -122,8 +122,8 @@
     "named_stocks": 0,
     "unnamed_frames": 1,
     "ledger": {
-      "path": "quality-ledger/v1/15d7b9cfa09a76962f2ba0b03625fb50ad2fa1b755a63cd0ec0227f1c15297c1.json.gz",
-      "sha256": "597b68d3f2b1ecb81a0759596a9cb387573ecc6926dbfb1e23080bb98010c93b",
+      "path": "quality-ledger/v1/7597359a3f087de6a6fae04fdac3c9e4f597d2d60e8813ed8034a293dff1f610.json.gz",
+      "sha256": "597d3f30066c6de01b64af90439f193b9e553a9910429c8d87a5109f7c707e23",
       "used": false
     }
   },

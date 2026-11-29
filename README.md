@@ -1669,7 +1669,7 @@ flags' forms, items and window; the newest 4 kept, with the count beside
 them), its earnings estimate and recent 8-K items (the earnings warning's own
 rule, read against the hold window a next-session entry would have; the first
 4 material items kept, with the count), and its signal-day bar read again from
-the iex feed (the cross-check's own tolerances). A name a ticket's block
+the iex feed (the cross-check's own tolerances and contradiction rule, a flag here like every other reading). A name a ticket's block
 already read carries that block's reading, and the validator holds the two
 equal.
 
@@ -2672,20 +2672,29 @@ in the 30 days before the signal session or since it; a flag, or a name SEC
 could not be read for, holds that ticket for a person's review and refuses
 nothing on the record itself. **`run.cross_check`** (`src/cross_check.py`)
 reads each ticket's signal-day bar again from Alpaca's iex feed, at most 20
-tickets, in one batch retried once on failure: an open, high, low or close
-more than 0.5% from the sip bar, or a volume reading more than 10% off,
-compared unrounded, blocks the ticket in `orders.json`; a ticket iex has no
-bar for, a bar with a value that is not a finite number, or a previous session
-the two feeds do not both carry as the XNYS session before the signal, is
-held for review. IEX is one exchange, so its daily volume is a few percent of
-the consolidated tape's and an absolute comparison would fail every ticket;
-each feed's signal-day volume is read against its own previous session, and
-the two ratios are compared (`cross_check.VOLUME_BASIS`, a departure from the
-program's literal volume rule that the owner's decision should confirm). Both
-are archived in the rules (`sec_flags`, `cross_check`), held by
-`report.validate()` under the rules that write them (a cross-check row's
-result re-derived from its own differences, a flag's filing held to the
-window and the listed forms), and never fail a night.
+tickets, in one batch retried once on failure. From version 2 (block rule
+`sip_contradiction`, the owner's decision of 29 November 2026) a ticket is
+blocked in `orders.json` only where the iex bar contradicts the sip bar: an
+iex open, high, low or close outside the sip bar's high-low range, or more iex
+volume than the sip bar's whole tape, which carries every trade IEX prints.
+An open, high, low or close more than 0.5% from the sip bar, or a volume
+reading more than 10% off, compared unrounded, is recorded as a flag on the
+row with its numbers and blocks nothing; a ticket iex has no bar for, a bar
+with a value that is not a finite number, or a previous session the two feeds
+do not both carry as the XNYS session before the signal, is held for review.
+Each row keeps both bars (`bars`, in `cross_check.BAR_KEYS` order). IEX is
+one exchange, so its daily volume is a few percent of the consolidated tape's
+and an absolute comparison would flag every ticket; each feed's signal-day
+volume is read against its own previous session, and the two ratios are
+compared (`cross_check.VOLUME_BASIS`, a departure from the program's literal
+volume rule that the owner's decision should confirm). A record made under
+version 1 (every publication through 27 November 2026) is read under its own
+rule, where any difference past a tolerance blocked the ticket; no published
+record is rewritten. Both are archived in the rules (`sec_flags`,
+`cross_check`), held by `report.validate()` under the rules that write them (a
+version-2 row's differences, flags, contradictions and result re-derived from
+its own bars, a version-1 row's result from its differences, a flag's filing
+held to the window and the listed forms), and never fail a night.
 
 The schema of all three is `docs/operations/orders-schema.json`, checked by
 `src/schema_check.py`; the publication gate holds each file to the committed
@@ -3800,7 +3809,7 @@ src/            history.py (public recovery and coverage)
                 orders.py (the execution handoff: orders.json and its positions template each night, and the morning's go/cancel file, from committed bytes and no clock) · schema_check.py (the JSON Schema subset the handoff's schema uses; any other keyword is refused)
                 agent_feed.py (the agent feed, agent/ beside the record: every candidate whatever the light, 60 sessions of bars, the universe and its changes, the breadth revisions, a sealed manifest binding data.json, reader.json, picks.json and orders.json by SHA-256; archived 30 sessions; copies the record, decides nothing; standard library only at module level)
                 sec_flags.py (each ticket's and listed setup's recent tender-offer, merger-proxy and deal 8-K filings, named by form and item; a flag that holds a ticket for review in orders.json, never a refusal or a clearance)
-                cross_check.py (each ticket's signal-day bar read again from the iex feed; prices within 0.5% and the two feeds' volume ratios within 10%, or the ticket is blocked in orders.json)
+                cross_check.py (each ticket's signal-day bar read again from the iex feed; blocked in orders.json only where it contradicts the sip bar, a price outside its high-low range or more volume than its tape; prices past 0.5% or volume ratios past 10% are flags)
                 candidate_checks.py (the night's candidates, up to 80, read against SEC filings, the earnings estimate and the iex feed through one shared SEC reader and an iex batch of their own; flags for a reader, never a gate; unknown never clear)
                 brief.py (the analyst's daily brief: brief.json and brief.md, a function of the record's bytes, the pick ledger's bytes and the run's model-record block; no clock, no network)
                 model_record.py (a reading of the model's own record for the daily brief: tickets against distinct setups, the model account each ticket was sized against, a stop booked at the stop beside its close and its low; held to the scorecard's rows, changes nothing; python -m src.model_record --docs docs)

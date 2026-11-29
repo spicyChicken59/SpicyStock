@@ -7,15 +7,15 @@
   "previous_observation_sha256": null,
   "dry_run": false,
   "publication": {
-    "data_sha256": "c3da7e858e0f8ae26578999b4a41e537a858ac2586d4d1ff6ba8b942cfabbdf7",
-    "context_sha256": "3f6ebf1ad9b7cd106045a54ac482c0ee6858a867b67ff03adc884ec864da8191",
+    "data_sha256": "6a3b3f6515b0c0d1dd1bab7783198c09ff5c8271a9f25b7c444fa32c0df2b3b5",
+    "context_sha256": "9197b63ed4ee9208c92653aa491637fea0ed207ef81eb3c7579f263c2ca411ec",
     "run_id": "synthetic-cash-preview",
-    "rules_version": "7f5dfcf28442",
+    "rules_version": "00b3b8e65077",
     "measured_session": "2026-09-10",
     "applicable_session": "2026-09-11",
     "published_at": "2026-09-10T22:30:00+00:00",
     "reader_projection_version": 1,
-    "reader_sha256": "f8b6a6d300c0197e26c02d9fc761742d05a552ad7cac2d6f83b6c8a619c91cdd"
+    "reader_sha256": "70e40f324f271a60b15edc44e75b4fbe87b5abc9c5ac39732b8c5d9e4e32dfc4"
   },
   "policy": {
     "version": 1,
@@ -136,7 +136,7 @@
     {
       "ticker": "COIL",
       "kind": "anticipation",
-      "evidence_id": "b2f4b84d4bbe56543435e2e9cb5e2ad3dd4df08bbf4037bcee81893f92d233a4",
+      "evidence_id": "2eb397452d6f8f979e9ba8e2f671009c390777941e5c3d9e001ee08590b546db",
       "plan_sha256": "ad21322d7fa404574923ac35c9db20a01ed87b3fd5bec3145bb41f551296501a",
       "levels": {
         "trigger": 110.61,

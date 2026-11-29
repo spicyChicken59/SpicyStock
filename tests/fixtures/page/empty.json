@@ -4,7 +4,7 @@
  "app": {
   "name": "SpicyStock",
   "version": "2.0",
-  "rules_version": "7f5dfcf28442"
+  "rules_version": "00b3b8e65077"
  },
  "cover": {
   "h1": "Nothing qualifies. Keep cash.",
@@ -937,7 +937,7 @@
   },
   "evidence": {
    "version": 1,
-   "context_sha256": "0509d72fa3bd3cd4fa8175afef4f096f7c69211560f0f5da1e19fc20e01ff815"
+   "context_sha256": "be34746967ae0af3ce78184c38cafaacf5375ec793c4e3c0d38ad1345b81d5ee"
   },
   "earnings": {
    "version": 2,
@@ -979,12 +979,13 @@
    "sentence": "No ticket or listed setup to check SEC filings for."
   },
   "cross_check": {
-   "version": 1,
+   "version": 2,
    "feed": "iex",
    "session": "2026-09-10",
    "price_pct": 0.5,
    "volume_pct": 10.0,
    "volume_basis": "ratio_to_prior_session",
+   "block_rule": "sip_contradiction",
    "rows": [],
    "status": "not_applicable",
    "sentence": "No ticket to cross-check."
@@ -1676,12 +1677,13 @@
    "max_names": 20
   },
   "cross_check": {
-   "version": 1,
+   "version": 2,
    "feed": "iex",
    "price_pct": 0.5,
    "volume_pct": 10.0,
    "volume_basis": "ratio_to_prior_session",
-   "max_names": 20
+   "max_names": 20,
+   "block_rule": "sip_contradiction"
   },
   "candidate_checks": {
    "version": 1,
@@ -2322,7 +2324,7 @@
    "expected_session": "2026-09-10",
    "evaluated_session": "2026-09-10"
   },
-  "replay_rules_version": "7f5dfcf28442"
+  "replay_rules_version": "00b3b8e65077"
  },
  "observations": {
   "as_of": "2026-09-10",

@@ -673,6 +673,7 @@ def test_every_number_word_the_module_keeps_is_a_name_or_held_by_a_test_that_dri
 
 #: a constant of the code the page reads without naming it as a fallback or a service rule, and why it may
 CODE_CONSTANTS_READ_BARE = {
+    "cross_check.SIP_CONTRADICTION": "compared with the block rule the record archived, to print that version's sentence; never printed as the record's",
     "funnel.REACTION_STAGES_BY_VERSION": "looked up by the funnel version the record archived, to print that version's stage names",
     "go_live.VERSION": "printed as the code's own version, in the sentence that says so",
     "grader.SKIP": "the name of the grade a veto gives, which the record's own rows carry",
@@ -901,22 +902,22 @@ KEY_SENTENCES = (
         ('events', 'other feed, as flags (flag_only, version 4; unknown is never_clearance). A flag'),
     )),
     ('cross_check', 'feed', 'iex_qzx', (
-        ('events', 'bar is read again from the iex_qzx feed. A price more than'),
+        ('events', 'bar is read again from the iex_qzx feed. A ticket is blocked'),
     )),
     ('cross_check', 'max_names', 23, (
-        ('events', 'For up to 23 tickets (version 1), the signal-day'),
+        ('events', 'For up to 23 tickets (version 2), the signal-day'),
     )),
     ('cross_check', 'price_pct', 0.57, (
-        ('events', "iex feed. A price more than 0.57% off the record's bar, or"),
+        ('events', "venue prints. A price more than 0.57% off the record's bar, or"),
     )),
     ('cross_check', 'version', 4, (
         ('events', 'For up to 20 tickets (version 4), the signal-day bar is read'),
     )),
     ('cross_check', 'volume_basis', 'ratio_to_prior_session_qzx', (
-        ('events', 'more than 10% apart (compared as ratio_to_prior_session_qzx), blocks the ticket in the'),
+        ('events', 'more than 10% apart (compared as ratio_to_prior_session_qzx), is recorded as a flag'),
     )),
     ('cross_check', 'volume_pct', 10.37, (
-        ('events', 'or a volume reading more than 10.37% apart (compared as ratio_to_prior_session), blocks'),
+        ('events', 'or a volume reading more than 10.37% apart (compared as ratio_to_prior_session), is'),
     )),
     ('dollar', 'min_move', 0.97, (
         ('discovery', "dollar scan: the close at least $0.97 over the session's own open"),
@@ -1696,6 +1697,7 @@ SPECIAL = {
     'plan.burst_trigger_rule': 'test_the_buy_stop_rule_is_the_one_the_record_was_made_under',
     'plan.limit_rule': 'test_the_limit_rule_is_the_one_the_record_archived',
     'event_risk.registry': 'test_the_registry_table_is_the_records_own_registry',
+    'cross_check.block_rule': 'test_the_cross_check_blocks_only_on_a_contradiction_and_reads_each_record_under_its_version',
 }
 
 
@@ -4598,16 +4600,33 @@ def test_an_sec_flag_or_an_unread_name_holds_the_ticket_and_unknown_is_never_cle
     assert sec_flags.read_name(lambda url: b"", {}, None, {"stage": "burst", "ticker": "T"}, since)["state"] == "unknown"
 
 
-def test_the_cross_check_blocks_on_a_price_or_a_volume_too_far_apart():
+def test_the_cross_check_blocks_only_on_a_contradiction_and_reads_each_record_under_its_version():
     from src import cross_check
     cc = FULL["rules"]["cross_check"]
-    said = [ln for ln in lines_of(FULL, "events") if ln.startswith(f"For up to {cc['max_names']} tickets")]
-    assert said == [
+    assert cc["version"] == cross_check.VERSION == 2 and cc["block_rule"] == cross_check.SIP_CONTRADICTION
+
+    def said(data):
+        return [ln for ln in lines_of(data, "events") if ln.startswith(f"For up to {cc['max_names']} tickets")]
+    assert said(FULL) == [
         f"For up to {cc['max_names']} tickets (version {cc['version']}), the signal-day bar is read again from the "
-        f"{cc['feed']} feed. A price more than {cc['price_pct']:g}% off the record's bar, or a volume reading more "
-        f"than {cc['volume_pct']:g}% apart (compared as {cc['volume_basis']}), blocks the ticket in the handoff; a "
-        "name with no comparable bar is held for a person's review."]
+        f"{cc['feed']} feed. A ticket is blocked in the handoff only where that bar contradicts the record's (block "
+        "rule sip_contradiction): a price outside the record's high-low range, or more volume than the record's "
+        "whole tape, which carries every trade that venue prints. A price more than "
+        f"{cc['price_pct']:g}% off the record's bar, or a volume reading more than {cc['volume_pct']:g}% apart "
+        f"(compared as {cc['volume_basis']}), is recorded as a flag and blocks nothing; a name with no comparable "
+        "bar is held for a person's review."]
     assert {f"cross_check.{k}": v for k, v in cc.items()} == cross_check.RULES
+    # a record made under version 1 (every publication through 27 November 2026) is read in version 1's words
+    v1 = {k: v for k, v in cc.items() if k != "block_rule"} | {"version": 1}
+    with edited(FULL, ("rules", "cross_check"), v1):
+        assert said(FULL) == [
+            f"For up to {cc['max_names']} tickets (version 1), the signal-day bar is read again from the "
+            f"{cc['feed']} feed. A price more than {cc['price_pct']:g}% off the record's bar, or a volume reading more "
+            f"than {cc['volume_pct']:g}% apart (compared as {cc['volume_basis']}), blocks the ticket in the handoff; a "
+            "name with no comparable bar is held for a person's review."]
+    # another block rule is not version 2's, and is never printed in its words
+    with edited(FULL, ("rules", "cross_check", "block_rule"), "tolerance"):
+        assert "blocks the ticket in the handoff" in said(FULL)[0] and "sip_contradiction" not in said(FULL)[0]
     flat = {"open": 0.0, "high": 0.0, "low": 0.0, "close": 0.0, "volume": 0.0}
     assert cross_check.judge(flat, cc["price_pct"], cc["volume_pct"]) == []
     for field in ("open", "high", "low", "close"):     # more than: a price exactly the tolerance off agrees
@@ -4615,16 +4634,19 @@ def test_the_cross_check_blocks_on_a_price_or_a_volume_too_far_apart():
         assert cross_check.judge({**flat, field: cc["price_pct"] + 0.01}, cc["price_pct"], cc["volume_pct"]) == [field]
     assert cross_check.judge({**flat, "volume": cc["volume_pct"]}, cc["price_pct"], cc["volume_pct"]) == []
     assert cross_check.judge({**flat, "volume": cc["volume_pct"] + 0.01}, cc["price_pct"], cc["volume_pct"]) == ["volume"]
-    # in the handoff: a failed comparison blocks, and a name with no comparable bar is held for a person
+    # in the handoff: a contradiction blocks, a flag rides on the passing check, and a name with no comparable bar
+    # is held for a person
     ticker = FULL["trades"][0]
     rows = FULL["run"]["cross_check"]["rows"]
 
-    def checked(result):
-        with edited(FULL, ("run", "cross_check", "rows"), [{**r, "result": result} for r in rows]):
-            return orders._cross_check(FULL, "burst", ticker)[:2]
-    assert checked("pass") == (orders.PASS, None)
-    assert checked("fail") == (orders.FAIL, "cross_check_failed")
-    assert checked("unknown") == (orders.NOT_EVALUATED, "cross_check_unknown")
+    def checked(result, reason=None):
+        with edited(FULL, ("run", "cross_check", "rows"), [{**r, "result": result, "reason": reason} for r in rows]):
+            return orders._cross_check(FULL, "burst", ticker)
+    assert checked("pass") == (orders.PASS, None, None)
+    flag = "differs past the tolerance (a flag, no block): volume"
+    assert checked("pass", flag) == (orders.PASS, None, flag)
+    assert checked("fail")[:2] == (orders.FAIL, "cross_check_failed")
+    assert checked("unknown")[:2] == (orders.NOT_EVALUATED, "cross_check_unknown")
     assert orders.ticket_status(["cross_check_failed"]) == orders.BLOCKED
     assert orders.ticket_status(["cross_check_unknown"]) == orders.HUMAN_REVIEW
     # compared as the ratio to each feed's own prior session: a feed that carries a tenth of the volume agrees
@@ -4636,8 +4658,11 @@ def test_the_cross_check_blocks_on_a_price_or_a_volume_too_far_apart():
                                        "Close": [10.2, 10.8], "Volume": [1_000_000 * scale, 3_000_000 * scale]},
                                       index=index)
     same = cross_check.compare(bars(1.0), bars(0.1), session)
-    assert same["result"] == "pass" and same["differences"]["volume"] == 0.0
-    assert cross_check.compare(bars(1.0), bars(0.1), session, basis="absolute")["result"] == "fail"
+    assert same["result"] == "pass" and same["differences"]["volume"] == 0.0 and same["flags"] == []
+    # the two volumes compared outright differ by nine tenths: a flag, and no contradiction, since the one venue
+    # carries less than the tape
+    absolute = cross_check.compare(bars(1.0), bars(0.1), session, basis="absolute")
+    assert (absolute["result"], absolute["flags"], absolute["contradictions"]) == ("pass", ["volume"], [])
     assert cross_check.compare(bars(1.0), None, session)["result"] == "unknown"
 
 
