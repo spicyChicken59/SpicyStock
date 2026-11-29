@@ -4034,3 +4034,290 @@ def test_on_a_red_night_every_candidate_stops_at_the_grade_gate():
     assert stages and set(stages) == {"market"}
     assert [row["stage"] for row in RED["funnel"]["reaction"]["rows"]] == stages
     assert all(row["plan"] is None for row in RED["bursts"])
+
+
+# --------------------------------------------------------------- the burst ticket ----
+def tp(key: str):
+    return FULL["rules"]["plan"][key]
+
+
+def _pick(p: dict) -> dict:
+    """A ticket as the pick ledger keeps one, for the fill model."""
+    return {"ticker": p["ticker"], "date": "2026-09-10", "kind": p["kind"], "entry_ref": p["entry_ref"],
+            "entry_high": p["limit"], "entry_low": p["skip_if_open_below"], "stop": p["stop"], "shares": p["shares"]}
+
+
+def _day(o: float, h: float, l: float, c: float) -> dict:
+    return {"date": "2026-09-11", "o": o, "h": h, "l": l, "c": c, "v": 1_000_000}
+
+
+def test_the_buy_stop_is_the_close_plus_the_larger_of_the_two_cushions():
+    cents, fraction = tp("trigger_cents"), tp("trigger_fraction")
+    level = cents / fraction                           # the close at which the two cushions are the same
+    for close, cushion in ((level / 2, cents), (level, cents), (level * 2.5, round(level * 2.5 * fraction, 2))):
+        assert plan.trigger_cushion(close) == cushion                              # the larger of the two
+        p = _burst(close=close, low=round(close * 0.97, 2), high=round(close * 1.005, 2))
+        assert p["entry_ref"] == round(close + cushion, 2) and p["trigger_cushion"] == cushion
+
+
+def test_the_stop_is_the_low_or_the_midpoint_and_a_ticket_neither_carries_is_withheld():
+    max_stop = tp("max_stop_pct")
+    assert line(FULL, "ticket", "Stop:") == (
+        f"Stop: the burst day's low when it is under the buy stop and within {max_stop:g}% of the limit, else the "
+        "burst bar's range midpoint when that is; a ticket neither can carry is withheld and its setup kept.")
+    low = _burst(low=97.0, high=100.5)
+    assert (low["stop_basis"], low["stop"], low["eligible"]) == ("burst_low", 97.0, True)
+    within = lambda p: (p["limit"] - p["stop"]) / p["limit"] * 100 <= max_stop and p["stop"] < p["entry_ref"] < p["limit"]
+    assert within(low)
+    # the low is too far under for any limit above the buy stop; the midpoint is not
+    mid = _burst(low=94.0, high=100.5)
+    assert (mid["stop_basis"], mid["stop"], mid["eligible"]) == ("half_range", 97.25, True) and within(mid)
+    assert [c["basis"] for c in mid["stop_candidates"]] == ["burst_low", "half_range"]      # the low is asked first
+    # neither: the ticket is withheld, with no order, and the setup's levels are kept
+    neither = _burst(low=90.0, high=101.0)
+    assert neither["eligible"] is False and neither["action"] == "refused" and neither["ticket_refusal"]
+    assert neither["order_json"] is None and neither["order_line"] is None and neither["order_terms"] is None
+    assert neither["entry_ref"] == low["entry_ref"] and neither["stop"] and len(neither["stop_candidates"]) == 2
+    assert not any(c["within_max"] and c["under_trigger"] for c in neither["stop_candidates"])
+    # under the buy stop: a low at the buy stop cannot be the stop, however near it is (a bar that closed on its
+    # low, under the rule that buys at the close itself)
+    at = plan.burst_plan(ticker="T", close=100.0, low=100.0, high=101.0, open_=100.5, prev_close=95.0, gain_pct=5.0,
+                         account=plan.Account(), trigger_rule=plan.LEGACY_BURST_TRIGGER_RULE)
+    assert at["entry_ref"] == 100.0 == at["stop_candidates"][0]["price"]
+    assert at["stop_candidates"][0]["under_trigger"] is False and at["eligible"] is False
+
+
+def test_the_order_fills_only_from_the_buy_stop_up_to_the_limit():
+    assert items(FULL, "ticket")[3] == ("The order can fill only from the buy stop up to the limit; under the buy "
+                                        "stop it waits and buys nothing.")
+    p = _burst()
+    pick, trigger, limit = _pick(p), p["entry_ref"], p["limit"]
+    order = p["order_json"]
+    assert (order["order_type"], order["stop_price"], order["limit_price"]) == ("stop_limit", trigger, limit)
+    assert record.fill(pick, _day(trigger, trigger + 1, trigger - 0.5, trigger))[:2] == ("filled", trigger)
+    assert record.fill(pick, _day(limit, limit + 1, limit - 0.5, limit))[:2] == ("filled", limit)     # up to the limit
+    under = record.fill(pick, _day(trigger - 0.5, trigger - 0.01, trigger - 1, trigger - 0.5))
+    assert under[0] == record.NOT_FILLED and under[1] is None                           # it waits and buys nothing
+    over = record.fill(pick, _day(limit + 0.01, limit + 1, limit + 0.01, limit + 0.5))
+    assert over[0] == record.NOT_FILLED                                                # over the limit it cannot fill
+
+
+def test_the_entry_window_and_the_skip_lines_are_the_plans_own():
+    window, below, above, gap = tp("entry_window_minutes"), tp("entry_below_pct"), tp("entry_above_pct"), tp("skip_gap_pct")
+    assert line(FULL, "ticket", "Entry window:") == (
+        f"Entry window: the {window} minutes from the session's open. Skip lines: an open more than {below:g}% under "
+        f"the burst close (a burst already failing), or more than {above:g}% over it (the follow-through spent before "
+        f"the fill; over {gap:g}% it is an entry the exits would be selling into).")
+    close = 100.0
+    p = _burst(close=close)
+    assert p["skip_if_open_below"] == round(close * (1 - below / 100), 2)
+    assert p["skip_if_open_above"] == p["day2_spent_above"] == round(close * (1 + above / 100), 2)
+    assert p["extended_above"] == round(close * (1 + gap / 100), 2)
+    assert p["entry_window"] == tp("entry_window") and str(window) in p["entry_window"]
+    assert gap == tp("sell_half_pct"), "the exits would be selling into it: that line is the first exit's own"
+    pick, skip = _pick(p), p["skip_if_open_below"]
+    # more than, each way: an open at the skip-under line is not skipped, a cent under it is
+    at = record.fill(pick, _day(skip, p["entry_ref"] + 1, skip - 0.2, p["entry_ref"]))
+    under = record.fill(pick, _day(skip - 0.01, p["entry_ref"] + 1, skip - 0.2, p["entry_ref"]))
+    assert at[3] != "open_below_skip" and under[3] == "open_below_skip"
+    levels = {"stop": p["stop"], "entry_low": skip, "day2_spent_above": p["day2_spent_above"], "limit": p["limit"],
+              "trigger": p["entry_ref"]}
+    assert morning.price_state(p["day2_spent_above"], levels, "recent") != "above_day2_extension"
+    assert morning.price_state(p["day2_spent_above"] + 0.01, levels, "recent") == "above_day2_extension"
+    assert morning.price_state(skip, levels, "recent") != "below_entry_floor"
+    assert morning.price_state(skip - 0.01, levels, "recent") == "below_entry_floor"
+
+
+def test_the_indicative_entry_and_the_targets_are_quoted_as_the_page_says():
+    slip, low, high = tp("assumed_slippage_pct"), tp("target_low_pct"), tp("target_high_pct")
+    cheap, dear = tp("low_price_band_usd"), tp("high_price_band_usd")
+    assert line(FULL, "ticket", "Indicative entry:") == (
+        f"Indicative entry: the close plus {slip:g}%, capped at the limit and never under the buy stop. Only the "
+        "targets and the exit levels on the ticket are quoted from it; it is not a fill and not the sizing price. "
+        f"Targets: always {low:g}% and {high:g}% over the indicative entry. A close under ${cheap:,.2f} adds a note "
+        f"that such bursts can run {tp('low_price_target_low_pct'):g}% to {tp('low_price_target_high_pct'):g}%, and "
+        f"no level of its own; a close over ${dear:,.2f} adds dollar levels beside them, "
+        f"${tp('high_price_target_low_usd'):,.2f} and ${tp('high_price_target_high_usd'):,.2f} over the indicative "
+        "entry. A target is a reference level, not a forecast, and no exit step reads it.")
+    plain = _burst(close=30.0, low=29.9, high=30.2)    # a stop near the close: the limit is the outer line
+    assert plain["planned_entry"] == round(30.0 * (1 + slip / 100), 2) < plain["limit"]
+    capped = _burst(close=30.0, low=29.0, high=30.2)   # a limit narrowed under the close plus the slippage
+    assert capped["limit"] < round(30.0 * (1 + slip / 100), 2) and capped["planned_entry"] == capped["limit"]
+    assert capped["planned_entry_capped"] is True and plain["planned_entry_capped"] is False
+    penny = _burst(close=1.2, low=1.19, high=1.21)     # a cushion wider than the slippage: never under the buy stop
+    assert round(1.2 * (1 + slip / 100), 2) < penny["entry_ref"] == penny["planned_entry"]
+    for p in (plain, capped, penny):                   # the targets and the first exit level are quoted from it
+        entry = p["planned_entry"]
+        assert (p["targets"]["low"], p["targets"]["high"]) == (round(entry * (1 + low / 100), 2),
+                                                               round(entry * (1 + high / 100), 2))
+        assert p["exits"][0]["price"] == p["targets"]["low"]
+        assert p["sizing_price"] == p["limit"] and p["sizing_basis"] == tp("sizing_basis")   # not the sizing price
+    assert plain["targets"]["note"] is None and plain["targets"]["dollar_low"] is None
+    under = _burst(close=cheap - 0.01, low=round((cheap - 0.01) * 0.995, 2), high=cheap)
+    assert f"{tp('low_price_target_low_pct'):g}-{tp('low_price_target_high_pct'):g}%" in under["targets"]["note"]
+    assert under["targets"]["dollar_low"] is None and set(under["targets"]) == set(plain["targets"])   # no level
+    at = _burst(close=cheap, low=round(cheap * 0.995, 2), high=cheap + 0.02)
+    assert at["targets"]["note"] is None               # under, not at
+    at = _burst(close=dear, low=dear - 0.2, high=dear + 0.1)
+    assert at["targets"]["note"] is None and at["targets"]["dollar_low"] is None           # over, not at
+    over = _burst(close=dear + 0.01, low=dear - 0.2, high=dear + 0.1)
+    assert (over["targets"]["dollar_low"], over["targets"]["dollar_high"]) == (
+        round(over["planned_entry"] + tp("high_price_target_low_usd"), 2),
+        round(over["planned_entry"] + tp("high_price_target_high_usd"), 2))
+    assert (over["targets"]["low"], over["targets"]["high"]) == (round(over["planned_entry"] * (1 + low / 100), 2),
+                                                                 round(over["planned_entry"] * (1 + high / 100), 2))
+    # no exit step reads a target: the walk books the same events for a pick whatever its targets say
+    bars = [_day(100.6, 109.5, 100.0, 108.0), _day(108.0, 109.0, 106.0, 107.0)]
+    p = _burst()
+    walked = plan.follow({**_pick(p), "entry": 100.6, "regime": "green"}, bars)
+    moved = plan.follow({**_pick(p), "entry": 100.6, "regime": "green",
+                         "targets": {"low": 1.0, "high": 2.0, "dollar_low": 3.0, "dollar_high": 4.0}}, bars)
+    assert walked == moved and walked["events"]
+
+
+def test_the_order_is_a_day_stop_limit_with_a_good_til_canceled_sell_stop_attached():
+    assert line(FULL, "ticket", "Order:") == ("Order: a day buy stop-limit, with a good-'til-canceled sell stop-market "
+                                              f"order at the stop attached to it ({plan.OTO}).")
+    p = _burst()
+    order = p["order_json"]
+    assert (order["action"], order["order_type"], order["time_in_force"], order["conditional"]) == \
+        ("buy", "stop_limit", "day", plan.OTO)
+    then = order["then"]
+    assert (then["action"], then["order_type"], then["stop_price"], then["time_in_force"], then["quantity"]) == \
+        ("sell", "stop", p["stop"], "gtc", order["quantity"])
+    assert "limit_price" not in then                   # a stop-market order: it names no limit
+
+
+def test_the_tickets_own_terms_are_the_plans_each_with_that_tickets_price():
+    assert line(FULL, "ticket", "The ticket's own terms") == (
+        "The ticket's own terms (plan.order_terms()), each bracket that ticket's own price:")
+    lines = lines_of(FULL, "ticket")
+    start = lines.index("The ticket's own terms (plan.order_terms()), each bracket that ticket's own price:")
+    said = lines[start + 1:start + 5]
+    p = _burst()
+    prices = {"[limit]": plan._usd(p["limit"]), "[skip-under line]": plan._usd(p["skip_if_open_below"]),
+              "[buy stop]": plan._usd(p["entry_ref"]), "[stop]": plan._usd(p["stop"])}
+    filled = []
+    for term in said:
+        for bracket, price in prices.items():
+            term = term.replace(bracket, price)
+        filled.append(term)
+    assert filled == p["order_terms"] == plan.order_terms(trigger=p["entry_ref"], limit=p["limit"], stop=p["stop"],
+                                                          skip_below=p["skip_if_open_below"])
+    assert all(bracket in " ".join(said) for bracket in prices) and len(set(prices.values())) == len(prices)
+    assert tp("entry_window") in said[0]
+    with edited(FULL, ("rules", "plan", "entry_window"), "first 45 minutes"):      # the record's window, not the code's
+        assert "The plan's entry is the first 45 minutes:" in section_text(FULL, "ticket")
+
+
+def test_the_broker_notes_are_the_codes_verbatim_and_labelled_as_advice():
+    from src import report
+    lines = lines_of(FULL, "ticket")
+    opens = ("The notes the code prints beside every burst order, verbatim. They are SpicyStock's advice on entering "
+             "an order at the broker, labelled as that; they are not a decision to trade:")
+    assert lines[-3:] == [opens, report.BROKER_PART_FILL, report.BROKER_BUY_STOP]
+    for note in lines[-2:]:
+        assert "SpicyStock’s advice:" in note and note.startswith("Fidelity’s rule:")
+    # the page's own words claim no more than that: it states rules, decides nothing and places nothing
+    page = text_of(sp.build(json.dumps(FULL).encode()))
+    assert "recommends nothing" not in page and "recommend" not in page.replace("SpicyStock’s advice", "")
+    assert ("This page states rules: it decides nothing and places nothing, and the owner places every order. The "
+            "broker notes it prints are labelled as SpicyStock's advice on entering an order.") in page
+
+
+# ----------------------------------------------------------------------- the size ----
+def test_the_size_is_the_risk_budget_over_the_distance_to_the_stop_at_the_limit():
+    account = FULL["account"]
+    stop_x, ideal, hazard = tp("stop_risk_multiplier"), tp("ideal_stop_pct"), tp("hazard_multiplier")
+    ceiling, extension, sessions = tp("gain_ceiling_pct"), tp("extension_hazard_pct"), tp("extension_sessions")
+    said = items(FULL, "size")
+    assert said[0] == (
+        f"Size: shares at the limit ({tp('sizing_basis')}) risking {account['risk_pct']:g}% of the "
+        f"${account['equity']:,.0f} model account times the light's multiplier, times {stop_x:g} for a stop wider "
+        f"than {ideal:g}% of the limit, and times {hazard:g} for either hazard: a burst day up {ceiling:g}% or more, "
+        f"or a close more than {extension:g}% over its {sessions}-session average (a day that is a hazard on each "
+        "count is sized as a day that is a hazard on either, never smaller for it); capped at "
+        f"{account['max_position_pct']:g}% of the account, {account['max_open_positions']} model slots. Model "
+        "sizing, never the owner's holdings.")
+    assert said[1] == ("The budget divided by the distance from the limit to the stop, rounded down to a whole share, "
+                       "and never more than the position cap buys at the limit. No whole share means no order. A "
+                       "hazard never refuses a ticket.")
+    acct = plan.Account(equity=30000, risk_pct=0.5, max_position_pct=25, max_open_positions=4)
+    base = _burst()
+    budget = acct.equity * acct.risk_pct / 100
+    assert base["multipliers"] == {"regime": 1.0, "hazard": 1.0, "stop_risk": stop_x, "total": stop_x}
+    distance = round(base["limit"] - base["stop"], 2)
+    assert base["sizing"]["budget_usd"] == budget * stop_x and base["risk_per_share"] == distance
+    assert base["shares"] == math.floor(budget * stop_x / distance)                   # rounded down, at the limit
+    assert base["shares"] * distance <= budget * stop_x < (base["shares"] + 1) * distance
+    assert base["position_usd"] == round(base["shares"] * base["limit"], 2)
+    # the light's multiplier
+    half = _burst(size_multiplier=0.5)
+    assert half["multipliers"]["regime"] == 0.5 and half["sizing"]["budget_usd"] == budget * stop_x * 0.5
+    # a stop wider than the ideal line; a stop at it is not wider
+    assert plan.stop_risk(ideal)[0] == 1.0 and plan.stop_risk(round(ideal + 0.01, 2))[0] == stop_x
+    # either hazard, at its own line, and the two together no smaller than one
+    for gain, ext, names in ((ceiling, None, 1), (round(ceiling - 0.1, 1), None, 0), (5.0, extension, 0),
+                             (5.0, round(extension + 0.1, 1), 1), (ceiling, round(extension + 0.1, 1), 2)):
+        p = plan.burst_plan(ticker="T", close=100.0, low=97.0, high=100.5, open_=97.0, prev_close=95.0,
+                            gain_pct=gain, account=acct, trigger_rule=plan.BURST_TRIGGER_RULE, extension_pct=ext)
+        assert len(p["hazards"]) == names and p["hazard_multiplier"] == (hazard if names else 1.0), (gain, ext)
+        assert p["eligible"] is True and p["order_json"] is not None                  # a hazard never refuses
+        assert p["shares"] == math.floor(budget * stop_x * p["hazard_multiplier"] / distance)
+    # the cap: never more than the position cap buys at the limit
+    tight = plan.size(100.0, 99.99, acct)
+    assert tight.capped_by == "position_cap" and tight.shares == math.floor(acct.equity * acct.max_position_pct / 100 / 100.0)
+    # no whole share means no order
+    poor = plan.Account(equity=100.0)
+    none = plan.burst_plan(ticker="T", close=100.0, low=97.0, high=100.5, open_=97.0, prev_close=95.0, gain_pct=5.0,
+                           account=poor, trigger_rule=plan.BURST_TRIGGER_RULE)
+    assert none["shares"] == 0 and none["action"] == "no_order" and none["order_json"] is None and none["eligible"]
+    # the record's own account prints, each number in its place
+    with edits(FULL, (("account", "risk_pct"), 0.75), (("account", "equity"), 30000), (("account", "max_position_pct"), 20),
+               (("account", "max_open_positions"), 3)):
+        moved = items(FULL, "size")[0]
+        assert "risking 0.75% of the $30,000 model account" in moved and "capped at 20% of the account, 3 model slots" in moved
+
+
+def test_every_burst_ticket_takes_the_stop_risk_multiplier_under_the_stop_set_limit():
+    ideal, max_stop, stop_x = tp("ideal_stop_pct"), tp("max_stop_pct"), tp("stop_risk_multiplier")
+    assert items(FULL, "size")[2] == (
+        "Every burst ticket takes the stop-risk multiplier: its limit is set from its stop, so its stop sits between "
+        f"{ideal:g}% and {max_stop:g}% under the limit.")
+    seen = 0
+    for close in (1.2, 4.0, 9.37, 25.0, 61.4, 100.0, 512.25):
+        for low_pct in (0.05, 0.4, 1.0, 2.0, 3.0, 3.9, 5.0, 7.5):
+            for range_pct in (0.5, 2.0, 6.0, 12.0):
+                low = round(close * (1 - low_pct / 100), 2)
+                high = round(max(close, low * (1 + range_pct / 100)), 2)
+                try:
+                    p = _burst(close=close, low=low, high=high)
+                except ValueError:
+                    continue
+                if not p["eligible"]:
+                    continue
+                seen += 1
+                assert ideal < p["stop_pct"] <= max_stop and p["stop_risk_multiplier"] == stop_x, (close, low, high)
+    assert seen > 60
+
+
+def test_the_risk_band_the_defaults_and_the_accounts_notes_are_the_records():
+    low, high, days = tp("risk_pct_band_low"), tp("risk_pct_band_high"), tp("settlement_days")
+    assert items(FULL, "size")[3] == (
+        f"His risk band is {low:g}% to {high:g}% of equity. The record's account overrides the code's defaults "
+        f"(${tp('default_equity'):,.2f} at {tp('default_risk_pct'):g}%, {tp('default_max_position_pct'):g}% a name, "
+        f"{tp('default_max_open_positions')} slots). Settlement takes {days} business day(s).")
+    default = plan.Account()
+    assert (default.equity, default.risk_pct, default.max_position_pct, default.max_open_positions) == (
+        tp("default_equity"), tp("default_risk_pct"), tp("default_max_position_pct"), tp("default_max_open_positions"))
+    assert plan.Account(risk_pct=low).within_bonde_band and plan.Account(risk_pct=high).within_bonde_band
+    assert not plan.Account(risk_pct=round(low - 0.01, 2)).within_bonde_band
+    assert not plan.Account(risk_pct=round(high + 0.01, 2)).within_bonde_band
+    lines = lines_of(FULL, "size")
+    start = lines.index("The account's notes, in the record's words:")
+    notes = FULL["account"]["notes"]
+    assert lines[start + 1:] == notes and len(notes) > 3
+    account = plan.Account(**{k: FULL["account"][k] for k in ("equity", "risk_pct", "max_position_pct", "max_open_positions")})
+    assert notes == plan.account_notes(account)
+    with edited(FULL, ("account", "notes"), []):
+        assert lines_of(FULL, "size")[-1] == "This record carries no account notes."
