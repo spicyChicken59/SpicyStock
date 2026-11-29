@@ -1963,7 +1963,8 @@ def test_the_first_real_record_is_read_under_what_it_archived(publications):
                         "when it was made. It was no gate for this record.")
     assert gates[3].endswith("the accepted-review requirement did not exist when it was made. It was no gate for "
                              "this record.")
-    assert gates[5].endswith("the event registry did not exist when it was made. It was no gate for this record.")
+    assert gates[5] == "Its risk budget buys a whole share at the limit; the ticket rule sizes the ticket as it writes it."
+    assert gates[6].endswith("the event registry did not exist when it was made. It was no gate for this record.")
     # the budget is not called no gate: that record's own code had one, which this code does not state
     assert gates[7] == ("This record's rules archive no plan.allocation_policy: the allocation that bursts and "
                         "setting-up tickets share did not exist when it was made. The model budget that record's "
@@ -2977,3 +2978,1059 @@ def test_the_scans_that_decide_nothing_are_stated_as_the_code_computes_them():
     assert scans.ti65_low_risk_entry(lre_frame(c=101.5, o=100.9)) is None  # a smaller change than the day before made
     assert scans.ti65_low_risk_entry(lre_frame(c1=100.0 * lre["max_prior_ratio_exclusive"], c=104.5, o=103.0)) is None
     assert line(FULL, "discovery", "Computed, and deciding nothing") == "Computed, and deciding nothing"
+
+
+# ------------------------------------------------------------------ the checklist ----
+CHECKLIST_LETTERS = quality.LETTERS + quality.EXTRA_CHECKS
+
+
+def q(key: str):
+    return FULL["rules"]["quality"][key]
+
+
+def asks(letter: str, data: dict | None = None) -> tuple[str, str]:
+    """A letter's line under 'What each letter asks': (its ordinary standard, its A+ standard)."""
+    found = [li for li in items(FULL if data is None else data, "checklist") if li.startswith(f"{letter}: ")]
+    assert len(found) == 1, letter
+    ordinary, a_plus = found[0][len(letter) + 2:].split(" At its A+ standard: ")
+    return ordinary, a_plus
+
+
+def test_the_fixture_archives_the_checklist_the_code_runs():
+    """Every checklist sentence below is driven through ``quality.assess()``: the numbers the page prints are
+    the record's, so the drive is of the record's rules only while the code's are the same."""
+    assert {k: v for k, v in quality.RULES.items() if k.startswith("quality.")} == \
+        {f"quality.{k}": v for k, v in FULL["rules"]["quality"].items()}
+
+
+def test_the_base_and_the_leg_are_located_as_the_page_says():
+    from tests.test_quality import bar, ideal_bars, run
+    base, leg = q("base_search_sessions"), q("leg_search_sessions")
+    assert line(FULL, "checklist", "Every reaction candidate is measured.") == (
+        "Every reaction candidate is measured. The base and the leg are located before anything is measured, and "
+        "where each begins is this project's reading. The base runs from the session after the earliest print of "
+        f"the highest high of the {base} sessions before the burst -- the last of them is not searched, so the "
+        "session before the burst never opens the base -- through the session before the burst. The leg runs from "
+        f"the latest print of the lowest close of the {leg} sessions before the base, to that high.")
+    bars = ideal_bars()
+    t = len(bars) - 1
+    searched = range(t - base, t - 1)                 # the sessions before the burst, the last of them left out
+    top = max(bars[i][1] for i in searched)
+    peak = min(i for i in searched if bars[i][1] == top)
+    a = run(bars)
+    assert (a.base["start"], a.base["end"], a.base["high"]) == (peak + 1, t - 1, top)
+    again = [list(b) for b in bars]
+    again[peak + 4][1] = top                           # the top printed a second time: the earliest print opens it
+    assert run(again).base["start"] == peak + 1
+    again = [list(b) for b in bars]
+    again[t - 1][1] = top + 5                          # a higher high on the session before the burst: not searched
+    assert run(again).base["start"] == peak + 1
+    again = [list(b) for b in bars]
+    again[t - base - 1][1] = top + 5                   # and one a session before the window
+    assert run(again).base["start"] == peak + 1
+    again[t - base][1] = top + 5                       # the window's first session is searched
+    assert run(again).base["start"] == t - base + 1
+    # the leg: from the LATEST print of the lowest close of the sessions before the base, to the base's high
+    closes = [b[3] for b in bars]
+    window = range(a.base["start"] - leg, peak + 1)
+    low = min(closes[i] for i in window)
+    assert (a.leg["start"], a.leg["end"]) == (max(i for i in window if closes[i] == low), peak)
+    assert len([i for i in window if closes[i] == low]) > 1, "the floor prints more than once, so latest decides"
+    again = [list(b) for b in bars]
+    out = a.base["start"] - leg - 1
+    again[out] = bar(again[out][0], again[out][1], 50.0, 60.0, again[out][4])   # a lower close before the window
+    assert run(again).leg["start"] == a.leg["start"]
+
+
+def test_the_checklist_table_is_the_records_own_words_letter_by_letter():
+    recorded = {}
+    for burst in FULL["bursts"]:
+        for c in burst["quality"]["checks"]:
+            recorded.setdefault(c["letter"], c)
+    assert list(recorded) == list(CHECKLIST_LETTERS)
+    rows = table(FULL, "checklist", "The checklist, in the record's words")
+    assert rows == [[letter, recorded[letter]["label"],
+                     f"{q('weight_' + letter.lower()):g}" if letter in quality.LETTERS
+                     else "no points (counts toward the A+ tally only)", recorded[letter]["threshold"]]
+                    for letter in CHECKLIST_LETTERS]
+    assert len({row[1] for row in rows}) == len(rows) == len({row[3] for row in rows})
+    with edited(FULL, ("bursts",), []):
+        rows = table(FULL, "checklist", "The checklist, in the record's words")
+        assert all(row[1] == row[3] == "(no candidate tonight recorded its words)" for row in rows)
+
+
+def test_a_passed_letter_earns_its_weight_and_a_partial_half_of_it():
+    from tests.test_quality import _check
+    said = line(FULL, "checklist", "A passed letter earns its points")
+    assert said.startswith("A passed letter earns its points, a partial half. Bands: ")
+    assert said.endswith("The weighting is this project's: Bonde publishes no weights or pass count.")
+    points = {row[0]: row[2] for row in table(FULL, "checklist", "The checklist, in the record's words")}
+    for letter in quality.LETTERS:
+        weight = q("weight_" + letter.lower())
+        assert points[letter] == f"{weight:g}"
+        assert quality.score_of([_check(letter, True)])[0] == weight          # the code pays what the page prints
+        assert quality.score_of([_check(letter, False, partial=True)])[0] == weight / 2
+        assert quality.score_of([_check(letter, False)])[0] == 0
+    for letter in quality.EXTRA_CHECKS:
+        assert points[letter] == "no points (counts toward the A+ tally only)"
+        score, passes, a_plus = quality.score_of([_check(letter, True, True)])
+        assert (score, passes, a_plus) == (0, 0, 1)
+    # each letter prints its own weight, not a neighbour's: no two alike once the record's are told apart
+    distinct = {letter: 1.25 + n * 0.5 for n, letter in enumerate(quality.LETTERS)}
+    with edits(FULL, *[(("rules", "quality", "weight_" + k.lower()), w) for k, w in distinct.items()]):
+        rows = table(FULL, "checklist", "The checklist, in the record's words")
+        assert {row[0]: row[2] for row in rows if row[0] in distinct} == {k: f"{w:g}" for k, w in distinct.items()}
+
+
+def test_the_second_day_letter_counts_as_the_page_says():
+    from tests.test_quality import check, ideal_bars, others_pass, run, up_days
+    up, most = q("up_day_pct_exclusive"), q("max_up_run")
+    ordinary, a_plus = asks("2")
+    assert ordinary == ("Counting back from the session before the burst until a close that fell, the days that "
+                        f"rose more than {up:g}% number at most {most}. A smaller rise is flat: it is not counted "
+                        "and does not end the count.")
+    assert a_plus == "No such day."
+    over = round(up + 0.1, 1)
+
+    def two(pcts):
+        bars = ideal_bars()
+        up_days(bars, pcts)
+        a = run(bars)
+        others_pass(a, "2")
+        return check(a, "2")
+    at = two([up])                                     # a rise of exactly the line is flat: more than, not at least
+    assert (at.value["prior_day_pct"], at.value["up_run"], at.passed, at.a_plus) == (up, 0, True, True)
+    one = two([over] * most)
+    assert (one.value["up_run"], one.passed, one.a_plus) == (most, True, False)      # at most: the line passes
+    assert two([over] * (most + 1)).passed is False
+    flat = two([over] * (most + 1) + [0.5])            # a smaller rise neither counts nor ends the count
+    assert (flat.value["up_run"], flat.passed) == (most + 1, False)
+    fell = two([over] * (most + 1) + [-0.5] + [over] * most)                         # a close that fell ends it
+    assert (fell.value["up_run"], fell.passed) == (most, True)
+
+
+#: leg shapes that read exactly at and just under each of L's two lines, measured before they were written down
+L_ER_AT = [100.0, 105.0, 102.0, 105.0, 106.0, 103.0, 108.0]
+L_ER_UNDER = [100.0, 105.0, 113.0, 108.0, 102.0, 106.0, 114.0]
+L_R2_AT = [100.0, 105.0, 103.0, 106.0, 102.0, 103.0, 107.0, 104.0, 109.0, 110.0]
+L_R2_UNDER = [100.0, 104.0, 108.0, 103.0, 109.0, 107.0, 104.0, 110.0, 112.0, 110.0]
+
+
+def test_the_linearity_letter_passes_on_either_line_and_is_unmeasured_on_a_short_leg():
+    from tests.test_quality import ZIGZAG_R2_ONLY, check, ideal_bars, run, steps_from
+    er, r2, shortest = q("min_er"), q("min_r2"), q("min_leg_sessions")
+    ordinary, a_plus = asks("L")
+    assert ordinary == ("The leg's efficiency ratio -- its net move over the sum of its daily moves -- is at least "
+                        f"{er:g}, or the fit of a straight line to its log closes (R²) is at least {r2:g}. A leg of "
+                        f"fewer than {shortest} sessions is unmeasured.")
+    assert a_plus == "The ratio and the fit each at its line."
+
+    def leg(closes):
+        return check(run(ideal_bars(leg_steps=steps_from(closes))), "L")
+    for closes, want_er, want_r2, passed in ((L_ER_AT, er, None, True), (L_ER_UNDER, round(er - 0.01, 2), None, False),
+                                             (L_R2_AT, None, r2, True), (L_R2_UNDER, None, round(r2 - 0.01, 2), False)):
+        got = leg(closes)
+        assert got.value["er"] == want_er if want_er is not None else got.value["er"] < er, got.line()
+        assert got.value["r2"] == want_r2 if want_r2 is not None else got.value["r2"] < r2, got.line()
+        assert got.passed is passed and got.a_plus is False, got.line()               # at least: each line passes
+    # the ratio is the net move over the sum of the daily moves
+    moves = [abs(b - a) for a, b in zip(ZIGZAG_R2_ONLY, ZIGZAG_R2_ONLY[1:])]
+    assert leg(ZIGZAG_R2_ONLY).value["er"] == round((ZIGZAG_R2_ONLY[-1] - ZIGZAG_R2_ONLY[0]) / sum(moves), 2)
+    both = check(run(ideal_bars()), "L")
+    assert both.value["er"] >= er and both.value["r2"] >= r2 and both.a_plus is True
+    # a leg of fewer sessions than the line is unmeasured, and one of exactly that many is measured
+    short = run(ideal_bars(leg_steps=[5.0] * (shortest - 2)))
+    assert short.leg["length"] == shortest - 1 and check(short, "L").passed is None and short.vetoes == []
+    exact = run(ideal_bars(leg_steps=[5.0] * (shortest - 1)))
+    assert exact.leg["length"] == shortest and check(exact, "L").passed is True
+
+
+def test_the_young_trend_letter_counts_earlier_breakouts_as_the_page_says():
+    from tests.test_quality import bar, breakout_leg, check, high_for, ideal_bars, run
+    most, pos, ratio = q("max_prior_breakouts"), q("breakout_min_close_pos"), q("burst_ratio")
+    search, sma = q("move_search_sessions"), q("move_sma_sessions")
+    ordinary, a_plus = asks("Y")
+    assert ordinary == (f"The earlier breakouts since the move began number at most {most}. A breakout is a day that "
+                        f"closed at least {ratio:g}× the previous close, on more volume than the previous session's, "
+                        f"at a close position of at least {pos:g}. The move begins at the lowest close of the "
+                        f"{search} sessions before the burst, preferring a close under its own {sma}-session average.")
+    assert a_plus == "No earlier breakout."
+    assert ratio == scans.BURST_RATIO                  # the checklist counts a breakout on the scan's own ratio
+
+    def young(count, edit=None):
+        steps, vols = breakout_leg(count)
+        bars = ideal_bars(leg_steps=steps, leg_vols=vols)
+        if edit:
+            edit(bars, 80 + 4)                         # the first breakout bar of the leg
+        return check(run(bars), "Y")
+    none, one, two = check(run(ideal_bars()), "Y"), young(most), young(most + 1)
+    assert (none.value["breakouts_in_move"], none.passed, none.a_plus) == (0, True, True)
+    assert (one.value["breakouts_in_move"], one.passed, one.a_plus) == (most, True, False)
+    assert (two.value["breakouts_in_move"], two.passed) == (most + 1, False)
+
+    def close_at(position):
+        def edit(bars, i):
+            o, h, l, c, v = bars[i]
+            bars[i] = bar(o, high_for(l, c, position), l, c, v)
+        return edit
+
+    def ratio_at(times):
+        def edit(bars, i):
+            o, h, l, c, v = bars[i]
+            c = round(bars[i - 1][3] * times, 2)
+            bars[i] = bar(o, c, l, c, v)               # closes on its high, so only the ratio decides
+            assert round(c / bars[i - 1][3], scans.RATIO_DECIMALS) == round(times, scans.RATIO_DECIMALS)
+        return edit
+
+    def volume_of(prior):
+        def edit(bars, i):
+            bars[i][4] = bars[i - 1][4] + prior
+        return edit
+    assert young(1, close_at(pos)).value["breakouts_in_move"] == 1                   # at least: the line counts
+    assert young(1, close_at(round(pos - 0.01, 2))).value["breakouts_in_move"] == 0
+    assert young(1, ratio_at(ratio)).value["breakouts_in_move"] == 1
+    assert young(1, ratio_at(ratio - 0.002)).value["breakouts_in_move"] == 0
+    assert young(1, volume_of(0)).value["breakouts_in_move"] == 0                     # more volume, not as much
+    assert young(1, volume_of(1)).value["breakouts_in_move"] == 1
+    # the move begins at the lowest close of the window that sits under its own average, not at the lowest close
+    bars = ideal_bars()
+    closes = [94.0] * 52 + [95.0] + [101.0] * 17 + [96.0] + [101.0] * 9
+    for i, c in enumerate(closes):
+        bars[i] = bar(c, c + 0.8, c - 0.8, c, bars[i][4])
+    t = len(bars) - 1
+    y = check(run(bars), "Y")
+    window = [b[3] for b in bars][t - search:t]
+    assert min(window) == 95.0 and 95.0 > sum(b[3] for b in bars[52 - sma + 1:53]) / sma    # over its own average
+    assert y.value["sessions_since_move_start"] == t - 70                             # the dip to 96, under its own
+
+
+def test_the_day_before_letter_is_a_down_close_or_a_narrow_range():
+    from statistics import median
+    from tests.test_quality import check, ideal_bars, prior_day, run
+    narrow, norm = q("narrow_range_pct_exclusive"), q("narrow_norm_sessions")
+    ordinary, a_plus = asks("N")
+    assert ordinary == f"The session before the burst closed down, or its range is under {narrow:g}% of its close."
+    assert a_plus == f"It closed down and its range is under the median range of the {norm} sessions before it."
+
+    def day(change, range_pct):
+        bars = ideal_bars()
+        prior_day(bars, round(bars[-3][3] + change, 2), range_pct)
+        return bars, check(run(bars), "N")
+    _, at = day(+0.2, narrow)                          # an up close at exactly the line is not narrow: under
+    assert (at.value["prior_range_pct"], at.value["negative"], at.passed) == (narrow, False, False)
+    _, under = day(+0.2, round(narrow - 0.1, 1))
+    assert (under.value["negative"], under.passed, under.a_plus) == (False, True, False)   # narrow alone passes
+    _, wide = day(-0.2, narrow + 0.5)
+    assert (wide.value["negative"], wide.value["narrow"], wide.passed, wide.a_plus) == (True, False, True, False)
+    bars, both = day(-0.2, 1.5)                        # down and narrow, but not under the median before it
+    before = median(round(100 * (b[1] - b[2]) / b[3], 1) for b in bars[-2 - norm:-2])
+    assert both.value["median_range_pct"] == before < 1.5 and both.passed is True and both.a_plus is False
+    ideal = check(run(ideal_bars()), "N")
+    assert ideal.value["negative"] and ideal.value["prior_range_pct"] < ideal.value["median_range_pct"] and ideal.a_plus
+
+
+def test_the_base_letter_asks_what_the_page_says():
+    from tests.test_quality import (bars_with_tightness, base_with_breakdowns, check, frame, ideal_bars, peak_close,
+                                    run, spike_low)
+    low, high, part = q("base_min"), q("base_max"), q("partial_base_min")
+    downs, ratio, give, tight, norm = (q("max_breakdowns"), q("breakdown_ratio"), q("max_giveback"),
+                                       q("max_tightness"), q("tightness_norm_sessions"))
+    plus_give, plus_tight, avg = q("a_plus_max_giveback"), q("a_plus_max_tightness"), q("volume_avg_sessions")
+    ordinary, a_plus = asks("C")
+    assert ordinary == (
+        f"The base is {low} to {high} sessions long, its breakdown days (a close at or under {ratio:g}× the previous "
+        f"close, whatever its volume) number at most {downs}, it gave back at most {give:g} of the leg (the base's "
+        f"high less its low, over the base's high less the leg's low), and its average range is at most {tight:g}× "
+        f"that of the {norm} sessions before it. A base shorter than {low} sessions but of at least {part}, or longer "
+        f"than {high}, that meets the rest is a partial.")
+    assert a_plus == (f"No breakdown day and no day up the burst ratio inside the base, giveback at most "
+                      f"{plus_give:g}, tightness at most {plus_tight:g}, and the base's average volume under the "
+                      f"leg's and under that of the {avg} sessions before the burst.")
+
+    def length(sessions):
+        closes = [round(peak_close() * 0.995, 2)] * (sessions - 1) if sessions <= low else None
+        a = run(ideal_bars(base_quiet=sessions - 1, base_closes=closes))
+        assert a.base["length"] == sessions
+        return check(a, "C").status
+    assert [length(n) for n in (low, high, high + 1, part, part - 1)] == ["PASS", "PASS", "PARTIAL", "PARTIAL", "FAIL"]
+    assert part == low - 1, "so 'shorter than the band but of at least the partial line' is one length"
+
+    def broken(count):
+        return check(run(ideal_bars(leg_steps=[3.0] * 15, base_closes=base_with_breakdowns(count))), "C")
+    one = broken(downs)
+    assert (one.value["breakdowns"], one.passed, one.a_plus) == (downs, True, False)   # at most; and no A+ with one
+    assert broken(downs + 1).passed is False
+    # a breakdown day is counted on the price alone: these fall on the same volume as the session before, which the
+    # breakdown scan would not count, and one a hair over the ratio is not a breakdown
+    bars = ideal_bars(leg_steps=[3.0] * 15, base_closes=base_with_breakdowns(1))
+    drop = 80 + 15 + 3
+    assert bars[drop][4] == bars[drop - 1][4] and scans.breakdown_4pct(frame(bars[:drop + 1])) is None
+    assert round(bars[drop][3] / bars[drop - 1][3], scans.RATIO_DECIMALS) == ratio
+    bars[drop][3] = round(bars[drop - 1][3] * (ratio + 0.0005), 2)
+    assert check(run(bars), "C").value["breakdowns"] == 0
+
+    def gave(target):
+        bars = ideal_bars()
+        spike_low(bars, target)
+        a = run(bars)
+        c = check(a, "C")
+        assert c.value["giveback"] == target == round((a.base["high"] - a.base["low"])
+                                                       / (a.base["high"] - a.leg["low"]), 2)
+        return c
+    assert gave(give).passed is True and gave(round(give + 0.01, 2)).passed is False
+    assert gave(plus_give).a_plus is True and gave(round(plus_give + 0.01, 2)).a_plus is False
+
+    def ranged(target):
+        bars = bars_with_tightness(target)
+        a = run(bars)
+        start = a.base["start"]
+        pcts = [100 * (b[1] - b[2]) / b[3] for b in bars]
+        mean = lambda xs: sum(xs) / len(xs)
+        by_hand = mean([round(p, 1) for p in pcts[start:a.base["end"] + 1]]) / mean([round(p, 1) for p in pcts[start - norm:start]])
+        c = check(a, "C")
+        assert c.value["tightness"] == target == round(by_hand, 2)
+        return c
+    assert ranged(tight).passed is True and ranged(round(tight + 0.01, 2)).passed is False
+    assert ranged(plus_tight).a_plus is True and ranged(round(plus_tight + 0.01, 2)).a_plus is False
+    # no day up the burst ratio inside the base, and the base's volume under the leg's and under the average's
+    closes = base_with_breakdowns(0)
+    closes[5] = round(closes[4] * 0.97, 2)
+    closes[6] = round(closes[5] * 1.042, 2)
+    for i in range(7, 16):
+        closes[i] = round(closes[6] + (0.1 if i % 2 else -0.1), 2)
+    burst = check(run(ideal_bars(leg_steps=[3.0] * 15, base_closes=closes)), "C")
+    assert (burst.value["bursts_in_base"], burst.value["breakdowns"], burst.passed, burst.a_plus) == (1, 0, True, False)
+    loud = check(run(ideal_bars(base_vol=1_600_000)), "C")
+    assert loud.value["base_volume_vs_leg"] >= 1 and loud.passed and not loud.a_plus
+    mid = check(run(ideal_bars(base_vol=1_300_000)), "C")
+    assert mid.value["base_volume_vs_leg"] < 1 <= mid.value["base_volume_vs_avg"] and not mid.a_plus
+    level = check(run(ideal_bars(base_vol=1_500_000, pre_vol=1_500_000)), "C")
+    assert level.value["base_volume_vs_leg"] == level.value["base_volume_vs_avg"] == 1.0 and not level.a_plus  # under
+    assert check(run(ideal_bars(base_vol=1_200_000)), "C").a_plus is True
+
+
+def test_the_close_letter_reads_the_close_position_and_the_open():
+    from tests.test_quality import bar, check, ideal_bars, run
+    line_, plus, part = q("min_close_pos"), q("a_plus_close_pos"), q("partial_close_pos")
+    ordinary, a_plus = asks("H")
+    assert ordinary == ("The close is above the open, at a close position -- where the close sits in the day's "
+                        f"range, from its low to its high -- of at least {line_:g}. Above the open and from {part:g} "
+                        "it is a partial.")
+    assert a_plus == f"A close position of at least {plus:g}."
+
+    def close(position):
+        bars = ideal_bars(close_pos=position)
+        o, h, l, c, v = bars[-1]
+        got = check(run(bars), "H")
+        assert got.value["close_pos"] == position == round((c - l) / (h - l), 2)       # from its low to its high
+        return got.status, got.a_plus
+    under = lambda x: round(x - 0.01, 2)
+    assert [close(p) for p in (plus, under(plus), line_, under(line_), part, under(part))] == [
+        ("PASS", True), ("PASS", False), ("PASS", False), ("PARTIAL", False), ("PARTIAL", False), ("FAIL", False)]
+    bars = ideal_bars()
+    o, h, l, c, v = bars[-1]
+    bars[-1] = bar(c, h, l, c, v)                      # the same close position, opened where it closed
+    flat = check(run(bars), "H")
+    assert flat.value["close_pos"] >= plus and flat.value["close_above_open"] is False
+    assert flat.passed is False and not flat.partial
+
+
+def test_the_range_letter_compares_the_days_range_with_the_sessions_before_it():
+    from tests.test_quality import bar, check, ideal_bars, run
+    short, long_, times = q("re_window"), q("re_window_long"), q("min_range_expansion")
+    ordinary, a_plus = asks("RE")
+    assert ordinary == (f"The burst day's range, as a share of its close, is at least {times:g}× the largest of the "
+                        f"prior {short} sessions'.")
+    assert a_plus == f"Also of the prior {long_} sessions'."
+    bars = ideal_bars(base_range=1.2, prior_range=1.2, burst_range_pct=1.4)
+    pcts = [round(100 * (b[1] - b[2]) / b[3], 1) for b in bars]
+    at = check(run(bars), "RE")
+    assert pcts[-1] == max(pcts[-1 - short:-1]) and at.value["vs_prior_5"] == times                 # as a share of its close
+    assert at.passed is True and at.a_plus is True                                                  # at least: the line
+    under = check(run(ideal_bars(base_range=1.2, prior_range=1.2, burst_range_pct=1.3)), "RE")
+    assert under.value["vs_prior_5"] < times and under.passed is False
+    bars = ideal_bars(burst_range_pct=1.5)
+    wide = len(bars) - 1 - long_ + 1                   # inside the longer window and outside the shorter
+    assert len(bars) - 1 - long_ <= wide < len(bars) - 1 - short
+    c = bars[wide][3]
+    bars[wide] = bar(bars[wide - 1][3], round(c * 1.01, 2), round(c * 0.99, 2), c, bars[wide][4])
+    only = check(run(bars), "RE")
+    assert only.value["vs_prior_5"] >= times > only.value["vs_prior_10"] and only.passed is True and only.a_plus is False
+
+
+def test_the_volume_letter_asks_more_than_the_session_before_and_more_over_a_long_base():
+    from tests.test_quality import check, ideal_bars, run
+    long_base, times, avg, top, rank = (q("cv_base_sessions_exclusive"), q("cv_min_volume"), q("volume_avg_sessions"),
+                                        q("a_plus_max_volume_rank"), q("volume_rank_sessions"))
+    ordinary, a_plus = asks("VOL")
+    assert ordinary == (f"Volume is above the previous session's. When the base is longer than {long_base} sessions, "
+                        f"it must also be at least {times:g}× the average of the {avg} sessions before the burst.")
+    assert a_plus == f"Its volume ranks in the top {top} of the last {rank} sessions."
+    same = check(run(ideal_bars(burst_vol=600_000)), "VOL")
+    assert same.value["volume_vs_prior"] == 1.0 and same.passed is False                 # above, not as much
+    assert check(run(ideal_bars(burst_vol=600_001)), "VOL").passed is True
+
+    def over_a_base_of(sessions, volume):
+        bars = ideal_bars(base_quiet=sessions - 1, burst_vol=volume)
+        a = run(bars)
+        assert a.base["length"] == sessions
+        return bars, check(a, "VOL")
+    bars, at = over_a_base_of(long_base + 1, 1_461_000)
+    mean = sum(b[4] for b in bars[-1 - avg:-1]) / avg                                    # the sessions before the burst
+    assert bars[-1][4] == times * mean and at.value["cv_required"] is True and at.passed is True   # at least
+    _, under = over_a_base_of(long_base + 1, 1_450_000)
+    assert under.value["volume_vs_prior"] > 1 and under.value["volume_vs_avg50"] < times and under.passed is False
+    _, exact = over_a_base_of(long_base, 700_000)                                        # longer than, not as long
+    assert exact.value["cv_required"] is False and exact.passed is True
+    for loud, ranked in ((top - 1, True), (top, False)):
+        vols = [1_500_000.0] * 15
+        vols[:loud] = [5_000_000.0] * loud
+        v = check(run(ideal_bars(leg_vols=vols)), "VOL")
+        assert v.value["volume_rank_60"] == loud + 1 and v.passed and v.a_plus is ranked
+    # the last sessions, the burst day among them: a louder bar that many sessions back is outside the count
+    vols = [5_000_000.0] * (top - 1) + [1_500_000.0] * (15 - top + 1)
+    for back, want in ((rank, top), (rank - 1, top + 1)):
+        bars = ideal_bars(leg_vols=vols)
+        bars[len(bars) - 1 - back][4] = 5_000_000.0
+        assert check(run(bars), "VOL").value["volume_rank_60"] == want
+
+
+def test_the_constants_table_lists_each_letters_archived_constants():
+    rows = table(FULL, "checklist", "The constants behind each letter")
+    assert [row[0] for row in rows] == list(CHECKLIST_LETTERS)
+    for (letter, cell), keys, (ordinary, a_plus) in zip(rows, sp.LETTER_KEYS, sp.LETTER_WORDS):
+        assert cell == "; ".join(f"{key} = {json.dumps(q(key))}" for key in keys), letter
+        named = {name for template in (ordinary, a_plus) for _, name, _, _ in Formatter().parse(template) if name}
+        # a letter's row lists the constants its own sentences print (the base's A+ borrows the volume letter's
+        # average, and the second-day letter's veto line is printed with the vetoes)
+        assert named - {"volume_avg_sessions"} <= set(keys) <= named | {"veto_up_days"}, letter
+    assert len({key for keys in sp.LETTER_KEYS for key in keys}) == sum(len(keys) for keys in sp.LETTER_KEYS)
+
+
+def test_the_bands_and_the_gate_letters_are_the_records_and_grade_as_the_checklist_does():
+    bands = [tuple(b) for b in FULL["rules"]["provenance"]["grade_bands"]]
+    gates, cap = FULL["rules"]["provenance"]["quality_gate_letters"], FULL["rules"]["provenance"]["quality_gate_cap"]
+    need = q("min_a_plus_letters")
+    said = line(FULL, "checklist", "A passed letter earns its points")
+    (top_floor, top), (_, second) = bands[0], bands[1]
+    assert said == (
+        "A passed letter earns its points, a partial half. Bands: "
+        + ", ".join(f"{grade} from {floor:g}" for floor, grade in bands) + f", {grader.SKIP} under {bands[-1][0]:g}. "
+        f"{top} also needs {need} checks at their A+ standard, and is {second} without them; the top bands "
+        f"({', '.join(g for _, g in bands[:[g for _, g in bands].index(cap)])}) need {' and '.join(gates)} passed "
+        f"outright or the grade is capped at {cap}. The weighting is this project's: Bonde publishes no weights or "
+        "pass count.")
+    assert bands == [tuple(b) for b in grader.GRADE_BANDS] and tuple(gates) == quality.GRADE_GATE_LETTERS
+    assert cap == quality.GATE_CAP and need == quality.MIN_A_PLUS_LETTERS
+    every = len(CHECKLIST_LETTERS)
+    for floor, grade in bands:                         # from: a band's floor earns the band, a step under it does not
+        assert quality.grade_of(floor, every, False) == grade
+        assert quality.grade_of(floor - 0.25, every, False) != grade
+    assert quality.grade_of(bands[-1][0] - 0.25, every, False) == grader.SKIP
+    assert quality.grade_of(top_floor, need, False) == top and quality.grade_of(top_floor, need - 1, False) == second
+    gated = [g for _, g in bands[:[g for _, g in bands].index(cap)]]
+    for floor, grade in bands:                         # the gate letters guard the bands over the cap, and no other
+        assert quality.grade_of(floor, every, False, False) == (cap if grade in gated else grade)
+    # the gate is those letters passed outright: a partial close on a frame that scores into the top band is capped
+    from tests.test_quality import check, ideal_bars, run, up_days
+    partial = run(ideal_bars(close_pos=round(q("min_close_pos") - 0.05, 2)))
+    assert check(partial, "H").status == "PARTIAL" and partial.score >= top_floor and partial.grade == cap
+    bars = ideal_bars()
+    up_days(bars, [1.1] * (q("max_up_run") + 1))
+    failed = run(bars)
+    assert check(failed, "2").passed is False and failed.vetoes == [] and failed.score >= bands[1][0]
+    assert failed.grade == cap
+    # the record's own bands, letters and cap print, each in its place
+    with edits(FULL, (("rules", "provenance", "grade_bands"), [[9.5, "A+"], [8.25, "A"], [7, "B"], [5.5, "C"]]),
+               (("rules", "provenance", "quality_gate_letters"), ["L", "Y"]),
+               (("rules", "provenance", "quality_gate_cap"), "A"),
+               (("rules", "quality", "min_a_plus_letters"), 6)):
+        moved = line(FULL, "checklist", "A passed letter earns its points")
+        assert ("Bands: A+ from 9.5, A from 8.25, B from 7, C from 5.5, skip under 5.5. A+ also needs 6 checks at "
+                "their A+ standard, and is A without them; the top bands (A+) need L and Y passed outright or the "
+                "grade is capped at A.") in moved
+
+
+def test_the_two_vetoes_fire_as_the_page_says_and_make_the_grade_skip():
+    from tests.test_quality import CHOP_BOTH_FAIL, check, ideal_bars, run, steps_from, up_days
+    closes, er, r2, shortest = q("veto_up_days"), q("min_er"), q("min_r2"), q("min_leg_sessions")
+    recorded = {}
+    for burst in FULL["bursts"]:
+        for c in burst["quality"]["checks"]:
+            recorded.setdefault(c["key"], c)
+    assert line(FULL, "checklist", "Vetoes (") == (
+        f"Vetoes ({', '.join(quality.VETO_NAMES)}): {quality.VETO_UP_DAYS_NAME} at {closes} or more rising closes in a "
+        f"row into the burst, of any size; {quality.VETO_NOT_LINEAR} when the prior leg's efficiency ratio is under "
+        f"{er:g} and its R² under {r2:g} (either at its line passes; a leg of fewer than {shortest} sessions is "
+        f"unmeasured, and no veto). A veto makes the grade {grader.SKIP} whatever the score. Tonight's records state "
+        f"them as: 2 — {recorded['two_days']['threshold']}; L — {recorded['linearity']['threshold']}.")
+
+    def rising(count):
+        bars = ideal_bars()
+        up_days(bars, [0.2] * count)                   # of any size: none of these counts as an up day for letter 2
+        return run(bars)
+    vetoed, clear = rising(closes), rising(closes - 1)
+    assert check(vetoed, "2").value["up_closes"] == closes and check(vetoed, "2").passed is True
+    assert vetoed.vetoes == [quality.VETO_UP_DAYS_NAME] and vetoed.grade == grader.SKIP
+    assert vetoed.score == sum(quality.WEIGHTS.values()), "whatever the score: this frame scores every point"
+    assert clear.vetoes == [] and clear.grade != grader.SKIP
+    chop = run(ideal_bars(leg_steps=steps_from(CHOP_BOTH_FAIL)))
+    assert chop.vetoes == [quality.VETO_NOT_LINEAR] and chop.grade == grader.SKIP
+    for either in (L_ER_AT, L_R2_AT):                  # either at its line passes, and is no veto
+        assert run(ideal_bars(leg_steps=steps_from(either))).vetoes == []
+    for neither in (L_ER_UNDER, L_R2_UNDER):
+        assert run(ideal_bars(leg_steps=steps_from(neither))).vetoes == [quality.VETO_NOT_LINEAR]
+    short = run(ideal_bars(leg_steps=[5.0] * (shortest - 2)))
+    assert check(short, "L").passed is None and short.vetoes == []
+    assert quality.grade_of(sum(quality.WEIGHTS.values()), len(CHECKLIST_LETTERS), True) == grader.SKIP
+    with edited(FULL, ("bursts",), []):                # no candidate, so no recorded words to quote
+        assert line(FULL, "checklist", "Vetoes (").endswith("A veto makes the grade skip whatever the score.")
+
+
+def test_what_is_noted_on_each_row_is_noted_as_the_page_says_and_decides_nothing():
+    from tests.test_quality import breakout_leg, ideal_bars, run
+    said = items(FULL, "checklist")[-4:]
+    sma, run_up = q("extension_sma_sessions"), q("run_up_sessions")
+    cheap, gain = q("low_price_exclusive"), q("high_gain_pct")
+    last, within, later = q("history_max_breakouts"), q("history_sessions"), q("history_follow_sessions")
+    fast, quick = q("fast_leg_min_gain_pct"), q("fast_leg_max_sessions")
+    assert said == [
+        f"Extension over the {sma}-session average, and the run-up over {run_up} sessions.",
+        f"A price under ${cheap:,.2f}, and a burst day up {gain:g}% or more.",
+        f"Of the last {last} earlier burst days in {within} sessions, how many closed higher {later} sessions later.",
+        f"A leg of {fast:g}% or more in {quick} sessions or fewer."]
+    assert lines_of(FULL, "checklist")[-5] == "Noted on each row, deciding nothing"
+    bars = ideal_bars()
+    closes = [b[3] for b in bars]
+    extension = round(100 * (closes[-1] / (sum(closes[-sma:]) / sma) - 1), 1)
+    ran = round(100 * (closes[-1] / closes[-1 - run_up] - 1), 1)
+    ideal = run(bars)
+    assert f"extension: close {extension}% vs its {sma}-SMA, {ran}% over {run_up} sessions" in ideal.notes
+    at, under = run(ideal_bars(burst_gain=gain)), run(ideal_bars(burst_gain=round(gain - 0.1, 1)))
+    assert at.burst["gain_pct"] == gain and any("worst cell" in n for n in at.notes)             # or more
+    assert not any("worst cell" in n for n in under.notes)
+    assert (at.grade, at.score, at.vetoes) == (under.grade, under.score, under.vetoes)             # deciding nothing
+
+    def priced(close):
+        scale = close / bars[-1][3]
+        return run([[round(x * scale, 4) if i < 4 else x for i, x in enumerate(b)] for b in bars])
+    assert any("explosive" in n for n in priced(cheap - 0.01).notes)
+    assert not any("explosive" in n for n in priced(cheap).notes)                                  # under, not at
+    steps, vols = breakout_leg(2)
+    worked = run(ideal_bars(leg_steps=steps, leg_vols=vols))
+    assert any(n.startswith(f"prior breakouts worked 2 of 2 (closed higher {later} sessions later, last {last} in "
+                            f"{within} sessions)") for n in worked.notes)
+    assert not any(n.startswith("prior breakouts") for n in ideal.notes)
+    quick_leg = run(ideal_bars(leg_steps=[2.0] * (quick - 1)))
+    assert quick_leg.leg["length"] == quick and quick_leg.leg["gain_pct"] >= fast
+    assert any("first leg of" in n for n in quick_leg.notes)                                       # or fewer
+    longer = run(ideal_bars(leg_steps=[2.2] * quick))
+    assert longer.leg["length"] == quick + 1 and longer.leg["gain_pct"] >= fast
+    assert not any("first leg of" in n for n in longer.notes)
+    slower = run(ideal_bars(leg_steps=[1.5] * (quick - 1)))
+    assert slower.leg["gain_pct"] < fast and not any("first leg of" in n for n in slower.notes)
+
+
+# ---------------------------------------------------------------------- admission ----
+def _routed(scan: str, **passed) -> dict:
+    """A candidate row as the admission reads one: its route and its two expansion checks."""
+    return {"ticker": "T", "scan": scan, "quality": {"checks": [
+        {"letter": letter, "key": key, "passed": passed.get(letter, True)} for letter, key in admission.DOLLAR_CHECKS]}}
+
+
+def test_the_admission_admits_the_burst_routes_and_a_dollar_day_with_both_checks():
+    rules = FULL["rules"]["admission"]
+    lines = lines_of(FULL, "admission")
+    assert lines[0] == f"{rules['policy']} (version {rules['version']}), the owner's decision."
+    said = items(FULL, "admission")
+    assert said == [
+        f"A candidate the burst scan found (a route of {', '.join(rules['burst_routes'])}) is admitted.",
+        "A candidate only the dollar scan found is admitted only when its checklist checks RE (range expansion) and "
+        "VOL (higher volume) passed. A check that could not be read is not a pass.",
+        "A candidate that is not admitted keeps its checklist grade as research. It gets no plan, no ticket and no "
+        "chart read. Admission is never a grade."]
+    assert rules["dollar_checks"] == [letter for letter, _ in admission.DOLLAR_CHECKS] == ["RE", "VOL"]
+    assert dict(admission.DOLLAR_CHECKS) == {"RE": "range_expansion", "VOL": "higher_volume"}
+    for route in rules["burst_routes"]:                # a burst route is admitted whatever its checks
+        assert admission.block(_routed(route, RE=False, VOL=False))["admitted"] is True
+    dollar = admission.DOLLAR_ROUTE
+    assert dollar not in rules["burst_routes"]
+    assert admission.block(_routed(dollar))["admitted"] is True
+    for letter in rules["dollar_checks"]:              # each check alone stops it, failed or unread
+        assert admission.block(_routed(dollar, **{letter: False}))["admitted"] is False
+        assert admission.block(_routed(dollar, **{letter: None}))["admitted"] is False
+    assert admission.block({"ticker": "T", "scan": dollar, "quality": {"checks": []}})["admitted"] is False
+
+
+def test_a_name_the_admission_stops_keeps_its_grade_and_gets_no_plan_and_no_read():
+    session = date.fromisoformat(FULL["run"]["session"])
+    ticket = copy.deepcopy(next(b for b in FULL["bursts"] if b["ticker"] in FULL["trades"]))
+    stopped = copy.deepcopy(ticket)
+    stopped["scan"] = admission.DOLLAR_ROUTE
+    for c in stopped["quality"]["checks"]:
+        if c["letter"] == "RE":
+            c["passed"], c["status"] = False, "FAIL"
+    stopped["admission"] = admission.block(stopped)
+    assert stopped["admission"]["admitted"] is False
+    grade = stopped["grade"]
+    band = tuple(FULL["rules"]["pipeline"]["trade_grades"])
+    for row, planned in ((ticket, True), (stopped, False)):
+        trades, _, _ = pipeline._make_plans([row], plan.Account(), FULL["breadth"]["regime"], 0, session,
+                                            require_reader=True)
+        assert (row["plan"] is not None) is planned and (trades == [row["ticker"]]) is planned
+    assert stopped["grade"] == grade and "grade" not in stopped["admission"]          # admission is never a grade
+    decisions, chosen = review_selection.select([stopped], session, max_reads=FULL["rules"]["pipeline"]["max_reads"],
+                                                admitted=band, research_grades=band)
+    assert chosen == [] and decisions[stopped["ticker"]]["research_pool"] is False     # no chart read, research or not
+    assert decisions[stopped["ticker"]]["blockers"] == [review_selection.ROUTE_BLOCKER]
+
+
+def test_a_record_from_before_the_admission_says_it_did_not_exist():
+    with edited(FULL, ("rules", "admission")):
+        assert lines_of(FULL, "admission") == [
+            "This record's rules archive no admission family: the discovery admission did not exist when it was made, "
+            "and none of the code's numbers for it are printed."]
+
+
+# -------------------------------------------------------------------- chart reads ----
+from tests.test_grader import claude  # noqa: E402,F401  the scripted chart-reader double, a fixture
+
+
+def _feasible(ticker: str, grade: str = "A+", score: float = 9.0) -> dict:
+    """A row the review selection reads as feasible: in the band, no veto, admitted, a preview with an order."""
+    row = {"ticker": ticker, "grade_mechanical": grade, "grade": grade, "score": score, "vetoes": [],
+           "scan": admission.BURST_ROUTES[0], "quality": {"checks": []},
+           "plan": {"kind": "burst", "eligible": True, "shares": 5, "action": plan.ORDER_ACTIONS[0],
+                    "event_risk": {"blocked": False}}}
+    row["admission"] = admission.block(row)
+    return row
+
+
+def _dollar_only(row: dict) -> None:
+    row["scan"] = admission.DOLLAR_ROUTE
+    row["admission"] = admission.block(row)
+
+
+#: what fails each condition of a feasible candidate, stated in the row's own fields
+INFEASIBLE = {
+    "grade_not_admitted": lambda row: row.update(grade_mechanical="B", grade="B"),
+    "quality_veto": lambda row: row.update(vetoes=[quality.VETO_UP_DAYS_NAME]),
+    "route_not_admitted": _dollar_only,
+    "preview_unavailable": lambda row: row.update(plan=None),
+    "known_event": lambda row: row["plan"].update(event_risk={"blocked": True}),
+    "plan_withheld": lambda row: row["plan"].update(eligible=False),
+    "no_whole_share": lambda row: row["plan"].update(shares=0),
+    "no_order": lambda row: row["plan"].update(action="no_order"),
+}
+
+
+def _selection(rows, *, reads=None, admitted=None, research=None, policy=None):
+    rules = FULL["rules"]
+    band = tuple(rules["pipeline"]["trade_grades"])
+    return review_selection.select(
+        rows, FULL["run"]["session"], max_reads=rules["pipeline"]["max_reads"] if reads is None else reads,
+        admitted=band if admitted is None else admitted, research_grades=band if research is None else research,
+        policy=policy or rules["review_selection"]["policy"])
+
+
+def test_the_selection_reads_feasible_candidates_first_in_the_records_order_up_to_the_budget():
+    rules, budget = FULL["rules"]["review_selection"], FULL["rules"]["pipeline"]["max_reads"]
+    assert lines_of(FULL, "reader")[0] == (f"{rules['policy']} (version {rules['version']}) chooses which candidates "
+                                           f"the chart reader reads, at most {budget} a night.")
+    conditions = [sp.FEASIBLE_WORDS[b] for b in review_selection.BLOCKERS_BY_POLICY[rules["policy"]]]
+    assert items(FULL, "reader")[0] == (
+        f"The feasible candidates come before any other, in the order {rules['order']} (grades ranked "
+        f"{' over '.join(rules['grade_order'])}). A candidate is feasible when all of these hold: "
+        f"{'; '.join(conditions)} (review_selection.blockers()). In the record's words, feasibility is: "
+        f"{rules['feasibility']}.")
+    assert rules["order"] == "mechanical_grade,descending_score,ticker"
+    # the order: the better mechanical grade, then the higher score, then the ticker; a name that is not feasible
+    # waits behind every feasible one whatever it scored
+    rows = [_feasible("Z", "A+", 8.0), _feasible("M", "A+", 9.5), _feasible("C", "A+", 9.5), _feasible("B", "A", 9.9),
+            _feasible("R", "A+", 9.9)]
+    INFEASIBLE["quality_veto"](rows[-1])
+    decisions, chosen = _selection(rows)
+    assert chosen == ["C", "M", "Z", "B", "R"] and decisions["R"]["feasible"] is False
+    assert rules["grade_order"] == list(grader.GRADES)
+    # each condition, alone, is what makes a candidate infeasible, and the page lists the policy's own
+    assert review_selection.blockers(_feasible("T"), ("A+", "A"), policy=rules["policy"]) == []
+    assert list(INFEASIBLE) == list(review_selection.BLOCKERS_BY_POLICY[rules["policy"]]) == list(sp.FEASIBLE_WORDS)
+    for blocker, fail in INFEASIBLE.items():
+        row = _feasible("T")
+        fail(row)
+        assert review_selection.blockers(row, ("A+", "A"), policy=rules["policy"]) == [blocker], blocker
+    # at most the budget: the feasible candidates past it are not read, and no research read is added to them
+    many = [_feasible(f"T{n:02d}") for n in range(budget + 2)] + [_feasible("VETO")]
+    INFEASIBLE["quality_veto"](many[-1])
+    decisions, chosen = _selection(many)
+    assert chosen == [f"T{n:02d}" for n in range(budget)]
+    assert decisions[f"T{budget:02d}"]["selected"] is False and decisions["VETO"]["selected"] is False
+
+
+def test_the_research_reads_are_the_ranked_one_and_the_rotation_and_make_no_ticket_by_themselves():
+    rules = FULL["rules"]["review_selection"]
+    most, ranked = rules["research_max"], rules["ranked_research"]
+    assert items(FULL, "reader")[1] == (
+        f"Then at most {most} research reads, {ranked} by rank and the rest by the rotation {rules['rotation']}, "
+        f"from the pool: {rules['research_pool']}. A research read cannot produce a ticket by itself.")
+    assert rules["rotation"] == "sha256(policy|measured_session|ticker),ticker" and (most, ranked) == (2, 1)
+    session, policy = FULL["run"]["session"], rules["policy"]
+    digest = lambda t: hashlib.sha256(f"{policy}|{session}|{t}".encode()).hexdigest()
+    # six names of the pool, scored so that the rank and the rotation disagree about every one of them
+    by_digest = sorted(("QA", "QB", "QC", "QD", "QE", "QF"), key=lambda t: (digest(t), t))
+    pool = [_feasible(t, "A+", 9.0 - n / 10) for n, t in enumerate(reversed(by_digest))]
+    for row in pool:
+        INFEASIBLE["plan_withheld"](row)
+    decisions, chosen = _selection(pool)
+    rotated = by_digest[:most - ranked]
+    assert chosen == [row["ticker"] for row in pool[:ranked]] + rotated and len(chosen) == most
+    assert rotated != [row["ticker"] for row in pool[ranked:most]], "the rank would have chosen another name"
+    assert [decisions[t]["purpose"] for t in chosen] == ["research_ranked"] + ["research_rotating"] * (most - ranked)
+    # the pool: an infeasible name whose mechanical grade is a trade grade and that the admission admits
+    band = tuple(FULL["rules"]["pipeline"]["trade_grades"])
+    yellow = tuple(FULL["rules"]["pipeline"]["yellow_grades"])
+    below = next(g for g in band if g not in yellow)
+    out_of_band, stopped, low = _feasible("BAND", below), _feasible("ROUTE"), _feasible("LOW", "B")
+    _dollar_only(stopped)
+    INFEASIBLE["plan_withheld"](low)
+    decisions, chosen = _selection([out_of_band, stopped, low], admitted=yellow)
+    assert {t: d["research_pool"] for t, d in decisions.items()} == {"BAND": True, "ROUTE": False, "LOW": False}
+    assert chosen == ["BAND"]
+    # a research read is of a name some gate already stops, and the planner asks that gate again after the read
+    session_date = date.fromisoformat(session)
+    ticket = copy.deepcopy(next(b for b in FULL["bursts"] if b["ticker"] in FULL["trades"]))
+    assert reader_coverage.accepted(ticket)
+    vetoed = copy.deepcopy(ticket)
+    vetoed["vetoes"] = [quality.VETO_UP_DAYS_NAME]
+    for row, planned in ((ticket, True), (vetoed, False)):
+        pipeline._make_plans([row], plan.Account(), FULL["breadth"]["regime"], 0, session_date, require_reader=True)
+        assert (row["plan"] is not None) is planned
+
+
+def test_a_ticket_needs_an_accepted_review_and_the_reader_can_only_lower_a_grade(claude, tmp_path):
+    from tests.test_analyst_prompt import planner_asks
+    from tests.test_grader import SYSTEM, _metrics_of, metrics
+    policy = FULL["rules"]["pipeline"]["reader_policy"]
+    assert line(FULL, "reader", "What a read is needed for") == (
+        f"What a read is needed for ({policy}): a burst ticket needs an accepted review. The reader sees a chart and "
+        "the recorded measurements; it may confirm a grade or lower it and never raise it (grader.final_grade()). A "
+        "name with no accepted review keeps its grade as research and gets no ticket.")
+    for n, mechanical in enumerate(grader.GRADES):     # confirm or lower, never raise
+        for m, returned in enumerate(grader.GRADES):
+            assert grader.final_grade(mechanical, returned) == grader.GRADES[max(n, m)]
+    assert planner_asks(reviewed=True)[0] == "ticket_rule" and planner_asks(reviewed=False) == ["allocation"]
+    unread = copy.deepcopy(next(b for b in FULL["bursts"] if b["ticker"] in FULL["trades"]))
+    unread["claude"] = {**unread["claude"], "source": grader.SOURCE_FALLBACK, "error": "RuntimeError: scripted"}
+    grade = unread["grade"]
+    trades, _, _ = pipeline._make_plans([unread], plan.Account(), FULL["breadth"]["regime"], 0,
+                                        date.fromisoformat(FULL["run"]["session"]), require_reader=True)
+    assert trades == [] and unread["plan"] is None and unread["grade"] == grade
+    # what the reader is sent: the chart, and the recorded measurements
+    chart = tmp_path / "AAA.png"
+    chart.write_bytes(b"\x89PNG\r\n\x1a\n a chart's bytes: the request carries them, the double never looks")
+    sent = metrics()
+    grader.grade_candidate("AAA", sent, str(chart), SYSTEM)
+    content = claude.calls[0]["messages"][0]["content"]
+    assert content[0]["type"] == "image" and _metrics_of(claude.calls[0]) == sent
+
+
+def test_the_request_names_the_scan_that_found_the_candidate_and_which_rules_apply():
+    from src import discovery
+    version = FULL["rules"]["grading"]["discovery_version"]
+    assert line(FULL, "reader", "The request tells the reader") == (
+        "The request tells the reader which scan found the candidate and which of that scan's rules apply to it "
+        f"(discovery contract version {version}).")
+    assert version == discovery.VERSION
+    found = {burst["scan"]: burst for burst in FULL["bursts"]}
+    assert admission.DOLLAR_ROUTE in found, "the fixture night has a name only the dollar scan found"
+    only = discovery.contract(found[admission.DOLLAR_ROUTE])
+    assert only["admitted_by"] == ["dollar"] and set(only["applicable_rules"]) == {"dollar"}
+    assert set(only["inapplicable_rules"]) == {"burst"}                   # the burst scan's rules do not apply to it
+    assert discovery.instruction(only) and "dollar" in discovery.instruction(only)
+
+
+def _finding(criterion: str, letter: str, status: str = "FAIL") -> dict:
+    source, _ = reader_authority.CRITERIA[criterion]
+    return {"criterion": criterion, "source": source, "observation": reader_authority.OBSERVATIONS[criterion][0],
+            "evidence": [{"path": f"checks.{letter}.status", "value": status}]}
+
+
+def _evidence(status: str = "FAIL") -> dict:
+    return {"quality_grade": "A+", "reader_evidence": {"version": reader_authority.VERSION, "checks": {
+        letter: {"status": status, "values": {}} for letter in CHECKLIST_LETTERS}}}
+
+
+def test_a_reply_that_lowers_a_grade_cites_only_what_its_criterion_may_and_is_refused_whole_otherwise(claude, tmp_path):
+    from tests.test_reader_hae_retained import PUBLICATIONS as RETAINED, metrics_of, reply_of, row_of
+    grading = FULL["rules"]["grading"]
+    assert line(FULL, "reader", "A reply that lowers a grade") == (
+        "A reply that lowers a grade must cite recorded evidence its criterion allows (reader authority version "
+        f"{grading['reader_authority_version']}, request version {grading['reader_request_version']}). A reply that "
+        "does not is refused whole (reader_authority.validate()) and is not asked again: the mechanical grade stands "
+        "and no ticket follows. The checks each criterion may cite, in the code as it stands:")
+    rows = table(FULL, "reader", "What each criterion may cite")
+    assert [row[0] for row in rows] == list(reader_authority.CRITERIA) and len(rows) > 1
+    for criterion, cell in rows:                       # the table is what the validator admits, check by check
+        may = cell.split(", ")
+        for letter in CHECKLIST_LETTERS:
+            reply = {"grade": "B", "reason": "a lower grade", "findings": [_finding(criterion, letter)]}
+            if letter in may:
+                assert reader_authority.validate(reply, _evidence(), chart_seen=True)
+            else:
+                with pytest.raises(reader_authority.ReaderAuthorityError, match="evidence outside criterion authority"):
+                    reader_authority.validate(reply, _evidence(), chart_seen=True)
+    assert {letter for _, cell in rows for letter in cell.split(", ")} == set(CHECKLIST_LETTERS)
+    # a lower grade with no finding is refused, and the same grade needs none
+    with pytest.raises(reader_authority.ReaderAuthorityError, match="downgrade lacks source-grounded findings"):
+        reader_authority.validate({"grade": "B", "reason": "lower", "findings": []}, _evidence(), chart_seen=True)
+    assert reader_authority.validate({"grade": "A+", "reason": "", "findings": []}, _evidence(), chart_seen=True) == []
+    # a real refused reply, retained: one call, no second ask, the fallback row, and no ticket under any light
+    pub = RETAINED[0]
+    row = row_of(pub)
+    claude.replies(reply_of(row))
+    chart = tmp_path / "HAE.png"
+    chart.write_bytes(b"\x89PNG\r\n\x1a\n a chart's bytes")
+    result = grader.grade_candidate("HAE", metrics_of(row), str(chart), "system prompt")
+    assert len(claude.calls) == 1 and result["provenance"]["source"] == grader.SOURCE_FALLBACK
+    assert "evidence outside criterion authority" in result["provenance"]["error"]
+    mechanical = row["grade_mechanical"]
+    assert row["grade"] == mechanical, "the mechanical grade stands"
+    trades, _, _ = pipeline.make_plans([row], {}, plan.Account(**pub["account"]), {"verdict": "green", "size_multiplier": 1.0},
+                                       0, date(2026, 10, 8))
+    assert trades == [] and row["plan"] is None
+    with edited(FULL, ("rules", "pipeline", "reader_policy")):               # before the accepted-review rule
+        assert "the mechanical grade stands. The checks" in line(FULL, "reader", "A reply that lowers a grade")
+
+
+def test_a_failed_request_is_retried_and_a_refused_one_is_not(claude):
+    from tests.test_grader import REFUSED_REQUEST, SYSTEM, candidates, metrics
+    assert line(FULL, "reader", "A request that fails in transit") == (
+        f"A request that fails in transit is tried at most {grader.ATTEMPTS} times; a request the API refuses as "
+        f"invalid is not retried, and after {grader.REQUEST_OUTAGE_AFTER} refused alike the rest are not asked.")
+    claude.replies(RuntimeError("Error code: 503 - overloaded"))
+    grader.grade_candidate("AAA", metrics(), None, SYSTEM)
+    assert len(claude.calls) == grader.ATTEMPTS
+    claude.calls.clear()
+    claude.replies(RuntimeError(REFUSED_REQUEST))
+    grader.grade_candidate("AAA", metrics(), None, SYSTEM)
+    assert len(claude.calls) == 1
+    claude.calls.clear()
+    names = grader.REQUEST_OUTAGE_AFTER + 3
+    rows = grader.grade_all(candidates(*[9] * names), SYSTEM, max_calls=names)
+    assert len(claude.calls) == grader.REQUEST_OUTAGE_AFTER                  # the rest are not asked
+    assert [len(r["provenance"].get("attempts") or []) for r in rows] == \
+        [1] * grader.REQUEST_OUTAGE_AFTER + [0] * (names - grader.REQUEST_OUTAGE_AFTER)
+
+
+def _reads(refused: int, requested: int, *, other: int = 0, grade: str = "B") -> dict:
+    """A night's reads block: ``refused`` replies refused by reader authority, ``other`` lost another way."""
+    rules = FULL["rules"]["pipeline"]
+    lost = [{"source": "fallback", "error": grader._error_text(reader_authority.ReaderAuthorityError("refused"))}] * refused \
+        + [{"source": "fallback", "error": grader._error_text(grader.ScoreFormatError("no scoreable JSON object"))}] * other
+    rows = [{"ticker": f"T{i}", "grade": grade, "vetoes": [], "claude": lost[i] if i < len(lost) else {"source": "claude"}}
+            for i in range(requested)]
+    return reader_coverage.reads(rows, admitted_grades=tuple(rules["trade_grades"]),
+                                 refusal_fraction=rules["reader_refusal_fraction"],
+                                 refusal_min=rules["reader_refusal_min"], version=rules["reads_version"])
+
+
+def test_refused_replies_are_tolerated_up_to_the_records_share_and_its_floor():
+    rules = FULL["rules"]["pipeline"]
+    share, floor = rules["reader_refusal_fraction"], rules["reader_refusal_min"]
+    assert line(FULL, "reader", "Status only:") == (
+        f"Status only: refused replies up to {share * 100:g}% of the night's reads, rounded down -- or up to {floor} "
+        "where that is more, a floor that never reaches every read -- do not degrade the night, while every other "
+        "read was accepted and no refused name is a name the light would have planned. A night with no accepted read "
+        "is unavailable, whatever refused it.")
+    budget = rules["max_reads"]
+    most = math.floor(budget * share)
+    assert most > floor and (budget + 1) * share != math.floor((budget + 1) * share)
+    assert _reads(most, budget)["verdict"] == "tolerated" and _reads(most + 1, budget)["verdict"] == "partial"
+    assert _reads(most, budget + 1)["verdict"] == "tolerated"                  # rounded down: a part of a read is none
+    assert _reads(most + 1, budget + 1)["verdict"] == "partial"
+    few = floor + 1                                    # too few reads for the share to reach one: the floor does
+    assert math.floor(few * share) < floor and _reads(floor, few)["verdict"] == "tolerated"
+    assert _reads(few, few)["verdict"] == "unavailable" and _reads(floor, floor)["verdict"] == "unavailable"
+    assert reader_coverage._limit(floor, share, floor) == floor - 1          # never every read
+    assert _reads(1, budget, other=1)["verdict"] == "partial"                  # another read was lost another way
+    in_band = rules["trade_grades"][0]
+    planned = _reads(1, budget, grade=in_band)                                 # the light would have planned it
+    assert planned["refused_admissible"] == ["T0"] and planned["verdict"] == "partial"
+    with edited(FULL, ("rules", "pipeline", "reader_refusal_min")):          # a record from before the floor
+        said = line(FULL, "reader", "Status only:")
+        assert "rounded down do not degrade the night" in said and "floor that never" not in said
+        assert said.endswith("This record's rules archive no pipeline.reader_refusal_min: a floor under that share "
+                             "of the reads did not exist when it was made.")
+    assert reader_coverage._limit(few, share) == 0, "and without a floor the share alone tolerates none of so few"
+
+
+def test_tonights_reads_line_is_the_records_own_counts_each_in_its_place():
+    assert line(FULL, "reader", "Tonight: the model") == (
+        "Tonight: the model claude-sonnet-4-6; 4 of 4 reads done (the reads block's verdict: complete); of 7 "
+        "discovered, 3 feasible, 1 in the research pool, 4 requested, 8 reads unused.")
+    run = FULL["run"]
+    assert (run["model"], run["reads"]["done"], run["reads"]["requested"], run["reads"]["verdict"]) == \
+        ("claude-sonnet-4-6", 4, 4, "complete")
+    told = {"discovered": 31, "feasible": 17, "research_pool": 5, "requested": 9, "unused_capacity": 3}
+    with edits(FULL, (("run", "model"), "another-model"), (("run", "reads", "done"), 6),
+               (("run", "reads", "requested"), 11), (("run", "reads", "verdict"), "partial"),
+               *[(("run", "review_selection", key), value) for key, value in told.items()]):
+        assert line(FULL, "reader", "Tonight: the model") == (
+            "Tonight: the model another-model; 6 of 11 reads done (the reads block's verdict: partial); of 31 "
+            "discovered, 17 feasible, 5 in the research pool, 9 requested, 3 reads unused.")
+    with edits(FULL, (("run", "reads"), {}), (("run", "review_selection"), {})):
+        assert not [ln for ln in lines_of(FULL, "reader") if ln.startswith("Tonight: the model")]
+
+
+# ---------------------------------------------------------------------- the gates ----
+GATE_OPENS = {key: words for key, words, _, _, _ in sp.GATES}
+
+
+def gate_lines(data: dict) -> dict:
+    """The page's gates, in the page's order: each gate's key by the words its line opens with."""
+    out = {}
+    for said in items(data, "gates"):
+        named = [key for key, words in GATE_OPENS.items() if said.startswith(words)]
+        assert len(named) == 1 and named[0] not in out, said
+        out[named[0]] = said
+    return out
+
+
+def _sized(shares: int = 10, **over) -> dict:
+    """A constructed burst plan as the allocation reads one."""
+    return {"ticker": "AAA", "kind": "burst", "eligible": True, "action": plan.ORDER_ACTIONS[0], "shares": shares,
+            "position_usd": 500.0, "risk_usd": 20.0, "risk_per_share": 2.0, **over}
+
+
+def _stage(p: dict, *, held: int = 0, occupied=(), committed: float = 0.0) -> str:
+    """Where the funnel names a constructed plan, after the allocation's own budget."""
+    budget = plan.cash_budget([p], plan.Account(), open_positions=held, open_committed_usd=committed,
+                              open_symbols=occupied)
+    return funnel_rules._planned_stage(allocation.apply(p, budget), budget, [], "burst", p["ticker"])
+
+
+def test_the_gates_are_listed_in_the_order_the_run_asks_them():
+    from tests.test_analyst_prompt import gate_decisions
+    said = gate_lines(FULL)
+    assert list(said) == [key for key, *_ in sp.GATES] == [
+        "grade", "veto", "route", "review", "ticket_rule", "whole_share", "event", "allocation"]
+    assert line(FULL, "gates", "A reaction candidate gets a ticket only when") == (
+        "A reaction candidate gets a ticket only when it passes every gate, in this order (pipeline._make_plans(), "
+        "then the allocation):")
+    order = list(said)
+    for first, second in gate_decisions():             # the funnel's first four, and the planner's own call order
+        assert order.index(first) < order.index(second), (first, second)
+    # the whole share: the ticket rule sizes the ticket as it writes it, before the registry is asked, and a
+    # ticket it withholds is refused whatever it would have sized to
+    assert said["whole_share"].startswith("Its risk budget buys a whole share at the limit; the ticket rule sizes "
+                                          "the ticket as it writes it.")
+    poor = plan.Account(equity=100.0)
+    sized_before = {}
+    real = event_risk.apply
+
+    def asked(planned, ticker, session, **more):
+        sized_before[ticker] = (planned["shares"], planned["action"])
+        return real(planned, ticker, session, **more)
+    row = copy.deepcopy(next(b for b in FULL["bursts"] if b["ticker"] in FULL["trades"]))
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(event_risk, "apply", asked)
+        trades, _, budget = pipeline._make_plans([row], poor, FULL["breadth"]["regime"], 0,
+                                                 date.fromisoformat(FULL["run"]["session"]), require_reader=True)
+    assert sized_before == {row["ticker"]: (0, "no_order")} and trades == []
+    assert [cut["kind"] for cut in budget["cut"]] == ["no_shares"]
+    assert plan._action(False, plan.size(50.0, 49.0, poor), plan.ORDER_ACTIONS[0]) == "refused"
+    assert plan._action(True, plan.size(50.0, 49.0, poor), plan.ORDER_ACTIONS[0]) == "no_order"
+
+
+def test_each_gate_names_the_funnels_own_stages_for_a_candidate_it_stops():
+    from tests.test_analyst_prompt import BAND, candidate_row, funnel_gate
+    labels, said = FULL["funnel"]["labels"], gate_lines(FULL)
+    stages = {key: shown for key, _, _, _, shown in sp.GATES}
+    for key, shown in stages.items():
+        assert said[key].endswith("The funnel names a candidate stopped here: "
+                                  + "; ".join(labels[s] for s in shown) + "."), key
+    listed = [s for shown in stages.values() for s in shown]
+    assert sorted(listed) == sorted(set(funnel_rules.REACTION_STAGES) - {"ticket", "unknown"})   # each stage once
+    stage = lambda row, band=BAND: funnel_rules.reaction_stage(row, band, {}, [])
+    # the grade gate: no band on a red night, a mechanical grade under the band, a review that lowered it under
+    assert stage(candidate_row(), ()) == "market" and stage(candidate_row("grade")) == "grade"
+    lowered = candidate_row()
+    lowered["grade"] = lowered["claude"]["grade"] = next(g for g in grader.GRADES if g not in BAND)
+    assert reader_coverage.accepted(lowered) and stage(lowered) == "review_downgraded"
+    assert {"market", "grade", "review_downgraded"} == set(stages["grade"])
+    assert stage(candidate_row("veto")) in stages["veto"] and stage(candidate_row("route")) in stages["route"]
+    # the review gate: a name the selection left out is named by its preview, and a selected one by its answer
+    for blocker, named in funnel_rules.PREVIEW_BLOCKERS:
+        row = candidate_row()
+        row["review_selection"] = {"selected": False, "blockers": [blocker]}
+        assert stage(row) == named and named in stages["review"]
+    row = candidate_row()
+    row["review_selection"] = {"selected": False, "blockers": []}
+    assert stage(row) == "review_budget"
+    assert stage(candidate_row("review")) in stages["review"] and funnel_gate(candidate_row("review")) == "review"
+    for error, cause in ((reader_authority.ReaderAuthorityError("refused"), "refused"),
+                         (grader.ScoreFormatError("no scoreable JSON object"), "format"),
+                         (RuntimeError("Error code: 401 - invalid x-api-key"), "account"),
+                         (RuntimeError("upstream connect error"), "transport")):
+        row = candidate_row("review")
+        row["claude"]["error"] = grader._error_text(error)
+        assert stage(row) == f"review_{cause}" and f"review_{cause}" in stages["review"]
+    # the ticket rule, the whole share, the registry and the allocation: a constructed plan each alone stops
+    row = candidate_row()
+    row["plan"] = None
+    assert stage(row) == "plan_unavailable" and "plan_unavailable" in stages["ticket_rule"]
+    assert _stage(_sized()) == "ticket"
+    assert _stage(_sized(eligible=False, action="refused")) == "geometry" and "geometry" in stages["ticket_rule"]
+    assert _stage(_sized(shares=0, action="no_order")) == "sizing" and stages["whole_share"] == ("sizing",)
+    blocked = _sized(eligible=False, action="refused", event_risk={"blocked": True})
+    assert _stage(blocked) == "event" and stages["event"] == ("event",)
+    full = plan.Account().max_open_positions
+    assert _stage(_sized(), occupied=("AAA",)) == "allocation_occupied"
+    assert _stage(_sized(), held=full) == "allocation_slot"
+    assert _stage(_sized(), committed=plan.Account().equity) == "allocation_cash"
+    assert {"allocation_occupied", "allocation_slot", "allocation_cash"} < set(stages["allocation"])
+
+
+def test_a_plan_that_fails_several_of_the_later_gates_is_named_by_the_earliest_of_the_funnels_order():
+    labels = FULL["funnel"]["labels"]
+    assert line(FULL, "gates", "The funnel names each candidate at the gate that stopped it") == (
+        "The funnel names each candidate at the gate that stopped it, and at no other. A candidate that fails "
+        "several of the gates from the ticket rule on is named by the earliest of these that applies: "
+        + "; ".join(labels[s] for s in sp.PLAN_PRECEDENCE) + ". So a candidate the ticket rule withholds, or whose "
+        "budget buys no whole share, is named for the event when the registry also blocks it, though the run writes "
+        "and sizes the ticket before it asks the registry.")
+    assert sp.PLAN_PRECEDENCE == ("event", "geometry", "sizing", "allocation_occupied", "allocation_slot",
+                                  "allocation_cash")
+    full, all_of_it = plan.Account().max_open_positions, plan.Account().equity
+    withheld, event = dict(eligible=False, action="refused"), dict(event_risk={"blocked": True})
+    fails = {
+        "event": lambda p, env: p.update(withheld, **event),
+        "geometry": lambda p, env: p.update(withheld),
+        "sizing": lambda p, env: p.update(shares=0, action=p["action"] if p["action"] == "refused" else "no_order"),
+        "allocation_occupied": lambda p, env: env.update(occupied=("AAA",)),
+        "allocation_slot": lambda p, env: env.update(held=full),
+        "allocation_cash": lambda p, env: env.update(committed=all_of_it),
+    }
+    for n, earlier in enumerate(sp.PLAN_PRECEDENCE):
+        for later in sp.PLAN_PRECEDENCE[n + 1:]:
+            p, env = _sized(), {}
+            fails[later](p, env)
+            fails[earlier](p, env)
+            assert _stage(p, **env) == earlier, (earlier, later)
+    # the planner asks in another order than the funnel names: it sizes the ticket, then asks the registry
+    from tests.test_analyst_prompt import planner_asks
+    assert planner_asks(reviewed=True) == ["ticket_rule", "event", "allocation"]
+
+
+def test_on_a_red_night_every_candidate_stops_at_the_grade_gate():
+    label = RED["funnel"]["labels"]["market"]
+    assert line(RED, "gates", "On a red night") == (
+        "On a red night the light admits no grade, so every candidate stops at the grade gate under the funnel's "
+        f"name for it ({label}), and the record says nothing of the later gates for that night.")
+    rules = RED["rules"]["pipeline"]
+    assert RED["breadth"]["regime"]["verdict"] == "red"
+    assert reader_coverage.admitted("red", rules["trade_grades"], rules["yellow_grades"]) == ()
+    stages = [funnel_rules.reaction_stage(row, (), {}, []) for row in RED["bursts"]]
+    assert stages and set(stages) == {"market"}
+    assert [row["stage"] for row in RED["funnel"]["reaction"]["rows"]] == stages
+    assert all(row["plan"] is None for row in RED["bursts"])

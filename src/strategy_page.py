@@ -159,8 +159,9 @@ GATES = (
       "review_request", "review_transport", "review_unknown")),
     ("ticket_rule", "The ticket rule can write a ticket: a stop under the buy stop that leaves a limit above it.",
      None, None, ("plan_error", "plan_unavailable", "geometry")),
+    ("whole_share", "Its risk budget buys a whole share at the limit; the ticket rule sizes the ticket as it "
+                    "writes it.", None, None, ("sizing",)),
     ("event", "The event registry does not block it.", ("event_risk", None), "the event registry", ("event",)),
-    ("whole_share", "Its risk budget buys a whole share at the limit.", None, None, ("sizing",)),
     ("allocation", "The allocation has a free slot and the cash for it.", ("plan", "allocation_policy"),
      "the allocation that bursts and setting-up tickets share",
      ("allocation_occupied", "allocation_slot", "allocation_cash", "allocation_unknown")),
@@ -1376,8 +1377,9 @@ def gates(data: dict, r: Rules) -> str:
             + (f"<p>The funnel names each candidate at the gate that stopped it, and at no other. A candidate that "
                f"fails several of the gates from the "
                f"ticket rule on is named by the earliest of these that applies: {_e('; '.join(ordered))}. So a "
-               "candidate the ticket rule withholds and the registry also blocks is named for the event, though the "
-               "run asks the ticket rule before the registry.</p>" if ordered else
+               "candidate the ticket rule withholds, or whose budget buys no whole share, is named for the event "
+               "when the registry also blocks it, though the run writes and sizes the ticket before it asks the "
+               "registry.</p>" if ordered else
                "<p>" + (r.missing("funnel", None, "the candidate funnel") if not r.has("funnel") else
                         "This record's funnel is of a version this code cannot read.")
                + " No stage names are printed beside the gates.</p>")
