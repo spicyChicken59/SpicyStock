@@ -2873,7 +2873,14 @@ and, with a token, GitHub's own list of the workflows' runs:
   record's bytes land inside its collection window, and is
   `orders-morning.json` `checked` for that exact `orders.json`? A check with no
   checked go/cancel file beside it is `not_checked`, one that did not land
-  `not_landed`. The same answer stands under the same key through 8:45 AM CT
+  `not_landed`. A go/cancel file that is not `checked` is said with its own
+  `cancel_all_reason` (`morning_check_pending`, `no_morning_check`,
+  `orders_earlier_version`: the file's fixed words, never its free text) and
+  what that reason means, and the alert's action says what to do about it: an
+  `orders.json` written under an earlier version of the handoff's rules, as on
+  the morning after a merge that moves that version, is no fault of
+  `morning.yml`'s run, and the next evening run rewrites it. The same answer
+  stands under the same key through 8:45 AM CT
   (`MORNING_DUE_CT`, the go-live gate's own line), so it is mailed once.
   Flagged, for 12 hours after the alert time, on every session, ticket or not:
   the on-time dispatcher, once it is deployed, starts the check at 8:20 AM CT,
@@ -2900,12 +2907,19 @@ and, with a token, GitHub's own list of the workflows' runs:
   than that holds nothing: the dispatcher's 8:20 AM CT check still queued or
   running at the 8:25 watch, the only watch before the open, is mailed then
   as not landed, and the sentence names the run the listing shows, its
-  status, when it was created and whether it can still land. At or after the
-  cutoff nothing is in progress. The watch that judges an `in_progress`
-  morning is the dispatcher's next one, at 9:05 AM CT, after the entry
-  window. A run that finished inside those 150 seconds is named in the alert
-  as well: the watch reads `main` before it reads the listing, so that run's
-  files may have reached `main` in between.
+  status, when it was created and whether what it writes (its receipt, or its
+  `orders-morning.json`) can still reach `main` before the entry window
+  closes; after the cutoff it says that file reaches `main` after the window.
+  At or after the cutoff nothing is in progress. The watch that judges an
+  `in_progress` morning is the dispatcher's next one, at 9:05 AM CT, after the
+  entry window. A run the listing shows completed with its work is named in
+  the alert as well, whatever its age, when `main` carries no receipt bound to
+  the record (or its go/cancel file is not checked): the watch reads `main`
+  before it reads the listing, so a run that finished in between wrote to
+  `main` after the watch's copy was taken, and the alert says to read `main`
+  before acting on it. A finished run is not named beside a receipt bound to
+  the record that says it quoted nothing, nor beside a go/cancel file for an
+  earlier version's `orders.json`.
 - **Handoff.** Do `orders.json`, `positions-template.json` and
   `orders-morning.json` pass `src/orders.check()` against this record? Each
   problem is said in a fixed phrase, never with a path or an exception's text.
@@ -2930,19 +2944,30 @@ and, with a token, GitHub's own list of the workflows' runs:
   the same way, through the morning guard's own table and rules
   (`tools/publish_morning.schedule_guard()`): the other season's pair, a cron
   created at or after the entry cutoff or on a later day, and one the guard
-  does not know are skipped by it, do no morning's work, are never in
+  does not know are skipped by it, make no morning check, are never in
   progress and are no morning run, and one it runs for another session is
   that session's; with nothing else listed the morning's start is
-  `not_started`, said beside the morning's own alert. A dispatch in the
+  `not_started`, said beside the morning's own alert. A cron created at or
+  after the entry cutoff is skipped for the guard's reason
+  `entry_window_ended`, and `morning.yml`'s `close` job still runs for it: it
+  writes `orders-morning.json`, `checked` from a morning receipt on `main`
+  that ran and `no_check` otherwise, and the watch says so of that run. A dispatch in the
   morning's slot still queued or running at the entry cutoff is no start in
-  it either, and clears nothing. The runs are tied to the files
+  it either, and clears nothing. Before the cutoff such a dispatch is said to
+  have started on time, and it clears no standing key until it has finished
+  with its work: an evening's, a morning's or a watch's on-time start clears
+  its key only once the run the listing shows has completed with its work.
+  The runs are tied to the files
   by `run.run_id` and the receipt's `observation_run_id`. An evening with no
   run listed by 6:50 PM ET (`EVENING_STARTED_BY_ET`) is `not_started`; one
   whose every run failed is `failed`; the watch reports a gap in its own
   previous slot, after the fact. Only a watch dispatched in one of the
   dispatcher's slots is judged so: one that ended failed or cancelled did not
   finish and is not a start, and a watch run GitHub's own cron started, red or
-  green, is read by no watch. Without a token every scheduler answer that
+  green, is read by no watch. A dispatch GitHub stamped less than 60 seconds
+  (`STAMP_ALLOWANCE_SECONDS`, one tick of the dispatcher) after the slot's due
+  window ended is still that slot's, and is said so: the dispatcher's last
+  tick made it, and its own due window is not widened. Without a token every scheduler answer that
   needs the listing is `unknown` and nothing is mailed for it; with one, each
   workflow's listing stands or falls alone, and a listing that cannot be read
   (a refused, cut or garbled answer, or a fault of the transport, never one
@@ -3055,8 +3080,13 @@ check at 8:25 AM CT starts the watch at 8:28 (GitHub stamping the dispatch up
 to 30 seconds after its tick). It never waits past its last tick before the
 open: at 8:29 it is dispatched whatever the wait says, so a catch-up at 8:26
 to 8:29 still starts a watch before the open, which may read `main` before
-that check's receipt lands (a run the listing still shows queued or running is
-then `in_progress`, and the 09:05 slot judges it). The pre-open watch is not
+that check's receipt lands (a run the listing still shows queued or running,
+less than 150 seconds old, is then `in_progress`, and the 09:05 slot judges
+it; an older one is mailed as not landed, and one that finished is named in
+the alert, which says to read `main`). A tick that overruns its minute (slow
+or refused requests: two 30-second timeouts are a minute) is followed at once
+by the next (`pause()`), so the minute it ran into, the last one before the
+open among them, still gets its tick. The pre-open watch is not
 started only when no tick of the dispatcher could start it: it made none from
 8:25 to 8:29 AM CT (it was down, or not deployed), it stopped ticking before
 8:29 while the watch still waited, or GitHub refused the watch's own listing

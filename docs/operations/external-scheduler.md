@@ -36,8 +36,18 @@ the morning check it judges (`WAITS_FOR`):
   08:26:40, at 08:28 or at 08:29 still starts a watch before the open. Such a
   watch may read `main` before the check's receipt lands. A run the listing
   still shows queued or running, less than 150 seconds old, is then
-  `in_progress` and the 09:05 watch judges it; one that finished in between
-  is named in the alert, which says to read `main` before acting on it.
+  `in_progress` and the 09:05 watch judges it; one the listing shows finished
+  with its work, whatever its age, is named in the alert, which says to read
+  `main` before acting on it.
+
+`loop` ticks on the minute. A tick that overruns its minute (slow or refused
+requests: a request times out after 30 seconds, so two are a minute) is
+followed at once by the next (`pause()`), so the minute it ran into still gets
+its tick: two timeouts at 08:28 do not cost the watch its last tick at 08:29.
+GitHub stamps a dispatch when it accepts it, so one made late in 08:29 can be
+stamped at or after 08:30:00: the watch that judges the slot reads a dispatch
+stamped less than 60 seconds after the slot's due window ended as that slot's
+(`STAMP_ALLOWANCE_SECONDS` in `tools/service_watch.py`, one tick), and says so.
 
 The pre-open watch is not started only when no tick could start it: the
 dispatcher made no tick from 08:25 to 08:29 (it was down, or not deployed), it
@@ -172,7 +182,10 @@ It reads the Actions run listing of `evening.yml`, `morning.yml` and its own
   first slot that ended without its work, beside a run that did not, is named
   and makes the start `started_late`, before the publication and after it. A
   dispatch in the morning's slot still queued or running at the entry cutoff
-  is read the same way: it is no on-time start, and clears nothing;
+  is read the same way: it is no on-time start, and clears nothing. Before the
+  cutoff it is said to have started on time, and it clears no standing key
+  until it has finished with its work; the same holds for the evening's and
+  the watch's own on-time start;
 - `unknown`: no token, or that workflow's listing could not be read. Without
   a token it is never an alert; with one, a listing that cannot be read is an
   alert of its own, `scheduler:listing:unreadable`, standing, raised only when
@@ -191,7 +204,21 @@ a cron its guard runs for the session) created less than 150 seconds before
 the watch's clock (`IN_PROGRESS_GRACE_SECONDS`, this tool's `WAIT_SECONDS`)
 and that clock is before the entry cutoff. The 08:20 check still queued or
 running at the 08:25 watch is older than that: it is mailed as not landed
-before the open, with the run, its status and whether it can still land.
+before the open, with the run, its status and whether its receipt can still
+reach `main` before the entry window closes. A check the listing shows
+finished while `main`, as the watch read it, carries no receipt bound to the
+record is mailed as not landed too, with that run named and the advice to
+read `main`: the watch reads `main` before the listing, and the receipt may
+have landed in between.
+
+A morning cron GitHub creates at or after the entry cutoff makes no check: its
+guard skips it for `entry_window_ended`, and `morning.yml`'s `close` job runs
+for it and writes `orders-morning.json` (`checked` from a morning receipt on
+`main` that ran, `no_check` otherwise). The watch says so of that run. A
+go/cancel file that is not `checked` is said with its own reason: an
+`orders.json` written under an earlier version of the handoff's rules
+(`orders_earlier_version`, the morning after a merge that moves that version)
+is no fault of `morning.yml`'s run, and the next evening run rewrites it.
 
 A `started_late` evening or morning, a watch slot with no dispatched run and a
 listing that cannot be read are standing conditions: each is mailed once,

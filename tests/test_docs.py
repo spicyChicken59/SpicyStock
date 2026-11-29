@@ -11,6 +11,7 @@ from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
 import pytest
+import yaml
 
 from src import breadth, grader, pipeline, plan, quality, record, report, scans, universe
 from tools import make_fixture
@@ -1061,6 +1062,35 @@ def test_the_readme_quotes_the_service_watch_from_the_tool_and_its_workflow():
     assert "through the morning guard's own table and rules (`tools/publish_morning.schedule_guard()`)" in README
     assert ("A dispatch in the morning's slot still queued or running at the entry cutoff is no start in it either, "
             "and clears nothing") in README
+    # before the cutoff it is said to have started on time, and clears nothing until it has finished with its work
+    assert ("Before the cutoff such a dispatch is said to have started on time, and it clears no standing key until "
+            "it has finished with its work") in README
+    assert "clears no standing alert until it has finished with its work" in sw.NOT_FINISHED_WORDS
+    # a cron after the cutoff makes no check, and morning.yml's close job runs for it on the guard's own reason
+    assert "are skipped by it, make no morning check, are never in progress and are no morning run" in README
+    assert "no morning's work" not in README
+    close = yaml.safe_load((ROOT / ".github" / "workflows" / "morning.yml").read_text())["jobs"]["close"]
+    assert f"needs.collect.outputs.guard_reason == '{sw.CLOSE_GUARD_REASON}'" in " ".join(close["if"].split())
+    assert (f"is skipped for the guard's reason `{sw.CLOSE_GUARD_REASON}`, and `morning.yml`'s `close` job still "
+            "runs for it: it writes `orders-morning.json`, `checked` from a morning receipt on `main` that ran and "
+            "`no_check` otherwise") in README
+    # a go/cancel file that is not checked is said with its own reason, each of the file's fixed words
+    from src import orders as orders_module
+    assert set(sw.NOT_CHECKED_WORDS) == set(orders_module.CANCEL_ALL_REASONS)
+    assert ("is said with its own `cancel_all_reason` ("
+            + ", ".join(f"`{reason}`" for reason in orders_module.CANCEL_ALL_REASONS)
+            + ": the file's fixed words, never its free text)") in README
+    assert "is no fault of `morning.yml`'s run, and the next evening run rewrites it" in README
+    # what the alert says of the run the listing shows: what it can still write, and a finished run of any age
+    assert ("whether what it writes (its receipt, or its `orders-morning.json`) can still reach `main` before the "
+            "entry window closes") in README
+    assert ("A run the listing shows completed with its work is named in the alert as well, whatever its age, when "
+            "`main` carries no receipt bound to the record") in README
+    assert "can still land" not in README and "finished inside those" not in README
+    # the watch's slot: a dispatch stamped inside one tick after its due window ended is still the slot's
+    assert sw.STAMP_ALLOWANCE_SECONDS == dispatcher.TICK_SECONDS
+    assert (f"A dispatch GitHub stamped less than {sw.STAMP_ALLOWANCE_SECONDS} seconds (`STAMP_ALLOWANCE_SECONDS`, one "
+            "tick of the dispatcher) after the slot's due window ended is still that slot's") in README
     assert "a watch run GitHub's own cron started, red or green, is read by no watch" in README
     assert "a red run GitHub's cron started is read by no watch, and is seen only in Actions" in README
     assert "with or without `--mail`, and never with a key its own reader refuses" in README
@@ -1112,6 +1142,13 @@ def test_the_readme_quotes_the_service_watch_from_the_tool_and_its_workflow():
     assert (f"It never waits past its last tick before the open: at {_clock(last_tick).removesuffix(' AM')} it is "
             f"dispatched whatever the wait says, so a catch-up at {_clock(earliest).removesuffix(' AM')} to "
             f"{_clock(last_tick).removesuffix(' AM')} still starts a watch before the open") in README
+    # a run still queued or running at the last-tick watch holds the answer only while it is younger than the grace
+    assert (f"(a run the listing still shows queued or running, less than {sw.IN_PROGRESS_GRACE_SECONDS} seconds "
+            "old, is then `in_progress`, and the 09:05 slot judges it; an older one is mailed as not landed") in README
+    # a tick that overruns its minute is followed at once by the next
+    assert ds.pause(last_tick - timedelta(seconds=ds.TICK_SECONDS), last_tick + timedelta(seconds=1)) == 0
+    assert (f"A tick that overruns its minute (slow or refused requests: two {ds.TIMEOUT_SECONDS}-second timeouts are "
+            "a minute) is followed at once by the next (`pause()`)") in README
     assert "The pre-open watch is not started only when no tick of the dispatcher could start it" in README
     assert (f"it made none from {_clock(catch_up).removesuffix(' AM')} to {_clock(last_tick)} CT (it was down, or not "
             f"deployed), it stopped ticking before {_clock(last_tick).removesuffix(' AM')} while the watch still "
@@ -1190,6 +1227,19 @@ def test_the_operations_note_and_the_example_quote_the_watch_from_the_tool_and_i
     assert ds._waits(pre, last, Unlisted(), made) is None
     assert (f"never past its last tick before the open. At {last.strftime('%H:%M')} the watch is dispatched "
             "whatever the wait says, and without asking about the check") in note
+    assert (f"still shows queued or running, less than {sw.IN_PROGRESS_GRACE_SECONDS} seconds old, is then "
+            "`in_progress` and the 09:05 watch judges it; one the listing shows finished with its work, whatever its "
+            "age, is named in the alert") in note
+    assert (f"A tick that overruns its minute (slow or refused requests: a request times out after "
+            f"{ds.TIMEOUT_SECONDS} seconds, so two are a minute) is followed at once by the next (`pause()`)") in note
+    assert (f"stamped less than {sw.STAMP_ALLOWANCE_SECONDS} seconds after the slot's due window ended as that "
+            "slot's (`STAMP_ALLOWANCE_SECONDS` in `tools/service_watch.py`, one tick)") in note
+    assert ("Before the cutoff it is said to have started on time, and it clears no standing key until it has "
+            "finished with its work") in note
+    assert (f"its guard skips it for `{sw.CLOSE_GUARD_REASON}`, and `morning.yml`'s `close` job runs for it and "
+            "writes `orders-morning.json`") in note
+    assert "(`orders_earlier_version`, the morning after a merge that moves that version)" in note
+    assert "can still land" not in note
     assert "The pre-open watch is not started only when no tick could start it" in note
     assert (f"the dispatcher made no tick from {sw.MORNING_ALERT_CT} to {last.strftime('%H:%M')} (it was down, or not "
             f"deployed), it stopped ticking before {last.strftime('%H:%M')} while the watch still waited, or GitHub "
