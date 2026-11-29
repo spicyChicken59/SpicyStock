@@ -16843,7 +16843,28 @@ is over the iex high whenever another venue printed it, so the literal reading
 of the levels would block correct data. Built as recommended; the PR says so,
 and the literal reading is one function.
 
-**Measured, mutation pass, CI:** on the PR.
+**Measured** (Python 3.12.3): the full suite in two halves on a quiet
+worktree, 9,195 passed, 34 environment-gated skips and 14 failures, every one
+the first-trade backup: my cascade had run `node tools/first_trade_cases.mjs`
+directly, which writes nothing (the generator is `SCSTOCK_FIRST_TRADE_WRITE=1
+node tools/page_smoke.mjs --only firsttrade`). Regenerated with the parity
+corpus after it, the knowledge-note and private-results tests pass 316. Every
+fixture generator's `--check` is current, and the parity corpus and the
+first-trade suite (83/83).
+
+**Mutation pass**, each mutant in its own detached worktree, judged by the
+whole test files naming its rule: 17 mutants and a control. 16 died at once:
+an edge read as a contradiction, volume never one, the low side ignored, a
+flag blocking again, a contradiction passing, the differences or the result
+not re-derived, version 1 read under version 2, the block rule unchecked, an
+unknown row carrying flags, the bar keys reordered, the passing check's detail
+dropped, a failure held for review, the strategy page's version-2 words
+always, the replay trying no bar order, the go-live count ending on the
+version change. **One survived, a hole**: the candidate checks' sentence kept
+version 1's words under version 2 and no test read it. It has its test now
+and dies; the control lives.
+
+**CI:** on the PR.
 
 **Not claimable:** a live night under version 2; how often a real
 contradiction occurs.
