@@ -14,6 +14,7 @@ import os
 import shutil
 import subprocess
 import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -852,12 +853,11 @@ def test_a_removal_that_half_finished_is_finished_by_the_next_derived_night(tmp_
     monkeypatch.setattr(af, "SESSIONS_MAX", 2)
     docs = two_sessions(tmp_path)
     agent = docs / "agent"
-    real = shutil.rmtree
 
     def half(path, *args, **kwargs):
         (Path(path) / "feed.json").unlink()
         raise OSError("device busy")
-    monkeypatch.setattr(af.shutil, "rmtree", half)
+    monkeypatch.setattr(af, "shutil", types.SimpleNamespace(rmtree=half))   # the feed's rmtree alone: tempfile's stays real
     result = next_night(docs)
     assert result["archive"]["evicted"] == ["2026-09-10"] and result["archive"]["stranded"] == ["2026-09-10"]
     assert sorted(p.name for p in (agent / "sessions" / "2026-09-10").iterdir()) == \
@@ -865,7 +865,7 @@ def test_a_removal_that_half_finished_is_finished_by_the_next_derived_night(tmp_
     assert stored_index(docs).keys() == {"2026-09-11", "2026-09-14"}
     assert json.loads((agent / "index.json").read_bytes())["pending_removal"] == ["2026-09-10"]
     assert af.check(docs) == [NOT_THE_FEEDS.format("2026-09-10")]
-    monkeypatch.setattr(af.shutil, "rmtree", real)
+    monkeypatch.setattr(af, "shutil", shutil)
     # an unavailable night is not a derived one: the archive is left as it is, the removal still pending
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(af, "build_feed", lambda *a, **k: (_ for _ in ()).throw(KeyError("x")))
@@ -888,14 +888,13 @@ def test_a_pending_removal_an_unreadable_index_records_is_finished_and_never_adm
     monkeypatch.setattr(af, "SESSIONS_MAX", 2)
     docs = two_sessions(tmp_path)
     agent = docs / "agent"
-    real = shutil.rmtree
 
     def half(path, *args, **kwargs):
         (Path(path) / "feed.json").unlink()
         raise OSError("device busy")
-    monkeypatch.setattr(af.shutil, "rmtree", half)
+    monkeypatch.setattr(af, "shutil", types.SimpleNamespace(rmtree=half))   # the feed's rmtree alone: tempfile's stays real
     assert next_night(docs)["archive"]["stranded"] == ["2026-09-10"]
-    monkeypatch.setattr(af.shutil, "rmtree", real)
+    monkeypatch.setattr(af, "shutil", shutil)
     index = json.loads((agent / "index.json").read_bytes())
     assert index["pending_removal"] == ["2026-09-10"]
     index["sessions"]["2026-09-11"] = None                          # one malformed entry: the index does not read

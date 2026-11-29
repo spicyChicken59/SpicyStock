@@ -16709,6 +16709,15 @@ own order, every file the run writes after the record, and the feed adds a
 writer. The page names the feed's files now, held by the test to
 `agent_feed`'s constants, and it was rebuilt.
 
+**CI found what the sandbox could not.** Two tests faked a half-finished
+removal by patching `af.shutil.rmtree`, which is the global `shutil.rmtree`.
+The sandbox's Python 3.12.3 `tempfile` holds its own `rmtree` bound at import;
+CI's 3.12.16 looks up `shutil.rmtree` when it cleans up, so the fake also ran
+on the installer's staging directory and raised. The tests now give the feed
+module a stand-in `shutil` of its own. A shim that makes the local `tempfile`
+look `rmtree` up as 3.12.16 does fails the old tests and passes the new ones,
+and the whole feed suite passes under it.
+
 **Process note.** The fourth round's builder stopped its own suite with a
 `pkill -f` pattern that would match any session's identical pytest command.
 No other suite was running then.
