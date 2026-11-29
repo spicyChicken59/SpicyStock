@@ -2759,40 +2759,69 @@ coverage (the stale tolerance and its first-session rule), the market light
 (its five rules as archived, then tonight's scaled thresholds and values, and
 how the counts are made), discovery (the two scans, the breakdown day, the
 setting-up pool and the scans that decide nothing), the checklist (each
-letter's pass and A+ standard in the record's own words, its archived
-constants, the bands, gate letters, cap and vetoes the record archived), the
-admission gate, the chart reads (the selection, what a reply may cite, the
-refusal tolerance and the reads' causes by their archived version), the burst
-plan's seven gates in the order `pipeline._make_plans()` asks them (the grade
-gate reads the final grade), the burst ticket (the buy-stop rule the record
-was made under, the limit, the stop, the ticket's own order terms and the two
-Fidelity notes), the size, the event registry, the earnings warning, the SEC
-flags, the second-feed cross-check and the candidate checks, the setting-up
-list (its seven Stage C rules, each with its source mark; dry volume decides
-nothing) and its ticket (no hazards), the allocation, the fill model, every
-rule of `plan.EXIT_RULES` and the order the model's walk (`plan.follow()`)
-applies them in, what the model books at a stop, the scorecard, the execution
-handoff (the morning check, `orders.json` and the go/cancel file), the go-live
-gate's conditions by the version the record archived, and the night's funnel.
-Beside each standing rule it prints the record's own sentence for the night
-verbatim, or says the record carries none. Every rule is read from the
-record's archived `rules`; where the record archives a family but not a key
-the code's constant is printed and named; a family the record archives none of
-(the rule did not exist when it was made) is said absent and none of the
-code's numbers for it are printed; a code value that has moved since the
-record is named with both values, so a merge is never attributed to an older
-record. Rules no record archives -- the morning check's freshness, the
-handoff's checks and reasons, the go/cancel file's states -- are printed from
-the code as it stands and named as the code's. Every archived key is read or
-named in `strategy_page.OMITTED` (rounding grids, archive bounds, nightly
-identities, rules no code reads), a closed set a test holds; an archived key
-the page states nowhere is named on it. The module types no number of its own:
-no digit in its text and no number literal but an index and its unit, which a
-test reads its source to say. CI runs `tools/build_strategy_page.py --check`,
-so a change to any rule the page prints, a module's archived `RULES` among
-them, lands with the page regenerated; the publication gate holds the page's
-own record digest to the committed `data.json`. A night that cannot write it
-removes it.
+letter's pass and A+ standard in the record's own words, one sentence a letter
+in the page's own words with every number the record's archived constant, the
+constants behind each letter, the bands, gate letters, cap and vetoes the
+record archived), the admission gate, the chart reads (the selection and what
+makes a candidate feasible, what a reply may cite, the refusal tolerance and
+the reads' causes by their archived version), the burst plan's gates in the
+order the run asks them (`pipeline._make_plans()`, then the allocation), each
+with the funnel stages it stops a candidate at, and the precedence the funnel
+names a plan by when it fails more than one (`strategy_page.PLAN_PRECEDENCE`),
+the burst ticket (the buy-stop rule the record was made under, the limit, the
+stop, the ticket's own order terms and the two Fidelity notes, labelled as
+SpicyStock's advice on entering an order), the size, the event registry, the
+earnings warning, the SEC flags, the second-feed cross-check and the candidate
+checks, the setting-up list (its seven Stage C rules, each with its source
+mark; dry volume decides nothing) and its ticket (no hazards), the allocation,
+the fill model, every rule of `plan.EXIT_RULES` and the order the model's walk
+(`plan.follow()`) applies them in, what the model books at a stop, the
+scorecard, the execution handoff (the morning check, `orders.json` and the
+go/cancel file), the go-live gate's conditions by the version the record
+archived, and the night's funnel. Beside each standing rule it prints the
+record's own sentence for the night verbatim and alone, or says in its own
+words that the record carries none; a line the page composes from the record's
+fields is never called the record's words.
+
+Every rule is read from the record's archived `rules`, under the versions it
+archived, and three things are never passed off as the record's. A value the
+record archives none of, a missing key or a whole missing family, is the
+code's constant: it is marked where it is printed (`(the code's; this record
+archived none)`) and listed at the end, and the closing sentence that every
+rule above is the record's is printed only when nothing was read from the
+code. A gate, a clause or a table row whose family or key the record does not
+archive, where the rule arrived with it, is said on that line not to have
+existed when the record was made, and none of the code's numbers for it are
+printed. A code value that has moved since the record is named with both
+values, written as JSON writes them, so a merge is never attributed to an
+older record. The event registry is data and not a rule
+(`strategy_page.NOT_COMPARED`): the page prints what the record archived of it
+and compares it with nothing, so a registry review alone leaves
+`docs/strategy.html` byte for byte and `--check` current; the nightly universe
+identity is read by no rule and compared with nothing either. Rules no record
+archives -- the morning check's freshness, the handoff's checks and reasons,
+the go/cancel file's states -- are printed from the code as it stands and
+named as the code's. Where the record's archived go-live gate is not the
+code's (`go_live.VERSION`), the gate and the handoff sections each say that
+this code reads a gate as live only under its own version, so an `orders.json`
+made from that record is paper whatever its conditions read, and the code's
+current conditions are printed beside the record's, named as the code's.
+
+Every archived key is read or named in `strategy_page.OMITTED` (rounding
+grids, archive bounds, nightly identities, rules no code reads), a closed set
+a test holds; an archived key the page states nowhere is named on it. The
+module types no number of its own: no digit in its text, no number literal but
+an index and its unit, and no number word outside a list of phrases each held
+by the test that drives the code for it, which a test reads its source to say.
+The page states rules: it decides nothing and places nothing. CI runs
+`tools/build_strategy_page.py --check`, so a change to any rule the page
+prints, a module's archived `RULES` among them, lands with the page
+regenerated; the check never raises, and names a record it cannot build from
+by the type of what the build raised. The publication gate holds the page's
+own record digest to the committed `data.json` and reads at most
+`MAX_STRATEGY_BYTES` of it (a megabyte, over ten times the largest page
+measured). The page is written with the mode of every other file under
+`docs/`. A night that cannot write it removes it.
 
 ### The scorecard, read honestly
 
@@ -3376,7 +3405,7 @@ src/            history.py (public recovery and coverage)
                 freshness.py (what a record says about the next publication: the next session, its completion, the two slots and the recovery limit; state() answers newest, not_due, pending, late or missing for a reader's own clock; standard library only)
                 scorecard_reading.py (the scorecard read honestly: distinct setups, model accounts, the stopped tickets at the stop, the close and the low, breadth revisions; copied from the model record, never moving the scorecard's numbers)
                 go_live.py (the go-live gate, operational only: the owner's Fidelity protocol record and ten on-time sessions, a ledger of closed sessions, whether tonight's publication is forward, and whether orders.json is live or paper)
-                strategy_page.py (strategy.html: the strategy as the installed record's rules state it, section by section in the rule sheet's order with the record's own sentence for the night beside each; every figure a rule the record archived, a named code constant where it archives none, or a named service rule no record archives)
+                strategy_page.py (strategy.html: the strategy as the installed record's rules state it, section by section in the rule sheet's order with the record's own sentence for the night beside each; every figure a rule the record archived, the code's constant marked where the record archives none, a rule said not to have existed when the record was made, or a named service rule no record archives)
                 orders.py (the execution handoff: orders.json and its positions template each night, and the morning's go/cancel file, from committed bytes and no clock) · schema_check.py (the JSON Schema subset the handoff's schema uses; any other keyword is refused)
                 sec_flags.py (each ticket's and listed setup's recent tender-offer, merger-proxy and deal 8-K filings, named by form and item; a flag that holds a ticket for review in orders.json, never a refusal or a clearance)
                 cross_check.py (each ticket's signal-day bar read again from the iex feed; prices within 0.5% and the two feeds' volume ratios within 10%, or the ticket is blocked in orders.json)

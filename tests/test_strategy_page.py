@@ -6083,3 +6083,22 @@ def test_the_page_builds_over_every_page_fixture(path):
     text = text_of(page.split("<body>")[1])
     assert "{" not in text and "}" not in text and python_words(text, data) == []
     assert sp.record_digest(page) == hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def test_the_readme_says_what_the_page_does():
+    from tools import publish_dashboard as gate
+    readme = " ".join((ROOT / "README.md").read_text().split())
+    section = readme[readme.index("### The strategy page"):]
+    section = section[:section.index(" ### ", 5)]
+    counted = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
+    assert f"`{sp.FROM_CODE.strip()}`" in section                       # the mark, as the page prints it
+    assert "`strategy_page.NOT_COMPARED`" in section and all(k.startswith("event_risk.registry") for k in sp.NOT_COMPARED)
+    assert "`strategy_page.PLAN_PRECEDENCE`" in section and "`strategy_page.OMITTED`" in section
+    assert "(`go_live.VERSION`)" in section and "is paper whatever its conditions read" in section
+    assert f"its {counted[len(watchlist.STAGE_C)]} Stage C rules" in section
+    assert f"the sheet's {counted[len(table(FULL, 'whose', 'Whose each part is'))]}-row table" in section
+    assert f"its {counted[len(table(FULL, 'market', "The light's rules"))]} rules as archived" in section
+    assert "`MAX_STRATEGY_BYTES`" in section and "(a megabyte," in section and gate.MAX_STRATEGY_BYTES == 1024 * 1024
+    assert "the check never raises" in section and "it decides nothing and places nothing" in section
+    layout = next(ln for ln in (ROOT / "README.md").read_text().splitlines() if ln.strip().startswith("strategy_page.py ("))
+    assert "the code's constant marked where the record archives none" in layout
