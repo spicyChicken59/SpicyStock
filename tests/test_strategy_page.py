@@ -19,8 +19,8 @@ import json
 import math
 import re
 import subprocess
-from datetime import date, datetime, timedelta
-from html import unescape
+from datetime import date, datetime, timedelta, timezone
+from html import escape as escape_html, unescape
 from pathlib import Path
 from string import Formatter
 
@@ -5379,3 +5379,707 @@ def test_what_the_model_books_at_a_stop():
                                                    (60, 100.2, 100.3, 95.5, 96.5)], p))
     assert (ordered["status"], ordered["exit_price"]) == ("stopped", p["stop"])     # the fill came first: stopped
     assert record.r_multiple(ordered, p["stop"]) == -1.0
+
+
+# ------------------------------------------------------------------ the scorecard ----
+def rr(key: str):
+    return FULL["rules"]["record"][key]
+
+
+def test_the_scorecard_counts_and_scores_as_the_page_says():
+    window, followed, floor, benchmark = rr("scorecard_sessions"), rr("open_plan_sessions"), rr("scorecard_min_plans"), rr("benchmark")
+    assert items(FULL, "scorecard")[:5] == [
+        "A plan's result in R is the sum over its sales of shares sold times the gain from the fill, divided by the "
+        "whole position times the distance from the fill to the published stop.",
+        f"Plans picked in the last {window} sessions are counted; a plan is followed for {followed} sessions.",
+        f"Rates and averages are printed only from {floor} settled plans; under that the scorecard prints counts.",
+        f"The benchmark {benchmark} over the same days is a comparison line beside it.",
+        "Each night's re-offer of the same setup is a new plan and is counted again; a later run of the same session "
+        "replaces a plan it issues again, and a plan it no longer issues stays."]
+    assert {f"record.{k}": v for k, v in FULL["rules"]["record"].items()} == record.RULES
+    # R: shares sold times the gain from the fill, over the whole position times the fill-to-stop distance
+    walked = record.replay(_ticket(), _bars((101.0, 109.5, 100.5, 109.2), (109.3, 109.6, 109.0, 109.4),
+                                            (109.4, 109.9, 109.3, 109.8), (109.8, 110.3, 109.5, 109.9),
+                                            (109.9, 110.2, 109.6, 110.0)))
+    sales = [(e["shares"], e["price"]) for e in walked["events"] if e.get("shares")]
+    fill, stop = walked["entry_ref"], _ticket()["stop"]
+    assert fill == 101.0 and len(sales) == 2 and sum(n for n, _ in sales) == 10
+    by_hand = round(sum(n * (price - fill) for n, price in sales) / (10 * (fill - stop)), 2)
+    assert record.r_multiple(walked, stop) == by_hand and by_hand > 0
+    assert record.r_multiple({**walked, "events": walked["events"][:-1]}, stop) is None     # not every share sold yet
+    # the window: a plan picked that many sessions back is counted, one a session older is not; and its horizon
+    session = "2026-09-10"
+    back = record.sessions_before({}, session, window + 1)
+    picks = [_ticket(ticker="IN", date=back[1]), _ticket(ticker="OUT", date=back[0])]
+    rows = record.scorecard_rows({"picks": picks}, {}, session)
+    assert [row["ticker"] for row in rows] == ["IN"]
+    assert rows[0]["horizon"] == plan.next_sessions(date.fromisoformat(back[1]), followed)[-1].isoformat()
+    # rates only from the floor
+    settled = lambda n: [{"bucket": "settled", "r": 1.0 if i % 2 else -1.0, "spy_pct": 0.5, "filled": True,
+                          "uncertainty": None} for i in range(n)]
+    at, under = record.summarize_scorecard(settled(floor)), record.summarize_scorecard(settled(floor - 1))
+    assert at["readable"] is True and at["win_rate"] is not None and at["avg_r"] is not None
+    assert under["readable"] is False and under["win_rate"] is None and under["avg_r"] is None
+    assert (under["settled"], under["wins"], under["losses"]) == (floor - 1, (floor - 1) // 2, floor - 1 - (floor - 1) // 2)
+    assert at["spy_avg_pct"] == 0.5 and at["benchmark_pairs"] == floor and benchmark == record.BENCHMARK
+    # a re-offer on a later night is another plan; a re-run of a night replaces what it issues again and keeps the rest
+    rec = record.append(record.empty(), "2026-09-09", [_ticket(ticker="AAA"), _ticket(ticker="BBB")])
+    rec = record.append(rec, "2026-09-10", [_ticket(ticker="AAA")])
+    assert [(p["date"], p["ticker"]) for p in rec["picks"]] == [("2026-09-09", "AAA"), ("2026-09-09", "BBB"),
+                                                                 ("2026-09-10", "AAA")]
+    again = record.append(rec, "2026-09-09", [_ticket(ticker="AAA", shares=7)])
+    assert [(p["date"], p["ticker"], p["shares"]) for p in again["picks"]] == [
+        ("2026-09-09", "AAA", 7), ("2026-09-09", "BBB", 10), ("2026-09-10", "AAA", 10)]
+
+
+def test_tonights_scorecard_and_the_records_own_reading_are_printed_as_recorded():
+    card, reading = FULL["scorecard"], FULL["scorecard_reading"]
+    assert line(FULL, "scorecard", "Tonight:") == (
+        f"Tonight: {card['plans']} plans, {card['settled']} settled; rates are read.")
+    assert card["readable"] is True and card["plans"] != card["settled"]
+    with edits(FULL, (("scorecard", "plans"), 31), (("scorecard", "settled"), 7), (("scorecard", "readable"), False)):
+        assert line(FULL, "scorecard", "Tonight:") == "Tonight: 31 plans, 7 settled; counts only, under the floor."
+    version = FULL["rules"]["pipeline"]["scorecard_reading_version"]
+    lines = lines_of(FULL, "scorecard")
+    start = lines.index(f"The record's own reading of it (version {version}):")
+    assert lines[start + 1:] == reading["sentences"] and len(reading["sentences"]) >= 4
+    with edited(FULL, ("rules", "pipeline", "scorecard_reading_version")):
+        assert "The record's own reading of it (the rules archive no version of it):" in lines_of(FULL, "scorecard")
+    with edited(FULL, ("scorecard_reading",)):
+        assert lines_of(FULL, "scorecard")[-1] == "Tonight: this record carries no reading of its scorecard."
+    with edited(FULL, ("scorecard",)):
+        assert "Tonight: this record carries no scorecard." in lines_of(FULL, "scorecard")
+
+
+# ------------------------------------------------------------ the execution handoff ----
+def test_the_handoff_says_its_rules_are_the_codes_and_no_records():
+    assert lines_of(FULL, "handoff")[0] == ("These are service rules no record archives: the code's as it stands, "
+                                            "which a file made under older code need not have followed.")
+    _, r = sp.render(FULL)
+    for name in ("morning.POLICY", "orders.REASONS", "orders.MORNING_REASONS", "orders.ENTRY_REASONS",
+                 "orders.GO_STATES", "orders.MORNING_RULE", "orders.VERSION", "orders.MODE", "orders.NIGHT_CHECKS",
+                 "orders.TICKET_CHECKS", "orders.TICKET_STATUSES", "orders.REVIEW_REASONS", "orders.HALT_CLEAR",
+                 "orders.ENTRY_PHASES", "orders.CANCEL_ALL_REASONS", "morning.PRICE_STATES", "morning.LIMITS"):
+        assert name in r.service, name                 # each is named in the page's closing list as the code's own
+    assert not any(key.startswith(("orders.", "morning.")) for key in sp.archived_keys(r))
+
+
+def test_the_morning_check_is_stated_with_the_collectors_own_policy(monkeypatch):
+    from tests.test_morning import NOW, SESSION, quote, trade
+    policy = morning.POLICY
+    assert line(FULL, "handoff", "A morning check quotes") == (
+        f"A morning check quotes each published ticket from {policy['preopen_minutes']} minutes before the open until "
+        f"the entry window ends: a quote no older than {policy['quote_max_age_seconds']} seconds and a trade no older "
+        f"than {policy['trade_max_age_seconds']} seconds count as recent, the collection within "
+        f"{policy['max_collection_seconds']} seconds. Each price is placed in a state among "
+        f"{', '.join(morning.PRICE_STATES)}. Its limits, in its own words: {', '.join(morning.LIMITS)}.")
+    # each number in its own place: the collector's policy told apart, then the collector driven under it
+    told = {**policy, "preopen_minutes": 33, "quote_max_age_seconds": 61, "trade_max_age_seconds": 62,
+            "max_collection_seconds": 185}
+    monkeypatch.setattr(morning, "POLICY", told)
+    assert ("from 33 minutes before the open until the entry window ends: a quote no older than 61 seconds and a "
+            "trade no older than 62 seconds count as recent, the collection within 185 seconds.") in \
+        line(FULL, "handoff", "A morning check quotes")
+    ago = lambda seconds: NOW - timedelta(seconds=seconds)
+    assert morning.quote_observation(quote(ago(61)), NOW, SESSION)["status"] == "recent"       # no older than
+    assert morning.quote_observation(quote(ago(61.001)), NOW, SESSION)["status"] == "stale"
+    assert morning.trade_observation(trade(ago(62)), NOW, SESSION)["status"] == "recent"
+    assert morning.trade_observation(trade(ago(62.001)), NOW, SESSION)["status"] == "stale"
+    # from that many minutes before the open, until the entry window ends
+    opens = datetime.fromisoformat(FULL["run"]["timing"]["opens_at"])
+    cutoff = datetime.fromisoformat(FULL["run"]["timing"]["cutoff_at"])
+    assert morning._reason(FULL, opens - timedelta(minutes=33)) is None
+    assert morning._reason(FULL, opens - timedelta(minutes=33, seconds=1)) == "before_collection_window"
+    assert morning._reason(FULL, cutoff - timedelta(seconds=1)) is None
+    assert morning._reason(FULL, cutoff) == "entry_window_ended"
+    # every state the page lists is one the collector can give, and it gives no other
+    levels = {"stop": 96.0, "entry_low": 98.0, "trigger": 100.0, "limit": 102.0, "day2_spent_above": 104.0}
+    seen = {morning.price_state(price, levels, "recent") for price in (95.0, 96.0, 97.0, 99.0, 100.0, 101.0, 102.0,
+                                                                         103.0, 104.0, 105.0)}
+    seen.add(morning.price_state(101.0, levels, "stale"))
+    assert seen == set(morning.PRICE_STATES)
+
+
+def test_orders_json_is_stated_with_the_handoffs_own_lists_and_trading_needs_every_check(monkeypatch):
+    from tests.test_orders import page
+    assert line(FULL, "handoff", "Written after the brief") == (
+        f"Written after the brief (version {orders.VERSION}): an entry for each published ticket, the order as the "
+        f"record wrote it, its exit plan and its checks. Its mode is {orders.MODE} until the go-live gate says "
+        f"otherwise. The night's checks: {', '.join(orders.NIGHT_CHECKS)}; each ticket's own: "
+        f"{', '.join(orders.TICKET_CHECKS)}. A ticket is {', '.join(orders.TICKET_STATUSES)}; a reason among "
+        f"{', '.join(orders.REVIEW_REASONS)} holds it for a person's review rather than blocking it. Trading is "
+        "allowed only when every night check passes and a ticket is go.")
+    assert table(FULL, "handoff", "Why a night or a ticket is not go") == [[k, v] for k, v in orders.REASONS.items()]
+    built = orders.build(json.dumps(FULL).encode())
+    assert built["version"] == orders.VERSION and built["mode"] == orders.MODE == "paper"
+    assert [c["key"] for c in built["night_checks"]] == list(orders.NIGHT_CHECKS)
+    assert [c["key"] for c in built["tickets"][0]["checks"]] == list(orders.TICKET_CHECKS)
+    assert len(built["tickets"]) == len(morning.admitted_rows(FULL))                   # an entry for each ticket
+    ticket = built["tickets"][0]
+    row = next(b for b in FULL["bursts"] if b["ticker"] == ticket["symbol"])
+    assert ticket["entry"]["stop_price"] == row["plan"]["entry_ref"] and ticket["entry"]["limit_price"] == row["plan"]["limit"]
+    assert ticket["exit_plan"] and ticket["shares"] == row["plan"]["shares"]         # the order as the record wrote it
+    # a review reason alone holds a ticket; any other blocks it; none is go
+    for reason in orders.REVIEW_REASONS:
+        assert orders.ticket_status([reason]) == "human_review"
+    for reason in set(orders.REASONS) - set(orders.REVIEW_REASONS):
+        assert orders.ticket_status([reason]) == "blocked" and orders.ticket_status([reason, orders.REVIEW_REASONS[0]]) == "blocked"
+    assert orders.ticket_status([]) == "go" and {"go", "human_review", "blocked"} == set(orders.TICKET_STATUSES)
+    # trading: every night check passed and a ticket go; one check failed, or no go ticket, and it is not allowed
+    real = orders._night
+    passing = lambda data, tickets: [{**c, "status": "pass", "reason": None} for c in real(data, tickets)]
+    monkeypatch.setattr(orders, "_night", passing)
+    assert orders.build(page("next"))["trade_allowed"] is True
+    assert orders.build(page("full"))["trade_allowed"] is False                       # its one ticket is held for review
+    for failed in orders.NIGHT_CHECKS:
+        monkeypatch.setattr(orders, "_night", lambda data, tickets: [
+            {**c, "status": "fail", "reason": "late_publish"} if c["key"] == failed else c for c in passing(data, tickets)])
+        assert orders.build(page("next"))["trade_allowed"] is False, failed
+
+
+def test_the_go_cancel_file_says_go_only_as_the_page_says():
+    from tests.test_orders import allowed_orders, anticipation_orders, decided, receipt_for
+    from tests.test_orders_morning_file import before, go_night
+    states = "; ".join(f"{kind}: {', '.join(names)}" for kind, names in orders.GO_STATES.items())
+    assert line(FULL, "handoff", "It always stands beside") == (
+        "It always stands beside an orders.json this code wrote. The evening writes every ticket cancel; the morning "
+        f"rewrites it from the morning check bound to the record. A ticket is go only in a waiting price state "
+        f"({states}), with the halt source clear ({', '.join(orders.HALT_CLEAR)}) and inside an entry phase "
+        f"({', '.join(orders.ENTRY_PHASES)}); anything it cannot read as clear cancels. A file that is missing, or "
+        "bound to other bytes than this orders.json, cancels every ticket "
+        f"({orders.MORNING_RULE['missing_or_unbound']}; the entry reasons below name each). A file that stands and "
+        f"records no check says so itself, and cancels every ticket under {', '.join(orders.CANCEL_ALL_REASONS)}.")
+    assert table(FULL, "handoff", "Why the go/cancel file cancels a ticket") == \
+        [[k, v] for k, v in orders.MORNING_REASONS.items()]
+    raw, doc = allowed_orders()
+    burst = doc["tickets"][0]
+    coil_raw, coil_doc, coil = anticipation_orders()
+    # a waiting price state, by the kind of ticket: every state the collector can give is go or cancel as listed
+    for state in morning.PRICE_STATES:
+        assert (decided(raw, receipt_for(doc, burst, state=state))[0] == "go") is (state in orders.GO_STATES["burst"])
+        assert (decided(coil_raw, receipt_for(coil_doc, coil, state=state))[0] == "go") is \
+            (state in orders.GO_STATES["anticipation"]), state
+    assert set(orders.GO_STATES) == set(plan.KINDS)
+    # the halt source clear; anything it cannot read as clear cancels
+    for halt in orders.HALT_CLEAR:
+        assert decided(raw, receipt_for(doc, burst, halt=halt))[0] == "go"
+    for halt, blocks in (("halt_reported", True), ("unknown", None), (None, None), ("a_word_never_written", None)):
+        assert decided(raw, receipt_for(doc, burst, halt=halt, blocks=blocks))[0] == "cancel"
+    # inside an entry phase
+    for phase in orders.ENTRY_PHASES:
+        assert decided(raw, receipt_for(doc, burst, phase=phase))[0] == "go"
+    assert decided(raw, receipt_for(doc, burst, phase="ended")) == ("cancel", ["outside_entry_window"])
+    # the evening's file: every ticket cancel, under a reason of the list
+    pending = orders.pending_morning(raw)
+    assert pending["cancel_all"] is True and pending["cancel_all_reason"] in orders.CANCEL_ALL_REASONS
+    assert {t["decision"] for t in pending["tickets"]} == {"cancel"} and pending["status"] == orders.PENDING
+    assert orders.build_morning(raw, None)["cancel_all_reason"] in orders.CANCEL_ALL_REASONS      # no check made
+    assert set(orders.CANCEL_ALL_REASONS) <= set(orders.MORNING_REASONS)
+    # missing, or bound to other bytes: every ticket cancelled
+    night_raw, night = go_night()
+    for other, reason in ((None, "morning_file_missing"),
+                          (orders.encode(orders.build_morning(raw, receipt_for(doc, burst))), "morning_file_unbound")):
+        out = orders.entry_decisions(night_raw, other, before(night))
+        assert (out["cancel_all"], out["cancel_all_reason"]) == (True, reason)
+        assert {t["decision"] for t in out["tickets"].values()} == {"cancel"}
+    assert orders.MORNING_RULE["missing_or_unbound"] == "cancel_all"
+
+
+def test_an_execution_agent_cancels_for_the_earliest_reason_in_the_pages_order():
+    from tests.test_orders import allowed_orders, golden_orders, receipt_for
+    from tests.test_orders_morning_file import before, checked_for, decisions, go_night, reseal
+    assert line(FULL, "handoff", "An execution agent enters a ticket only when") == (
+        "An execution agent enters a ticket only when the go/cancel file is bound to this orders.json, says a check "
+        "was made, lists the ticket as go and its deadline has not passed; it cancels for the earliest of these that "
+        "applies, in this order:")
+    rows = table(FULL, "handoff", "Why an execution agent does not enter a ticket")
+    assert rows == [[k, v] for k, v in orders.ENTRY_REASONS.items()]
+    order = [row[0] for row in rows]
+    raw, doc = go_night()                               # NVDA is go, COIL held for review
+    until = datetime.fromisoformat(doc["tickets"][0]["entry"]["valid_until"])
+    checked = checked_for(raw, doc)
+    assert decisions(raw, checked, before(doc))["NVDA"] == ("go", None)                 # every condition held
+    whole = lambda orders_raw, morning_raw, now: orders.entry_decisions(orders_raw, morning_raw, now)["cancel_all_reason"]
+    earlier = json.loads(golden_orders())
+    earlier["version"] = orders.VERSION - 1
+    not_allowed = orders.encode(orders.build(json.dumps(RED).encode()))
+    other_raw, other = allowed_orders()
+    pending_elsewhere = orders.encode(orders.pending_morning(other_raw))
+    cancelled = checked_for(raw, doc, state="above_limit")
+    unlisted = json.loads(checked)
+    unlisted["tickets"], unlisted["summary"] = [], {"tickets": 0, "go": 0, "cancel": 0}
+    # each pair: a case in which the two reasons both apply, and the earlier in the page's order is the one given
+    pairs = (
+        ("orders_earlier_version", "night_not_allowed", whole(orders.encode(orders.sealed(earlier)), None, before(doc))),
+        ("night_not_allowed", "morning_file_missing", whole(not_allowed, None, before(doc))),
+        ("morning_file_unbound", "morning_not_checked", whole(raw, pending_elsewhere, before(doc))),
+        ("morning_not_checked", "ticket_not_go",
+         decisions(raw, orders.encode(orders.pending_morning(raw)), before(doc))["COIL"][1]),
+        ("ticket_not_go", "ticket_not_listed", decisions(raw, reseal(unlisted), before(doc))["COIL"][1]),
+        ("ticket_not_listed", "past_valid_until", decisions(raw, reseal(unlisted), until)["NVDA"][1]),
+        ("ticket_cancelled", "past_valid_until", decisions(raw, cancelled, until)["NVDA"][1]),
+    )
+    for first, second, given in pairs:
+        assert given == first and order.index(first) < order.index(second), (first, second, given)
+    # and each remaining reason alone
+    assert whole(raw, b"{", before(doc)) == "morning_file_unreadable"
+    assert decisions(raw, cancelled, before(doc))["NVDA"] == ("cancel", "ticket_cancelled")
+    assert decisions(raw, checked, until)["NVDA"] == ("cancel", "past_valid_until")       # its deadline has passed
+    assert {first for first, _, _ in pairs} | {"morning_file_unreadable", "morning_file_missing", "past_valid_until"} \
+        == set(order)
+
+
+# --------------------------------------------------------------- the go-live gate ----
+def test_the_gate_is_true_only_when_every_condition_holds_and_each_clause_is_the_codes():
+    from tests.test_go_live import SHA, _live, _unmet, morning_for, previous_record
+    rules = FULL["rules"]["go_live"]
+    need, by, due = rules["on_time_sessions"], rules["publish_by_et"], rules["morning_due_ct"]
+    assert lines_of(FULL, "go-live")[0] == (f"Whether an execution agent may treat orders.json as live rather than "
+                                            f"paper (version {rules['version']}). It is true only when every "
+                                            "condition holds:")
+    conditions = items(FULL, "go-live")[:len(go_live.CRITERIA)]
+    assert conditions == [
+        f"fidelity_protocol: the owner has recorded the one-sitting Fidelity protocol ({go_live.PROTOCOL_NAME}) as "
+        "passed, dated no later than tonight's session; nothing here can pass it.",
+        f"on_time_sessions: the {need} sessions up to the session before tonight's, consecutive and none missing, "
+        f"were each published by {by} New York time on the session's own date, started automatically (a scheduled "
+        "run, or the external dispatcher's guarded dispatch) and checked by a morning check that ran "
+        f"({', '.join(go_live.MORNING_RAN)}) by {due} Chicago time on the session its plans were for."]
+    assert [c.split(":")[0] for c in conditions] == list(go_live.CRITERIA) == list(go_live.CRITERIA_BY_VERSION[rules["version"]])
+    assert lines_of(FULL, "go-live")[3:6] == [
+        "No outcome is a condition: not a settled-plan count, a win rate, an expectancy or a study.",
+        "Until it is true, orders.json is paper only.",
+        "The gate decides nothing about any trade and places nothing."]
+    assert {f"go_live.{k}": v for k, v in rules.items()} == go_live.RULES
+    # true only when every condition holds; until then the handoff is paper
+    ready = _live(copy.deepcopy(FULL))
+    assert orders.live_ready(ready)["value"] is True and orders.build(json.dumps(ready).encode())["mode"] == "live"
+    for key in go_live.CRITERIA:
+        unmet = _unmet(_live(copy.deepcopy(FULL)), key)
+        said = orders.live_ready(unmet)
+        assert said["value"] is False and key in said["reasons"]
+        assert orders.build(json.dumps(unmet).encode())["mode"] == "paper"
+    # no outcome among the conditions: a ready gate is ready whatever the scorecard holds
+    worse = _live(copy.deepcopy(FULL))
+    worse["scorecard"].update(settled=0, wins=0, sum_r=-99.0)
+    assert orders.live_ready(worse)["value"] is True
+    # the clauses of an on-time session, each at its own line
+    closed = lambda **over: go_live.close_session(previous_record(**over), SHA, morning_for(SHA))
+    assert closed()["counted"] is True
+    hour, minute = (int(part) for part in by.split(":"))
+    at = datetime(2026, 11, 17, hour, minute, tzinfo=go_live.NEW_YORK)
+    for late, counted in ((0, True), (1, False)):      # published by: at the minute is on time, a second after is not
+        published = (at - timedelta(seconds=180) + timedelta(seconds=late)).astimezone(timezone.utc).isoformat()
+        assert closed(published=published)["on_time"] is counted
+    assert closed(published="2026-11-18T05:00:00+00:00")["on_time"] is False             # the session's own date
+    assert closed(event="workflow_dispatch", flag=True)["automatic"] is True              # the guarded dispatch
+    assert closed(event="workflow_dispatch", flag=False)["counted"] is False              # a hand-run publish
+    hour, minute = (int(part) for part in due.split(":"))
+    due_at = datetime(2026, 11, 18, hour, minute, tzinfo=go_live.CHICAGO)
+    check = lambda generated, **more: go_live.close_session(
+        previous_record(), SHA, morning_for(SHA, generated.astimezone(timezone.utc).isoformat(), **more))
+    assert check(due_at)["morning_on_time"] is True and check(due_at + timedelta(minutes=1))["morning_on_time"] is False
+    for status in go_live.MORNING_RAN:                 # a check that ran
+        assert check(due_at - timedelta(minutes=5), status=status)["counted"] is True
+    assert check(due_at - timedelta(minutes=5), status="inapplicable")["counted"] is False
+    assert check(due_at - timedelta(days=1))["morning_on_time"] is False                 # the session its plans were for
+    # consecutive and none missing, up to the session before tonight's
+    from src import sessions
+    tonight = date(2026, 11, 18)
+    days = []
+    day = tonight
+    for _ in range(need):
+        day = sessions.previous_session(day)
+        days.append(day.isoformat())
+    row = lambda d, counted=True: {"session": d, "counted": counted}
+    ledger = [row(d) for d in sorted(days)]
+    assert go_live.consecutive(ledger, tonight.isoformat()) == need
+    assert go_live.consecutive(ledger[:-1], tonight.isoformat()) == 0                    # the newest one missing
+    assert go_live.consecutive(ledger[:3] + ledger[4:], tonight.isoformat()) < need      # a gap
+    assert go_live.consecutive(ledger[:-1] + [row(days[0], False)], tonight.isoformat()) == 0
+    # nothing here can pass the protocol: the committed record is unpassed, and the page says how tonight read it
+    assert go_live.protocol("2026-11-18")["passed"] is False
+
+
+def test_tonights_gate_lines_are_the_records_own_conditions_met_or_not():
+    gate = FULL["run"]["go_live"]
+    lines = lines_of(FULL, "go-live")
+    start = lines.index(f"Tonight, in the record's words: {gate['sentence']}")
+    assert lines[start + 1:] == [f"{c['key']}: not met ({c['detail']})" for c in gate["criteria"]]
+    assert all(c["met"] is False for c in gate["criteria"])
+    from tests.test_go_live import _live
+    ready = _live(copy.deepcopy(FULL))
+    lines = lines_of(ready, "go-live")
+    assert lines[-len(go_live.CRITERIA):] == [f"{c['key']}: met ({c['detail']})" for c in ready["run"]["go_live"]["criteria"]]
+    assert f"Tonight, in the record's words: {ready['run']['go_live']['sentence']}" in lines
+    # met is the record's own true, and nothing else reads as met
+    for value in (None, "true", 1):
+        with edited(FULL, ("run", "go_live", "criteria", 0, "met"), value):
+            assert lines_of(FULL, "go-live")[-2].startswith("fidelity_protocol: not met (")
+
+
+# -------------------------------------------------------------------- the funnel ----
+def test_the_funnel_is_the_records_own_stages_counts_and_words():
+    block, rules = FULL["funnel"], FULL["rules"]["funnel"]
+    lines = lines_of(FULL, "funnel")
+    assert lines[0] == f"The record's funnel ({rules['policy']}, version {rules['version']})."
+    assert lines[1] == f"Tonight, in the record's words: {block['sentence']}"
+    labels = block["labels"]
+    for name, key, head in (("Where the reaction candidates stopped", "reaction", "reaction candidates"),
+                            ("Where the listed setups stopped", "anticipation", "listed setups")):
+        stages = block[key]["stages"]
+        assert tables(section_html(FULL, "funnel"))[name][0] == ["stage", head]
+        assert table(FULL, "funnel", name) == [[labels[k], str(n)] for k, n in stages.items() if n]
+        assert any(n == 0 for n in stages.values()), "a stage with no name tonight is not printed"
+    reaction = table(FULL, "funnel", "Where the reaction candidates stopped")
+    assert sum(int(n) for _, n in reaction) == block["reaction"]["discovered"] == len(FULL["bursts"])
+    # each name's stage is where the funnel's own rule puts it
+    band = reader_coverage.admitted(FULL["breadth"]["regime"]["verdict"], FULL["rules"]["pipeline"]["trade_grades"],
+                                    FULL["rules"]["pipeline"]["yellow_grades"])
+    for row, burst in zip(block["reaction"]["rows"], FULL["bursts"]):
+        assert row["ticker"] == burst["ticker"]
+        assert row["stage"] == funnel_rules.reaction_stage(burst, band, FULL["cash_budget"], FULL["trades"])
+    # the record's counts print, each on its own stage's row
+    told = {stage: 11 + n for n, stage in enumerate(block["reaction"]["stages"])}
+    with edited(FULL, ("funnel", "reaction", "stages"), told):
+        assert table(FULL, "funnel", "Where the reaction candidates stopped") == [[labels[k], str(n)] for k, n in told.items()]
+    with edited(FULL, ("funnel",)):
+        assert lines_of(FULL, "funnel")[0] == "This record carries no funnel."
+    with edited(FULL, ("rules", "funnel")):
+        assert lines_of(FULL, "funnel")[0].startswith("This record's rules archive no funnel family: the candidate "
+                                                      "funnel did not exist when it was made")
+
+
+def test_the_files_after_the_record_are_listed_in_the_order_the_run_writes_them():
+    import inspect
+    assert line(FULL, "funnel", "After the record, the run writes") == "After the record, the run writes, in this order:"
+    rows = table(FULL, "funnel", "What the run writes after the record")
+    assert rows == [[files, words] for _, files, words in sp.AFTER_RECORD]
+    source = inspect.getsource(pipeline.finish_publication)
+    calls = [name for name in re.findall(r"^\s+(publish_\w+)\(", source, re.M)]
+    assert calls == [writer for writer, _, _ in sp.AFTER_RECORD]                          # the run's own order
+    # each row names the files its writer writes
+    from src import brief, orders as handoff, research_outcomes, stop_research
+    written = {"publish_stop_research": [stop_research.RECEIPT_FILE], "publish_research_outcomes": [research_outcomes.RECEIPT_FILE],
+               "publish_brief": [brief.JSON_FILE, brief.MD_FILE],
+               "publish_orders": [handoff.FILE, handoff.POSITIONS_FILE, handoff.MORNING_FILE],
+               "publish_strategy": [sp.FILE]}
+    for writer, files, _ in sp.AFTER_RECORD:
+        assert files.split(", ") == written[writer], writer
+
+
+# ------------------------------------------------- the record's own sentences ----
+#: every sentence the page quotes as the record's own for the night: its section, where the record carries
+#: it, and the page's own words when the record carries none
+SENTENCES = (
+    ("when", ("run", "delivery", "sentence"), "this record carries no delivery sentence."),
+    ("universe", ("run", "universe", "label"), "this record carries no universe label."),
+    ("coverage", ("run", "input_tolerance", "sentence"), "this record carries no stale-tolerance sentence."),
+    ("coverage", ("run", "stale_followup", "sentence"), "this record carries no follow-up sentence."),
+    ("coverage", ("run", "seed_stale", "sentence"), "this record carries no seed check."),
+    ("admission", ("run", "admission", "sentence"), "this record carries no admission sentence."),
+    ("reader", ("run", "reads", "sentence"), "the reads block writes a sentence only for a shortfall, and carries none."),
+    ("reader", ("run", "reader_usage", "sentence"), "this record carries no reader cost."),
+    ("events", ("run", "earnings", "sentence"), "this record carries no earnings sentence."),
+    ("events", ("run", "sec_flags", "sentence"), "this record carries no SEC flags sentence."),
+    ("events", ("run", "cross_check", "sentence"), "this record carries no cross-check sentence."),
+    ("events", ("candidate_checks", "sentence"), "this record carries no candidate checks."),
+    ("allocation", ("cash_budget", "sentence"), "this record carries no cash budget."),
+    ("fills", ("run", "intraday", "sentence"), "this record carries no minute-bar sentence."),
+    ("stops", ("scorecard", "note"), "this record carries no scorecard note."),
+    ("go-live", ("run", "go_live", "sentence"), "this record carries no go-live gate."),
+    ("funnel", ("funnel", "sentence"), "this record's funnel carries no sentence."),
+)
+QUOTED = "Tonight, in the record's words: "
+
+
+def test_the_sentences_table_names_every_sentence_the_module_quotes_as_the_records():
+    """The table is held to the module: a sentence the module quotes under "in the record's words" and the
+    table does not name fails here, so a new one cannot go unread."""
+    said = []
+    for node in ast.walk(ast.parse(SOURCE)):
+        if isinstance(node, ast.Call) and getattr(node.func, "id", None) == "_tonight":
+            first, second = node.args
+            if not (isinstance(first, ast.Constant) and first.value is None):      # a sentence of the record's
+                said.append(sorted(n.value for n in ast.walk(second) if isinstance(n, ast.Constant)
+                                   and isinstance(n.value, str) and n.value.endswith(".")))
+    reads = ["the reads block writes a sentence only for a shortfall, and carries none.",
+             "this record carries no reads sentence."]
+    assert sorted(said) == sorted([reads if missing == reads[0] else [missing] for _, _, missing in SENTENCES])
+    assert SOURCE.count("in the record\\'s words: {_e(sentence)}") == 1          # one place quotes, and escapes
+
+
+@pytest.mark.parametrize("anchor, path, missing", SENTENCES, ids=[".".join(p) for _, p, _ in SENTENCES])
+def test_each_sentence_of_the_record_is_quoted_whole_and_alone_or_said_to_be_absent(anchor, path, missing):
+    """A sentence is written into the fixture under test, never looked for in the rolling record: the page
+    quotes it verbatim with nothing of its own beside it, and says in its own words when the record has none."""
+    said = f"A sentence only {'.'.join(path)} carries, with 3 < 4 & \"quotes\"."
+    with edited(FULL, path, said):
+        assert line(FULL, anchor, QUOTED + "A sentence only") == QUOTED + said
+        assert escape_html(said) in section_html(FULL, anchor) and said not in section_html(FULL, anchor)
+    for none in (MISSING, "", "   ", None, 5, [said], {"sentence": said}):
+        with edited(FULL, path, none):
+            lines = lines_of(FULL, anchor)
+            assert f"Tonight: {missing}" in lines and not [ln for ln in lines if "A sentence only" in ln], none
+
+
+def test_the_sentences_the_fixtures_carry_are_the_ones_printed():
+    """Over each page fixture as the pipeline wrote it: every sentence it carries is on the page, quoted."""
+    quoted = 0
+    for name, data in NAMED.items():
+        for anchor, path, missing in SENTENCES:
+            value = data
+            for step in path:
+                value = value.get(step) if isinstance(value, dict) else None
+            if isinstance(value, str) and value.strip():
+                assert QUOTED + re.sub(r"\s+", " ", value).strip() in lines_of(data, anchor), (name, path)
+                quoted += 1
+            else:
+                assert f"Tonight: {missing}" in lines_of(data, anchor) or anchor == "reader", (name, path)
+    assert quoted > len(SENTENCES) * len(NAMED) // 2
+
+
+# ------------------------------------ one fuzz: any shape, any markup, JSON's words ----
+#: a string no record writes, carrying every character HTML escapes
+MARKUP = "<i data-x=\"1\">&'x"
+RAW_MARKUP = "<i data-x"
+#: every other shape a JSON value can take where the page expects something else; a number no float holds,
+#: the largest a float does, and the three values Python and JSON name differently
+SHAPES = ([1], 5, {}, None, True, float("nan"), 10 ** 400, 1e308)
+
+
+def walk(value, path=()):
+    """Every path of a record: each key of each object, and the first item of each list."""
+    if isinstance(value, dict):
+        for key, child in value.items():
+            yield path + (key,)
+            yield from walk(child, path + (key,))
+    elif isinstance(value, list) and value:
+        yield path + (0,)
+        yield from walk(value[0], path + (0,))
+
+
+def sightings(built: str) -> set:
+    """Each place a spelling only Python writes stands as a word of its own, with the text either side of it:
+    what ``PYTHON_WORD`` finds, found faster."""
+    def inside_a_word(char: str) -> bool:
+        return char.isalnum() or char == "_"
+    seen = set()
+    for word in ("None", "nan", "NaN", "True", "False", "inf", "Infinity"):
+        at = built.find(word)
+        while at >= 0:
+            end = at + len(word)
+            if not inside_a_word(built[at - 1:at]) and not inside_a_word(built[end:end + 1]):
+                seen.add(built[max(at - 30, 0):end + 30])
+            at = built.find(word, end)
+    return seen
+
+
+def clean(data: dict, built: str, untouched: set) -> str | None:
+    """What is wrong with a page built from ``data``, or None: raw markup from the record, or a word only
+    Python writes. A sighting the untouched page does not have, text around it and all, is read in full."""
+    if RAW_MARKUP in built:
+        return "the record's markup reached the page unescaped"
+    if sightings(built) - untouched and python_words(text_of(built), data):
+        return f"prints {python_words(text_of(built), data)}"
+    return None
+
+
+def test_the_fuzzs_quick_look_finds_what_the_slow_reading_finds():
+    """The fuzz reads a page in full only where the quick look sees a Python word the untouched page lacks:
+    the quick look must miss none, and a word swapped for another in the same place is still a new sighting."""
+    said = ("None of the names; a None, (nan) NaN True. False inf Infinity -- and inside other words: information, "
+            "finance, Nonetheless, Truely, nanny, inferred, None_x, xNone, a_True")
+    for word in ("None", "nan", "NaN", "True", "False", "inf", "Infinity"):
+        alone, within = f"{'x ' * 20}{word}{' y' * 20}", f"{'x ' * 20}a{word}b{' y' * 20}"
+        assert PYTHON_WORD.findall(alone) == [word] and len(sightings(alone)) == 1 and word in next(iter(sightings(alone)))
+        assert PYTHON_WORD.findall(within) == [] and sightings(within) == set()
+        assert sightings(word) == {word} and sightings(f"({word})") == {f"({word})"}
+    assert len(sightings(said)) == len(PYTHON_WORD.findall(said)) == 8
+    assert sightings("no such word in information or finance") == set()
+    untouched = sightings("<p>Tonight: None of the 18 stale stocks is on the seed alone.</p>")
+    assert sightings("<p>Tonight: None</p>") - untouched and not sightings("<p>Tonight: none.</p>") - untouched
+    record = {"sentence": "None of the 18 stale stocks is on the seed alone."}
+    assert clean(record, "<p>Tonight: None</p>", untouched) == "prints ['None']"
+    assert clean(record, "<p>Tonight: None of the 18 stale stocks is on the seed alone.</p>", set()) is None
+    assert clean(record, f"<p>{MARKUP}</p>", set()) == "the record's markup reached the page unescaped"
+
+
+def fuzz(base: dict, paths: list[tuple], build_whole=lambda path: False) -> tuple[int, int]:
+    """The markup string at every path; then, at each path where that moved the page -- the paths the page
+    reads -- every other shape. Nothing raises, no markup arrives unescaped and no Python word is printed.
+    Returns how many paths the page reads and how many pages were built."""
+    def page(data, path):
+        if build_whole(path):
+            return sp.build(json.dumps(data).encode())
+        return sp.render(data)[0]
+    assert python_words(text_of(page(base, ())), base) == []
+    read, built, untouched = 0, 0, {}
+    for path in paths:
+        if build_whole(path) not in untouched:
+            untouched[build_whole(path)] = (page(base, path), sightings(page(base, path)))
+        whole, words = untouched[build_whole(path)]
+        with edited(base, path, MARKUP):
+            marked = page(base, path)
+            built += 1
+            if marked == whole:
+                continue                                  # the page does not read this path
+            assert clean(base, marked, words) is None, (path, MARKUP, clean(base, marked, words))
+        read += 1
+        judged = {whole, marked}                          # a page already judged is not judged again
+        for shape in SHAPES:
+            with edited(base, path, shape):
+                try:
+                    other = page(base, path)
+                except Exception as exc:  # noqa: BLE001 -- the fuzz names the path and the shape
+                    raise AssertionError(f"{'.'.join(map(str, path))} = {shape!r} raised {type(exc).__name__}: {exc}")
+                built += 1
+                if other not in judged:
+                    assert clean(base, other, words) is None, (path, shape, clean(base, other, words))
+                    judged.add(other)
+    return read, built
+
+
+def test_a_record_of_any_shape_builds_a_page_with_no_raw_markup_and_no_python_word():
+    """Every path of the full fixture. A 400-digit integer and the largest float are among the shapes: the
+    first raised out of every number the page read, the second out of the trailing-stop step's cents."""
+    paths = list(walk(FULL))
+    assert ("rules", "plan", "trail_cents") in paths and ("rules", "event_risk", "registry", "events", 0, "symbol") in paths
+    assert ("account", "notes", 0) in paths and ("funnel", "labels", "ticket") in paths
+    read, built = fuzz(FULL, paths)
+    assert read > len(FULL["rules"]) * 4 and built > read * len(SHAPES)
+
+
+def test_the_stale_tail_and_the_head_of_the_page_take_any_shape_too():
+    """What only a night with a stale tail carries (the thin fixture's blocks), and the three fields the
+    page's head and introduction read, built whole as ``check()`` builds it."""
+    stale = [p for p in walk(THIN) if p[:2] in (("run", "input_tolerance"), ("run", "stale_followup"),
+                                                ("run", "seed_stale"), ("run", "coverage"))]
+    read, _ = fuzz(THIN, stale)
+    assert read >= 8
+    head = [("run",), ("run", "session"), ("run", "published_at"), ("app",), ("app", "rules_version"), ("rules",),
+            ("account",), ("breadth",)]
+    read, built = fuzz(FULL, head, build_whole=lambda path: True)
+    assert read == len(head) and built == len(head) * (len(SHAPES) + 1)
+
+
+def test_a_key_the_record_adds_anywhere_reaches_the_page_escaped_or_not_at_all():
+    """A key no code knows, named in markup and added to every object of the record at once: where the page
+    lists a record's keys (an archived rule it states nowhere, a funnel stage without a label) the name
+    arrives escaped."""
+    data = copy.deepcopy(FULL)
+
+    def add(value):
+        if isinstance(value, dict):
+            for child in list(value.values()):
+                add(child)
+            value[MARKUP] = 3
+        elif isinstance(value, list):
+            for child in value:
+                add(child)
+    add(data)
+    body = sp.render(data)[0]
+    assert RAW_MARKUP not in body and python_words(text_of(body), data) == []
+    assert body.count(escape_html(MARKUP)) >= len(data["rules"])       # each family's unknown key is named
+    assert f"plan.{MARKUP}" in sources_text(data)
+    assert [MARKUP, "3"] in table(data, "funnel", "Where the reaction candidates stopped")
+
+
+def test_every_string_of_the_record_at_once_is_escaped_wherever_it_lands():
+    """Every string the record carries replaced by markup at the same time, every item of every list: the
+    words that steer the page (a verdict, a policy, a kind) are then ones it does not know, and it prints them
+    as it prints any other."""
+    def marked(value):
+        if isinstance(value, str):
+            return MARKUP
+        if isinstance(value, dict):
+            return {key: marked(child) for key, child in value.items()}
+        if isinstance(value, list):
+            return [marked(child) for child in value]
+        return value
+    for name, base in NAMED.items():
+        data = marked(base)
+        body = sp.render(data)[0]
+        assert RAW_MARKUP not in body and body.count(escape_html(MARKUP)) > len(SENTENCES), name
+        whole = sp.build(json.dumps(data).encode())
+        assert RAW_MARKUP not in whole and whole.count("<script") == 1, name          # the theme script, and no other
+
+
+# ----------------------------------------------------- the page's own markup ----
+def pages() -> dict:
+    """The whole page over every page fixture and the committed record."""
+    built = {name: sp.build(json.dumps(data).encode()) for name, data in NAMED.items()}
+    built["committed"] = (DOCS / sp.FILE).read_text()
+    return built
+
+
+def test_every_table_is_a_named_scroller_the_keyboard_reaches_with_column_headers():
+    for name, page in pages().items():
+        opened = re.findall(r"<table\b[^>]*>", page)
+        scrollers = re.findall(r'<div class="sc-table-scroll" role="region" aria-label="([^"]+)" tabindex="0"><table ', page)
+        assert opened and len(scrollers) == len(opened) == page.count("</table></div>"), name
+        assert len(set(scrollers)) == len(scrollers), name          # a screen reader tells the tables apart
+        assert page.count('class="sc-table-scroll"') == len(opened), name
+        heads = re.findall(r"<th\b([^>]*)>(.*?)</th>", page, re.S)
+        assert heads and all(attrs.startswith(' scope="col"') for attrs, _ in heads), name
+        for attrs, words in heads:                                    # a header that carries a capital keeps it
+            assert ('class="sc-case"' in attrs) is (words != words.lower()), (name, words)
+        assert "<td" in page and not re.search(r"<t[dh]\b[^>]*\bstyle=", page), name
+
+
+def test_what_the_legend_prints_in_capitals_keeps_its_case():
+    """The design system lowercases a chip, an eyebrow and a header; the source marks, the grades and a name
+    are capitals the legend explains, so each such element opts out."""
+    for name, page in pages().items():
+        chips = re.findall(r'<span class="([^"]*\bsc-chip\b[^"]*)"[^>]*>(.*?)</span>', page, re.S)
+        assert chips and all("sc-chip--case" in cls for cls, _ in chips), name
+        assert {text_of(words) for _, words in chips} <= set(sp.SOURCE_MARKS), name
+        for cls, words in re.findall(r'<p class="(sc-eyebrow[^"]*)">(.*?)</p>', page, re.S):
+            assert ("sc-eyebrow--case" in cls) is (unescape(words) != unescape(words).lower()), (name, words)
+    assert ".sc-case" in (DOCS / "design-system" / "sc.css").read_text()
+    assert "sc-chip--case" in (DOCS / "design-system" / "sc.css").read_text()
+    assert "sc-eyebrow--case" in (DOCS / "design-system" / "sc.css").read_text()
+
+
+def test_the_pages_own_style_wraps_cells_unpins_the_first_column_and_spaces_sub_headings():
+    """The four rules a phone needs, after the design system's sheet so they win at equal weight, and each
+    selector at least as specific as the rule it answers."""
+    for name, page in pages().items():
+        head = page.split("</head>")[0]
+        assert head.count("<style>") == 1 and head.index('href="design-system/sc.css"') < head.index("<style>"), name
+        style = re.search(r"<style>(.*?)</style>", head, re.S).group(1)
+        rules = dict(re.findall(r"([^{}]+)\{([^{}]*)\}", style))
+        rules = {" ".join(sel.split()): " ".join(body.split()) for sel, body in rules.items()}
+        assert rules == {
+            ".sc-page p, .sc-page li, .sc-page td, .sc-page th": "overflow-wrap: anywhere;",
+            ".sc-page .sc-table thead th": "white-space: normal; line-height: normal;",
+            ".sc-page .sc-table-scroll th:first-child, .sc-page .sc-table-scroll td:first-child": "position: static;",
+            ".sc-page h3": "margin-top: var(--sc-s3);",
+        }, name
+        assert '<main class="sc-page sc-wrap sc-wrap--prose">' in page, name
+    sheet = (DOCS / "design-system" / "sc.css").read_text()
+    assert "--sc-s3" in sheet and "sc-table-scroll" in sheet        # what the rules answer is the sheet's own
+
+
+def test_the_page_is_one_document_with_each_anchor_once_and_no_script_of_its_own():
+    for name, page in pages().items():
+        ids = re.findall(r'\bid="([^"]+)"', page)
+        assert len(ids) == len(set(ids)) == len(sp.SECTIONS) + 1, name
+        assert set(re.findall(r'href="#([^"]+)"', page)) == set(ids), name
+        assert page.count("<script") == 1 and '<script src="design-system/sc-theme.js"></script>' in page, name
+        assert page.count("<h1") == 1 and page.count("<h2") == len(ids), name
+        assert not re.search(r"\bon[a-z]+=|javascript:", page), name
+        for tag in ("section", "table", "ul", "ol", "p", "li", "h2", "h3", "div", "nav", "header", "main", "code",
+                    "strong", "span", "td", "th", "tr", "thead", "tbody"):
+            assert len(re.findall(rf"<{tag}\b", page)) == page.count(f"</{tag}>"), (name, tag)
+
+
+@pytest.mark.parametrize("path", sorted(FIXTURES.glob("*.json")), ids=lambda p: p.stem)
+def test_the_page_builds_over_every_page_fixture(path):
+    """Every fixture the pipeline writes, the closed night and the first-build ones among them: a page, with
+    no brace of a format left in its text and no word only Python writes."""
+    data = json.loads(path.read_text())
+    page = sp.build(path.read_bytes())
+    text = text_of(page.split("<body>")[1])
+    assert "{" not in text and "}" not in text and python_words(text, data) == []
+    assert sp.record_digest(page) == hashlib.sha256(path.read_bytes()).hexdigest()

@@ -1199,7 +1199,7 @@ def checklist(data: dict, r: Rules) -> str:
           f"and its R² under {_e(_g(min_r2))} (either at its line passes; a leg of fewer than {_e(_g(min_leg))} "
           f"sessions is unmeasured, and no veto). A veto makes the grade {_e(grader.SKIP)} whatever the score."
           + (" Tonight's records state them as: "
-             + "; ".join(f"{_e(letter)} — {_e(words)}" for letter, words in (vetoes[k] for k in VETO_CHECKS)) + "."
+             + "; ".join(f"{_e(_text(letter))} — {_e(words)}" for letter, words in (vetoes[k] for k in VETO_CHECKS)) + "."
              if set(VETO_CHECKS) <= set(vetoes) else "")
           + "</p>"
         + "<h3>Noted on each row, deciding nothing</h3>" + notes)
