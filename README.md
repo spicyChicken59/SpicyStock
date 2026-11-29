@@ -3345,9 +3345,17 @@ memory by `loop`, which is how the Railway service runs it) records each
 dispatch it made, so a repeat tick, a restart or a second copy starts nothing
 twice, and a dispatch GitHub has not listed yet is not made again. It holds one credential, `GITHUB_TOKEN`, a fine-grained token
 with Actions read and write on this repository alone, and logs the workflow,
-the slot, the run id and an HTTP status, never a token or a body. It runs as
+the slot, the run id and an HTTP status, never a token or a body. Before its
+first tick the service checks the token with one read-only Actions call (the
+`evening.yml` workflow's record; `python tools/dispatch_schedule.py check`
+runs it alone): `token ok` on HTTP 200, else `HTTP <status>`; on 401, 403 or
+404 it waits 60 seconds and exits 2 so Railway's restart logs it, and on
+anything else the loop starts anyway. A read cannot prove Actions write, so a
+read-only token passes it and fails at its first dispatch. It runs as
 its own Railway service (`deploy/scheduler/Dockerfile`,
-`deploy/scheduler/railway.json`); deploying it is the owner's step, in
+`deploy/scheduler/railway.json`), built like the morning host from the
+repository root through the root `.dockerignore`; CI's `docker` job builds
+both images that way on every pull request. Deploying it is the owner's step, in
 `docs/operations/external-scheduler.md`. GitHub's crons stay in every
 workflow as the backup.
 

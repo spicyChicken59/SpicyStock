@@ -84,6 +84,15 @@ already makes a second start harmless.
 - **One credential**, `GITHUB_TOKEN`. Make it a fine-grained personal access
   token scoped to this repository alone, with one permission: **Actions:
   Read and write**. Nothing else.
+- **One request at start**, to `api.github.com`: `loop` reads the record of
+  `evening.yml` (`GET /repos/spicyChicken59/SpicyStock/actions/workflows/evening.yml`,
+  `TOKEN_CHECK_WORKFLOW`) before its first tick and logs `token ok` on HTTP 200
+  or `HTTP <status>` otherwise, never the token or the answer. On 401, 403 or
+  404 (`TOKEN_REFUSED`) it waits 60 seconds (`REFUSED_PAUSE_SECONDS`) and
+  exits 2, so Railway's restart logs the failure once a minute; any other
+  status, or no answer, is logged and the loop starts anyway. The check is
+  read-only, so it proves Actions read and nothing about write: a token with
+  read alone passes it and fails at its first dispatch with HTTP 403.
 - **Two requests per due slot**, to `api.github.com`:
   - a read of the workflow's dispatched runs created since the slot;
   - the dispatch itself, only when that read finds none.
@@ -119,12 +128,21 @@ This is the owner's step; nothing in the repository deploys it.
    `deploy/scheduler/Dockerfile` and keeps one replica, restarted always. The
    image installs `exchange_calendars` alone (`requirements-scheduler.txt`,
    with `constraints.txt`) and copies two files: `src/sessions.py` and
-   `tools/dispatch_schedule.py`.
+   `tools/dispatch_schedule.py`. It builds from the repository root, Railway's
+   build context, through the root `.dockerignore`, which admits those four
+   files beside the morning host's own. Its first deployment, on 29 November
+   2026, failed at its first `COPY` (`"/requirements-scheduler.txt": not
+   found`, and before it `"/constraints.txt": not found`) because the file then
+   admitted neither; CI's `docker` job now builds both images from the root
+   through the committed file on every pull request.
 3. **Give it the token.** Under **Variables**, add `GITHUB_TOKEN` (the
    fine-grained token above). It needs no other variable, no volume, no
    public domain and no healthcheck: it serves nothing.
-4. **Deploy, then read the log.** Off a slot it prints nothing. At a slot it
-   prints one line per due slot:
+4. **Deploy, then read the log.** Its first line is the token check:
+   `token ok: Actions read on spicyChicken59/SpicyStock (HTTP 200)`, or
+   `token check: HTTP 401: the token is refused; ...` (and 403, 404 alike),
+   after which it exits and Railway restarts it a minute later. Off a slot it
+   prints nothing more. At a slot it prints one line per due slot:
    - `evening.yml@2026-11-20T18:20:00-05:00 dispatched: run 123456789`
    - `... already started: run 123456789`
    - `service-watch.yml@2026-11-20T08:25:00-06:00 waits: morning.yml was dispatched at 2026-11-20T08:26:07-06:00, less than 150 seconds ago`
@@ -135,10 +153,13 @@ This is the owner's step; nothing in the repository deploys it.
 
 ```
 python tools/dispatch_schedule.py plan --day 2026-11-20
+GITHUB_TOKEN=... python tools/dispatch_schedule.py check
 GITHUB_TOKEN=... python tools/dispatch_schedule.py tick --now 2026-11-20T18:21:00-05:00
 ```
 
-`plan` needs no token and makes no request. `tick` starts what is due at
+`plan` needs no token and makes no request. `check` is the start's token
+check alone: one read, nothing started; it exits 0 on HTTP 200, 2 on 401, 403
+or 404, and 1 on anything else. `tick` starts what is due at
 the given clock, so give it a clock inside a slot's 30 minutes only when you
 mean it.
 
@@ -147,6 +168,9 @@ mean it.
 | log line | what it means | what to do |
 |---|---|---|
 | `refused: GITHUB_TOKEN is not set` | the variable is missing | add it; the service exits 2 and Railway restarts it |
+| `token check: HTTP 401` at start | the token is wrong or expired | make a new one; the service exits 2 a minute later and Railway restarts it |
+| `token check: HTTP 403` or `HTTP 404` at start | the token has no Actions read on this repository, or is not granted it | fix its repository scope and permissions |
+| `token check: HTTP 5xx` or `not answered (...)` at start | GitHub or the network did not answer | nothing: the loop starts and each tick names its own failure |
 | `HTTP 401` | the token is wrong or expired | make a new one |
 | `HTTP 403` | the token lacks Actions write, or is not scoped to this repository | fix its permissions |
 | `HTTP 404` | the workflow file or the repository is not visible to the token | check the repository scope |

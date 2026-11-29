@@ -683,6 +683,166 @@ def test_a_tick_on_a_closed_day_starts_the_evenings_guarded_recovery_and_nothing
     assert ds.tick(at("2026-11-21", "08:25", CT), gh) == ds.EXIT_OK and gh.calls == []
 
 
+
+def test_the_plan_for_monday_30_november_lists_its_ten_slots(capsys):
+    """The acceptance line of the Railway fix: Monday 30 November 2026 is an XNYS session, so every slot."""
+    assert ds.main(["plan", "--day", "2026-11-30"], env={}) == ds.EXIT_OK
+    assert [line.split()[:2] for line in capsys.readouterr().out.splitlines()] == [
+        ["2026-11-30T06:00:00-06:00", "service-watch.yml"], ["2026-11-30T08:20:00-06:00", "morning.yml"],
+        ["2026-11-30T08:25:00-06:00", "service-watch.yml"], ["2026-11-30T09:05:00-06:00", "service-watch.yml"],
+        ["2026-11-30T18:20:00-05:00", "evening.yml"], ["2026-11-30T19:00:00-05:00", "service-watch.yml"],
+        ["2026-11-30T19:20:00-05:00", "evening.yml"], ["2026-11-30T20:20:00-05:00", "evening.yml"],
+        ["2026-11-30T21:20:00-05:00", "evening.yml"], ["2026-11-30T21:50:00-05:00", "service-watch.yml"]]
+
+
+# ------------------------------------------------------- the token check ----
+class CheckingGitHub(ds.GitHub):
+    """One canned answer to the token check: a status, or a transport fault raised; every call recorded."""
+
+    def __init__(self, status=200, raises=None):
+        super().__init__(TOKEN)
+        self.status, self.raises, self.calls = status, raises, []
+
+    def send(self, method, path, body=None):
+        self.calls.append((method, path, body))
+        if self.raises is not None:
+            raise self.raises
+        return self.status, b'{"name": "Evening publication", "token": "%s"}' % TOKEN.encode()
+
+
+def test_the_token_check_is_one_read_only_actions_call_and_logs_token_ok(caplog):
+    gh = CheckingGitHub(200)
+    with caplog.at_level(logging.INFO, logger="spicystock.dispatch"):
+        assert ds.token_check(gh) == ds.EXIT_OK
+    assert gh.calls == [("GET", "/repos/spicyChicken59/SpicyStock/actions/workflows/evening.yml", None)]
+    assert ds.TOKEN_CHECK_WORKFLOW == "evening.yml"
+    assert "token ok" in caplog.text and TOKEN not in caplog.text and "Evening publication" not in caplog.text
+
+
+@pytest.mark.parametrize("status", [401, 403, 404])
+def test_a_token_github_refuses_is_named_by_its_status_and_refused(status, caplog):
+    gh = CheckingGitHub(status)
+    with caplog.at_level(logging.INFO, logger="spicystock.dispatch"):
+        assert ds.token_check(gh) == ds.EXIT_REFUSED
+    assert f"HTTP {status}" in caplog.text and "token ok" not in caplog.text
+    assert TOKEN not in caplog.text and len(gh.calls) == 1 and gh.calls[0][0] == "GET"
+
+
+@pytest.mark.parametrize("status", [200, 201, 204, 301, 302, 400, 405, 422, 429, 500, 502, 503])
+def test_only_401_403_and_404_refuse_the_token(status):
+    assert ds.TOKEN_REFUSED == {401, 403, 404}
+    want = ds.EXIT_OK if status == 200 else ds.EXIT_FAILED
+    assert ds.token_check(CheckingGitHub(status)) == want
+
+
+@pytest.mark.parametrize("status", [301, 429, 500, 503])
+def test_any_other_status_is_logged_by_its_status_and_is_not_a_refusal(status, caplog):
+    with caplog.at_level(logging.INFO, logger="spicystock.dispatch"):
+        assert ds.token_check(CheckingGitHub(status)) == ds.EXIT_FAILED
+    assert f"token check: HTTP {status}" in caplog.text and "refused" not in caplog.text
+    assert "token ok" not in caplog.text and TOKEN not in caplog.text
+
+
+@pytest.mark.parametrize("raises", [OSError("detail-one"), TimeoutError("detail-two"),
+                                    http.client.RemoteDisconnected("detail-three"),
+                                    __import__("urllib.error").error.URLError("detail-four")])
+def test_a_token_check_nothing_answered_is_named_by_its_type_alone(raises, caplog):
+    with caplog.at_level(logging.INFO, logger="spicystock.dispatch"):
+        assert ds.token_check(CheckingGitHub(raises=raises)) == ds.EXIT_FAILED
+    assert f"not answered ({type(raises).__name__})" in caplog.text and "detail-" not in caplog.text
+
+
+def test_the_real_request_carries_the_token_only_in_its_header_and_a_refusal_is_its_code(caplog):
+    """``GitHub.send`` itself: an HTTPError's code is the answer, and what is logged is the code alone."""
+    import urllib.error
+
+    seen = []
+
+    class Opener:
+        def open(self, request, timeout):
+            seen.append((request.get_method(), request.full_url, request.get_header("Authorization"), timeout))
+            raise urllib.error.HTTPError(request.full_url, 401, "Bad credentials " + TOKEN, {}, None)
+
+    gh = ds.GitHub(TOKEN)
+    gh._opener = Opener()
+    with caplog.at_level(logging.INFO, logger="spicystock.dispatch"):
+        assert ds.token_check(gh) == ds.EXIT_REFUSED
+    assert seen == [("GET", "https://api.github.com/repos/spicyChicken59/SpicyStock/actions/workflows/evening.yml",
+                     f"Bearer {TOKEN}", ds.TIMEOUT_SECONDS)]
+    assert "HTTP 401" in caplog.text and TOKEN not in caplog.text and "Bad credentials" not in caplog.text
+
+
+def test_a_refused_token_waits_a_minute_and_exits_without_a_tick():
+    slept, ran = [], []
+    gh = CheckingGitHub(401)
+    assert ds.start(gh, None, sleep=slept.append, run=lambda *a: ran.append(a)) == ds.EXIT_REFUSED
+    assert slept == [ds.REFUSED_PAUSE_SECONDS] == [60] and ran == [] and len(gh.calls) == 1
+
+
+@pytest.mark.parametrize("status", [200, 500])
+def test_a_token_check_that_is_not_a_refusal_starts_the_loop_at_once(status, tmp_path):
+    slept, ran = [], []
+    gh = CheckingGitHub(status)
+    state = tmp_path / "ledger.json"
+    assert ds.start(gh, state, sleep=slept.append, run=lambda *a: ran.append(a)) == ds.EXIT_OK
+    assert slept == [] and ran == [(gh, state)]
+
+
+def test_a_transport_fault_at_the_check_starts_the_loop_too():
+    ran = []
+    assert ds.start(CheckingGitHub(raises=OSError()), None, sleep=lambda s: None,
+                    run=lambda *a: ran.append(a)) == ds.EXIT_OK and len(ran) == 1
+
+
+class SendRecorder:
+    """``GitHub.send`` replaced for ``main()`` (``monkeypatch.setattr(ds.GitHub, "send", recorder.send)``):
+    answers one status, records every call."""
+
+    def __init__(self, status):
+        self.status, self.calls = status, []
+
+    @property
+    def send(self):
+        def send(github, method, path, body=None):
+            self.calls.append((method, path, body))
+            return self.status, b""
+        return send
+
+
+@pytest.mark.parametrize("status, code", [(200, 0), (401, 2), (403, 2), (404, 2), (500, 1)])
+def test_the_check_command_is_the_token_check_alone(status, code, monkeypatch, caplog):
+    send = SendRecorder(status)
+    monkeypatch.setattr(ds.GitHub, "send", send.send)
+    with caplog.at_level(logging.INFO, logger="spicystock.dispatch"):
+        assert ds.main(["check"], env={"GITHUB_TOKEN": TOKEN}) == code
+    assert send.calls == [("GET", "/repos/spicyChicken59/SpicyStock/actions/workflows/evening.yml", None)]
+    assert TOKEN not in caplog.text
+    assert ("token ok" in caplog.text) == (status == 200) and (f"HTTP {status}" in caplog.text)
+
+
+def test_the_check_command_without_a_token_is_refused_before_any_request(monkeypatch):
+    send = SendRecorder(200)
+    monkeypatch.setattr(ds.GitHub, "send", send.send)
+    assert ds.main(["check"], env={}) == ds.EXIT_REFUSED and send.calls == []
+
+
+def test_the_service_entrypoint_checks_the_token_before_its_first_tick(monkeypatch):
+    """``main(["loop"])``, Railway's entrypoint: a refused token exits 2 after the pause, with no listing and no
+    dispatch; an accepted one hands the same client to the loop. Only this module's clock is replaced."""
+    import types
+
+    send, slept, ran = SendRecorder(403), [], []
+    monkeypatch.setattr(ds.GitHub, "send", send.send)
+    monkeypatch.setattr(ds, "clock", types.SimpleNamespace(sleep=slept.append))
+    monkeypatch.setattr(ds, "loop", lambda github, state=None, *a, **k: ran.append((github.token, state)))
+    assert ds.main(["loop"], env={"GITHUB_TOKEN": TOKEN}) == ds.EXIT_REFUSED
+    assert send.calls == [("GET", "/repos/spicyChicken59/SpicyStock/actions/workflows/evening.yml", None)]
+    assert slept == [60] and ran == []
+    send.status = 200
+    assert ds.main(["loop", "--state", "/srv/ledger.json"], env={"GITHUB_TOKEN": TOKEN}) == ds.EXIT_OK
+    assert ran == [(TOKEN, Path("/srv/ledger.json"))] and slept == [60]
+
+
 # ------------------------------------------------------- the run listing ----
 class ListingGitHub(ds.GitHub):
     """One canned answer to GET .../runs, recorded."""
