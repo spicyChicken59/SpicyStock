@@ -376,7 +376,7 @@ reaches zero settles there, and `record.r_multiple()` weights by quantity.
 The page and the mail say "open model plans" and "model allocation over
 configured sizing assumptions", never what the reader holds.
 
-The suite now collects 8815 tests, the chart check remains separate, and the page smoke walks twelve fixtures. Historical measurement: 1107 tests, the chart check, and the page smoke
+The suite now collects 9170 tests, the chart check remains separate, and the page smoke walks twelve fixtures. Historical measurement: 1107 tests, the chart check, and the page smoke
 over eleven fixtures walked through every view, stock, lens, search, the
 chooser and what its lens hides, the comparison and the pins a lens no
 longer shows, the map's own Compare column, the recorded evidence, the
@@ -16607,3 +16607,137 @@ focusable regions with `th scope`.
 
 **Not claimable:** the page an evening writes under this code (the first
 evening after the merge); any trading edge.
+
+## Checkpoint, 29 Nov 2026 -- the agent feed at docs/agent/ (items 3 and 9)
+
+**Revision.** Built on a local branch cut from `14a89ad6b` (the head of #231)
+and merged with `main` twice: after #232, and after #233 and #234. It is
+pushed as `claude/spicystock-gaps-audit-jrh8rl` in one commit over `main`
+carrying that branch's final tree, because one early commit of it held two
+synthetic credential-shaped test values (later removed) that the pull
+request's secret scan would read in its range. No rule of the run moves and the record gains no
+field, so `rules_version` stands. The published record, picks, receipts,
+history, evidence and ledger are untouched. No run, mail, dispatch or provider
+call. `docs/agent/` is not committed: the first evening after the merge writes
+it.
+
+**What it is** (`src/agent_feed.py`, version 1; the agent's guide
+`docs/operations/agent-feed.md`; the schema
+`docs/operations/agent-feed-schema.json`; golden archives under
+`tests/fixtures/agent/`, `generate.py --check` in CI). One address for an
+outside agent, written by `pipeline.publish_agent_feed()` after the handoff and
+before the strategy page:
+- `latest.json`, the newest session's manifest byte for byte, and `index.json`,
+  every retained session and its manifest's SHA-256;
+- per session, a manifest binding `data.json`, `reader.json`, `picks.json` and
+  `orders.json` by SHA-256, with the record's freshness instants and the bytes
+  and SHA-256 of the files beside it;
+- `feed.json`: the night (status, the light and the market rules behind it,
+  the funnel, the entry window, the account, the event registry's coverage) and
+  one row for every reaction
+  candidate, listed setup and also-quiet coil, whatever the light. Each row
+  carries its grades, checklist marks, admission, funnel stage, reader state,
+  levels, why it has no ticket, its event state, the record's per-name check
+  rows, its evidence id, page and bars links, and, for a ticket,
+  `orders.json`'s own status and reasons;
+- `bars.json`, the last `BARS_SESSIONS` sessions of daily bars on one date
+  axis, from the record's own series, a retained source frame, or this run's
+  frames;
+- `universe.json`, with the changes since the previous retained feed (item 9),
+  and `breadth_revisions`, the record's own revision block (item 9).
+
+Nothing in it is a new decision. Its `mode` is `orders.json`'s when that file
+is bound to the same record, and `paper` otherwise. A ticket row is the record's
+publication, never permission: only `orders.json` and `orders-morning.json`
+say whether a ticket may be entered. Levels for a row with no recorded plan are
+`brief.derived_plan()`'s, labelled `derived`, and carry no shares or cost. The
+evening writes no feed whose ticket row's levels differ from the bound
+`orders.json` ticket's: that night's feed is `unavailable`, named. The archive keeps
+`SESSIONS_MAX` sessions and `ARCHIVE_MAX_BYTES`. A session that does not hold
+is kept as stored and named by the gate, never dropped for failing a check. An
+offline build (`python -m src.agent_feed --docs docs`) adds a session the
+archive lacks and repairs nothing. The publication gate
+(`publish_dashboard.agent_files()`) holds the feed to the committed record
+with the standard library alone. Its full `--check` also re-derives every row.
+
+**Over the real 27 November record** (built offline from committed files):
+480 rows (467 reaction, 3 setting up, 10 also quiet), 0 tickets, 470 with
+bars. Of the 470, 442 come from a retained source frame and 28 from the
+record's series; 10 have none. `feed.json` 750,261 bytes, `bars.json`
+1,090,228. The breadth revisions name six sessions. An offline build has no
+membership, so its universe changes say so; only an evening gives them, and its
+first has no earlier feed to compare.
+
+**Four reviews by execution, every finding reproduced before it was touched.**
+- The first (four lenses): 36 findings, 18 medium. Ticket rows that
+  `orders.json` did not allow; a share count this code computed under
+  `source: record`; every pre-admission record made the feed unavailable; the
+  gate held only the newest session; an offline rebuild overwrote a published
+  session; one unreadable index stopped every later night; seven gate rules,
+  the paper mode, the universe changes and the public-file listing held by no
+  test.
+- The second: 10 findings, 1 medium. The evening's own repair left the gate red
+  until a person committed a removal.
+- The third: 13 findings, 1 high, 6 medium. The high was the publication gate's
+  crash on a go-live v2 record, pre-existing on `main` and shipped as #232. The
+  mediums: a later release tightening a session rule would drop and delete every
+  archived session; a hand-damaged session healed to a green gate; a
+  same-session re-run wrote a `supersedes` naming a manifest that never
+  existed; tests read the live `docs/`.
+- The fourth (two lenses): 14 findings, 1 high, 5 medium. The high: a night
+  whose index did not read dropped every session that did not hold, for good.
+  The mediums: the first night after a version bump said no earlier membership
+  existed; one old session's problem stopped every other check; the gate and
+  the schema accepted a feed whose ticket levels, light, entry window and
+  freshness were not the record's; every row's event read clear with the
+  registry's caveat dropped; 91 of 275 field names were defined nowhere.
+Every finding is fixed but one, closed only in part: the fourth round's
+undefined field names are defined for every row and level field, and the rest
+are a known limit (below). Three forgeries the gate does not refuse are
+`--check`'s alone, and the guide says so: an `event` forged to blocked, a
+reworded `no_ticket_reason`, and a run-frames bar.
+
+**Mutation passes**, each mutant in a detached worktree outside the
+repository, judged by the test files naming its rule. In every round the
+survivors were missing cases, each closed with a case that fails without its
+rule. The third round's pass: 44 mutants, 41 died first, 3 survivors closed. The
+fourth round's pass: 67 mutants, 61 died first, 6 survivors closed; all 67 die,
+none argued equivalent, and the controls survive.
+
+**The merge with #234** broke one test: the strategy page lists, in the run's
+own order, every file the run writes after the record, and the feed adds a
+writer. The page names the feed's files now, held by the test to
+`agent_feed`'s constants, and it was rebuilt.
+
+**CI found what the sandbox could not.** Two tests faked a half-finished
+removal by patching `af.shutil.rmtree`, which is the global `shutil.rmtree`.
+The sandbox's Python 3.12.3 `tempfile` holds its own `rmtree` bound at import;
+CI's 3.12.16 looks up `shutil.rmtree` when it cleans up, so the fake also ran
+on the installer's staging directory and raised. The tests now give the feed
+module a stand-in `shutil` of its own. A shim that makes the local `tempfile`
+look `rmtree` up as 3.12.16 does fails the old tests and passes the new ones,
+and the whole feed suite passes under it.
+
+**Process note.** The fourth round's builder stopped its own suite with a
+`pkill -f` pattern that would match any session's identical pytest command.
+No other suite was running then.
+
+**Measured** (this sandbox, Python 3.12): every CI fixture `--check` is current
+after the merge with #234: 13 page fixtures, 22 agent feed files, the strategy
+page, the event-review check and every cascaded generator. The feed's,
+publisher's, docs, workflow, strategy-page and findings tests pass (1,406),
+and 9,170 tests are collected. At the fourth round's head the full suite gave
+7,734 passed and 13 skipped. gitleaks 8.24.3 with the repository's config
+finds nothing over `tests/fixtures/agent`, an evening-built feed, the offline
+27 November feed, or the fourth round's commit range.
+
+**Known limits.**
+- Chart image links exist only for the names the reader was sent (2 of 1,260
+  rows on 25 November). Every row has a page route and its bars.
+- 38 manifest, freshness and bars fields are not named in the guide, and 115
+  nested schema properties carry no description.
+- A ticket row's four levels cannot be required by the schema, whose subset of
+  JSON Schema has no conditional. `_check_built()` and the gate hold them.
+
+**Not claimable:** the first feed an evening writes; that an outside agent
+reads it; any trading edge.

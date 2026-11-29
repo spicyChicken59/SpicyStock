@@ -1,0 +1,2031 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://spicychicken59.github.io/SpicyStock/operations/agent-feed-schema.json",
+ "title": "SpicyStock agent feed, version 1",
+ "description": "latest.json and each sessions/<session>/manifest.json are the root; feed.json is #/$defs/feed, bars.json #/$defs/bars, universe.json #/$defs/universe and index.json #/$defs/index. Written by src/agent_feed.py and held to this file by src/schema_check.py and tests/test_agent_feed.py.",
+ "type": "object",
+ "properties": {
+  "schema": {
+   "description": "the feed's schema name",
+   "const": "spicystock-agent-feed-v1"
+  },
+  "version": {
+   "const": 1
+  },
+  "kind": {
+   "description": "which of the feed's files this is",
+   "const": "manifest"
+  },
+  "status": {
+   "description": "`derived`: the session's files are named in `files`. `unavailable`: the feed could not be derived from this record; `reason` says why, `files` is empty and nothing is to be read as current",
+   "enum": [
+    "derived",
+    "unavailable"
+   ]
+  },
+  "reason": {
+   "description": "why an unavailable feed could not be derived, in fixed words; null on a derived one",
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "session": {
+   "description": "the session the record measured (run.session)",
+   "type": [
+    "string",
+    "null"
+   ],
+   "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+  },
+  "expected_session": {
+   "description": "the session the run expected to measure (run.expected_session)",
+   "type": [
+    "string",
+    "null"
+   ],
+   "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+  },
+  "applicable_session": {
+   "description": "the session the record's plans and tickets are for (run.timing.applicable_session)",
+   "type": [
+    "string",
+    "null"
+   ],
+   "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+  },
+  "published_at": {
+   "description": "the run's own start clock (run.published_at); not when the file reached the site",
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "run_id": {
+   "description": "the run that wrote the record (run.run_id)",
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "rules_version": {
+   "description": "the digest of the rules the record archived (app.rules_version)",
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "mode": {
+   "description": "`paper` or `live`, copied from the orders.json bound to this record; `paper` where none is bound",
+   "enum": [
+    "paper",
+    "live"
+   ]
+  },
+  "mode_basis": {
+   "description": "where `mode` was read from, in words",
+   "type": "string"
+  },
+  "source": {
+   "description": "the record and the companions this feed was derived from, each by its SHA-256",
+   "$ref": "#/$defs/manifest_source"
+  },
+  "files": {
+   "description": "the session's files, each with its path under docs/agent, its byte length and its SHA-256",
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/file_entry"
+   },
+   "maxItems": 3
+  },
+  "omitted": {
+   "description": "a file this session does not carry, with the reason",
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/omitted_entry"
+   },
+   "maxItems": 1
+  },
+  "counts": {
+   "description": "row and file counts, each repeated from the file that carries it",
+   "type": [
+    "object",
+    "null"
+   ]
+  },
+  "freshness": {
+   "description": "what the record says about the next publication, for a reader with its own clock: the instants (`expected`) and the rule to apply to them (`rule`)",
+   "type": "object",
+   "properties": {
+    "expected": {
+     "description": "freshness.expected() over the record: when the next session completes, when the evening service is scheduled to publish it and until when it still can. Each instant carries its UTC offset; one that is null has its reason under `unknown`.",
+     "type": "object",
+     "properties": {
+      "version": {
+       "description": "the version of the freshness rule these fields were written under",
+       "type": "integer"
+      },
+      "covers_through": {
+       "description": "the session this record measured",
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "next_session": {
+       "description": "the session after it",
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "completion_at": {
+       "description": "when the next session completes (its scheduled close plus the completion buffer)",
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "primary_slot_at": {
+       "description": "the evening service's first scheduled slot for the next session",
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "retry_slot_at": {
+       "description": "its retry slot",
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "recovery_until": {
+       "description": "the open of the session after the next: the service publishes the next session no later",
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "timezone": {
+       "description": "the zone the two slot times are written in",
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "policy": {
+       "description": "the record's own slot times and recovery rule (run.delivery.policy)",
+       "type": [
+        "object",
+        "null"
+       ]
+      },
+      "unknown": {
+       "description": "for each field above that is null, why",
+       "type": "object"
+      }
+     },
+     "required": [
+      "completion_at",
+      "covers_through",
+      "next_session",
+      "policy",
+      "primary_slot_at",
+      "recovery_until",
+      "retry_slot_at",
+      "timezone",
+      "unknown",
+      "version"
+     ],
+     "additionalProperties": false
+    },
+    "rule": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "expected",
+    "rule"
+   ],
+   "additionalProperties": false
+  },
+  "supersedes": {
+   "description": "the manifest this one replaced for the same session, by its hash; null where it replaced none",
+   "type": [
+    "object",
+    "null"
+   ]
+  },
+  "hash_rule": {
+   "description": "how `content_sha256` and every other hash in the feed is computed, in words",
+   "type": "string"
+  },
+  "urls": {
+   "description": "where the feed is served: `latest` and `index` (the two fixed files), `base` (every `files[].path` is relative to it), `schema` and `guide` (addresses that return this schema and the guide themselves)",
+   "type": "object",
+   "properties": {
+    "latest": {
+     "type": "string"
+    },
+    "index": {
+     "type": "string"
+    },
+    "base": {
+     "type": "string"
+    },
+    "schema": {
+     "type": "string"
+    },
+    "guide": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "base",
+    "guide",
+    "index",
+    "latest",
+    "schema"
+   ],
+   "additionalProperties": false
+  },
+  "content_sha256": {
+   "description": "the SHA-256 of this manifest's canonical encoding without this field",
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "index_set_aside": {
+   "description": "The index files set aside under docs/agent when this manifest was written: an index.json this code could not read, kept beside itself as evidence, its name the first 12 hex of its own SHA-256. Empty when there is none.",
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^index\\.json\\.unreadable-[0-9a-f]{12}$"
+   }
+  }
+ },
+ "required": [
+  "applicable_session",
+  "content_sha256",
+  "counts",
+  "expected_session",
+  "files",
+  "freshness",
+  "hash_rule",
+  "index_set_aside",
+  "kind",
+  "mode",
+  "mode_basis",
+  "omitted",
+  "published_at",
+  "reason",
+  "rules_version",
+  "run_id",
+  "schema",
+  "session",
+  "source",
+  "status",
+  "supersedes",
+  "urls",
+  "version"
+ ],
+ "additionalProperties": false,
+ "$defs": {
+  "manifest_source": {
+   "type": "object",
+   "properties": {
+    "data_sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "data_bytes": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "reader_sha256": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "picks_sha256": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "orders_sha256": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "orders_morning_sha256_at_write": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "orders_morning_note": {
+     "type": "string"
+    },
+    "context_sha256": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "fixture": {
+     "type": "boolean"
+    },
+    "dry_run": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "context_sha256",
+    "data_bytes",
+    "data_sha256",
+    "dry_run",
+    "fixture",
+    "orders_morning_note",
+    "orders_morning_sha256_at_write",
+    "orders_sha256",
+    "picks_sha256",
+    "reader_sha256"
+   ],
+   "additionalProperties": false
+  },
+  "file_entry": {
+   "type": "object",
+   "properties": {
+    "role": {
+     "enum": [
+      "feed",
+      "bars",
+      "universe"
+     ]
+    },
+    "path": {
+     "type": "string",
+     "pattern": "^sessions/\\d{4}-\\d{2}-\\d{2}/(feed|bars|universe)\\.json$"
+    },
+    "bytes": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    }
+   },
+   "required": [
+    "bytes",
+    "path",
+    "role",
+    "sha256"
+   ],
+   "additionalProperties": false
+  },
+  "omitted_entry": {
+   "type": "object",
+   "properties": {
+    "role": {
+     "enum": [
+      "bars"
+     ]
+    },
+    "reason": {
+     "enum": [
+      "bars_file_over_its_bound"
+     ]
+    },
+    "bytes": {
+     "type": "integer",
+     "minimum": 1
+    }
+   },
+   "required": [
+    "bytes",
+    "reason",
+    "role"
+   ],
+   "additionalProperties": false
+  },
+  "feed": {
+   "type": "object",
+   "properties": {
+    "schema": {
+     "description": "the feed's schema name",
+     "const": "spicystock-agent-feed-v1"
+    },
+    "version": {
+     "description": "the version of this schema",
+     "const": 1
+    },
+    "kind": {
+     "description": "which of the feed's files this is",
+     "const": "feed"
+    },
+    "status": {
+     "description": "always `derived`: an unavailable night writes no feed.json",
+     "const": "derived"
+    },
+    "read_first": {
+     "description": "what to settle before reading a row, in this code's own words",
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "session": {
+     "description": "the session the record measured",
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "expected_session": {
+     "description": "the session the run expected to measure",
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "applicable_session": {
+     "description": "the session the plans and tickets are for",
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "published_at": {
+     "description": "the run's own start clock; not when the file reached the site",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "run_id": {
+     "description": "the run that wrote the record",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "rules_version": {
+     "description": "the digest of the rules the record archived",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "mode": {
+     "description": "`paper` or `live`, as the manifest says",
+     "enum": [
+      "paper",
+      "live"
+     ]
+    },
+    "mode_basis": {
+     "description": "where `mode` was read from, in words",
+     "type": "string"
+    },
+    "source": {
+     "description": "the record this file is bound to, by its SHA-256",
+     "$ref": "#/$defs/feed_source"
+    },
+    "night": {
+     "description": "the night as a whole: the record's status, the market light, the entry window, the account the model sized against, what orders.json says, the funnel and the night's check blocks",
+     "$ref": "#/$defs/night"
+    },
+    "universe": {
+     "description": "the universe the run selected from and how it differs from the previous archived session's",
+     "$ref": "#/$defs/feed_universe"
+    },
+    "breadth_revisions": {
+     "description": "the sessions whose breadth figures this record computes differently from their own first publication",
+     "$ref": "#/$defs/breadth"
+    },
+    "candidates": {
+     "description": "every candidate the record carries, in three lists, whatever the market light",
+     "$ref": "#/$defs/candidates"
+    },
+    "links": {
+     "description": "the page's own addresses for this record",
+     "type": "object",
+     "properties": {
+      "site": {
+       "type": "string"
+      },
+      "base": {
+       "type": "string"
+      },
+      "bars_file": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "bars_pointer": {
+       "type": "string"
+      },
+      "page_note": {
+       "type": "string"
+      },
+      "reader_chart_note": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "bars_file",
+      "bars_pointer",
+      "base",
+      "page_note",
+      "reader_chart_note",
+      "site"
+     ],
+     "additionalProperties": false
+    },
+    "field_map": {
+     "description": "where each of brief.json's fields is in the feed, for a reader that knows the brief",
+     "type": "object"
+    },
+    "limits": {
+     "description": "what the feed does not establish, in this code's own words",
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "applicable_session",
+    "breadth_revisions",
+    "candidates",
+    "expected_session",
+    "field_map",
+    "kind",
+    "limits",
+    "links",
+    "mode",
+    "mode_basis",
+    "night",
+    "published_at",
+    "read_first",
+    "rules_version",
+    "run_id",
+    "schema",
+    "session",
+    "source",
+    "status",
+    "universe",
+    "version"
+   ],
+   "additionalProperties": false
+  },
+  "feed_source": {
+   "type": "object",
+   "properties": {
+    "data_sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "data_bytes": {
+     "type": "integer",
+     "minimum": 1
+    }
+   },
+   "required": [
+    "data_bytes",
+    "data_sha256"
+   ],
+   "additionalProperties": false
+  },
+  "night": {
+   "type": "object",
+   "properties": {
+    "session_state": {
+     "description": "the record's own word for the session it measured (run.session_state): open, or closed on a closed night",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "status": {
+     "description": "the run's status word (run.status)",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "problems": {
+     "description": "the kinds of the problems the run recorded",
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "light": {
+     "description": "the market light: the record's regime verdict (breadth.regime.verdict)",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "entry_window": {
+     "description": "the window the record's tickets apply in (run.timing), every field or none: null where the record does not give all six",
+     "type": [
+      "object",
+      "null"
+     ],
+     "properties": {
+      "timezone": {
+       "description": "the exchange's zone",
+       "type": "string"
+      },
+      "opens_at": {
+       "description": "the applicable session's open: a ticket applies from here",
+       "type": "string"
+      },
+      "cutoff_at": {
+       "description": "the end of the entry window: after it every ticket is over",
+       "type": "string"
+      },
+      "prepare_by": {
+       "description": "the desk's reminder instant before the open",
+       "type": "string"
+      },
+      "closes_at": {
+       "description": "the applicable session's scheduled close",
+       "type": "string"
+      },
+      "shortened": {
+       "description": "whether that session closes early",
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "closes_at",
+      "cutoff_at",
+      "opens_at",
+      "prepare_by",
+      "shortened",
+      "timezone"
+     ],
+     "additionalProperties": false
+    },
+    "service": {
+     "description": "the service block brief.json carries: freshness and the morning check's address",
+     "type": [
+      "object",
+      "null"
+     ]
+    },
+    "service_unavailable": {
+     "description": "why `service` is null",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "market": {
+     "description": "the market block brief.json carries: the regime's rules, fired or not",
+     "type": [
+      "object",
+      "null"
+     ]
+    },
+    "market_unavailable": {
+     "description": "why `market` is null",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "account": {
+     "description": "the model account the record sized against: its configured sizing assumptions, never a brokerage balance",
+     "type": "object"
+    },
+    "funnel": {
+     "description": "where the night's candidates stopped, as the record counts them",
+     "type": [
+      "object",
+      "null"
+     ]
+    },
+    "funnel_unavailable": {
+     "description": "why `funnel` is null",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "admission": {
+     "description": "the record's discovery-admission summary (run.admission)",
+     "type": [
+      "object",
+      "null"
+     ]
+    },
+    "admission_unavailable": {
+     "description": "why `admission` is null",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "name_checks": {
+     "description": "the night's per-name check blocks, each with its status and counts; a row's own `name_checks` carries its rows",
+     "type": "object"
+    },
+    "orders": {
+     "description": "what the orders.json bound to this record says of the night",
+     "$ref": "#/$defs/night_orders"
+    },
+    "event_registry": {
+     "description": "what the record's manual event registry covers, stated once for every row's `event`; null where the record archives no registry",
+     "type": [
+      "object",
+      "null"
+     ],
+     "properties": {
+      "coverage": {
+       "description": "the registry's own coverage word (rules.event_risk.coverage)",
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "reviewed_on": {
+       "description": "the day the registry was last reviewed by hand",
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "coverage_note": {
+       "description": "the registry's own note on what it is and is not",
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "not_in_registry": {
+       "description": "the record's own sentence for a name that is not in the registry",
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "meaning": {
+       "description": "how to read a row's `event` beside this block, in this code's words",
+       "type": "string"
+      }
+     },
+     "required": [
+      "coverage",
+      "coverage_note",
+      "meaning",
+      "not_in_registry",
+      "reviewed_on"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "account",
+    "admission",
+    "admission_unavailable",
+    "entry_window",
+    "event_registry",
+    "funnel",
+    "funnel_unavailable",
+    "light",
+    "market",
+    "market_unavailable",
+    "name_checks",
+    "orders",
+    "problems",
+    "service",
+    "service_unavailable",
+    "session_state",
+    "status"
+   ],
+   "additionalProperties": false
+  },
+  "feed_universe": {
+   "type": "object",
+   "properties": {
+    "session": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "identity": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "size": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "source_kind": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "membership": {
+     "enum": [
+      "retained",
+      "membership_not_supplied",
+      "membership_identity_mismatch"
+     ]
+    },
+    "file": {
+     "type": "string"
+    },
+    "changes": {
+     "$ref": "#/$defs/changes"
+    }
+   },
+   "required": [
+    "changes",
+    "file",
+    "identity",
+    "membership",
+    "session",
+    "size",
+    "source_kind"
+   ],
+   "additionalProperties": false
+  },
+  "changes": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "enum": [
+      "compared",
+      "compared_across_gap",
+      "compared_previous_session_unknown",
+      "no_previous_feed",
+      "previous_membership_not_retained",
+      "previous_sessions_not_read",
+      "not_comparable",
+      "membership_not_supplied",
+      "membership_identity_mismatch"
+     ]
+    },
+    "against": {
+     "type": [
+      "object",
+      "null"
+     ]
+    },
+    "added": {
+     "type": [
+      "array",
+      "null"
+     ],
+     "items": {
+      "type": "string"
+     }
+    },
+    "removed": {
+     "type": [
+      "array",
+      "null"
+     ],
+     "items": {
+      "type": "string"
+     }
+    },
+    "counts": {
+     "type": [
+      "object",
+      "null"
+     ]
+    },
+    "sentence": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "added",
+    "against",
+    "counts",
+    "removed",
+    "sentence",
+    "status"
+   ],
+   "additionalProperties": false
+  },
+  "breadth": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "enum": [
+      "copied",
+      "not_recorded"
+     ]
+    },
+    "differ": {
+     "type": "array"
+    },
+    "differ_complete": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "status"
+   ],
+   "additionalProperties": true
+  },
+  "candidates": {
+   "type": "object",
+   "properties": {
+    "counts": {
+     "type": "object",
+     "properties": {
+      "reaction": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "setting_up": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "also_quiet": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "rows": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "tickets": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "with_bars": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "without_bars": {
+       "type": "integer",
+       "minimum": 0
+      }
+     },
+     "required": [
+      "also_quiet",
+      "reaction",
+      "rows",
+      "setting_up",
+      "tickets",
+      "with_bars",
+      "without_bars"
+     ],
+     "additionalProperties": false
+    },
+    "order": {
+     "type": "string"
+    },
+    "checklist_marks": {
+     "type": "string"
+    },
+    "admission_words": {
+     "type": "object"
+    },
+    "admission_words_note": {
+     "type": "string"
+    },
+    "name_checks_note": {
+     "type": "string"
+    },
+    "levels_note": {
+     "type": "string"
+    },
+    "detail_note": {
+     "type": "string"
+    },
+    "reaction": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/reaction_row"
+     }
+    },
+    "setting_up": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/setup_row"
+     }
+    },
+    "also_quiet": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/setup_row"
+     }
+    },
+    "orders_note": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "admission_words",
+    "admission_words_note",
+    "also_quiet",
+    "checklist_marks",
+    "counts",
+    "detail_note",
+    "levels_note",
+    "name_checks_note",
+    "order",
+    "orders_note",
+    "reaction",
+    "setting_up"
+   ],
+   "additionalProperties": false
+  },
+  "reaction_row": {
+   "type": "object",
+   "properties": {
+    "ticker": {
+     "description": "the symbol",
+     "type": "string",
+     "pattern": "^[A-Z0-9][A-Z0-9.-]{0,15}$"
+    },
+    "name": {
+     "description": "the company's name, where the record carries it",
+     "type": "string"
+    },
+    "rank": {
+     "description": "the row's place in its own list, in the record's order",
+     "type": "integer",
+     "minimum": 1
+    },
+    "funnel": {
+     "description": "where the record's funnel stopped the name",
+     "$ref": "#/$defs/funnel"
+    },
+    "ticket": {
+     "description": "true only where the record published a ticket for the name. Never a permission: `orders` and the morning file decide whether it may be entered",
+     "type": "boolean"
+    },
+    "levels": {
+     "description": "the prices the row's plan names; null where there is no plan to read",
+     "$ref": "#/$defs/levels"
+    },
+    "levels_role": {
+     "description": "`ticket` where `ticket` is true; `research` otherwise: reference arithmetic, and SpicyStock offers no order for it",
+     "enum": [
+      "ticket",
+      "research"
+     ]
+    },
+    "levels_unavailable": {
+     "description": "why `levels` is null",
+     "type": "string"
+    },
+    "no_ticket_reason": {
+     "description": "why the row is not a ticket: the funnel stage's own label",
+     "type": "string"
+    },
+    "no_ticket_detail": {
+     "description": "the record's own sentence for it, where a plan or a budget cut gives one",
+     "type": "string"
+    },
+    "event": {
+     "description": "the name read against the record's manual registry of known events (`night.event_registry`): `status`, `blocked`, and for a blocked name its reason and whether its review is overdue. `blocked: false` (`not_in_registry`) means only that the name is not on that list, never that the name is clear. Null: not read",
+     "type": [
+      "object",
+      "null"
+     ]
+    },
+    "name_checks": {
+     "description": "the name's own row in each of the night's check blocks (SEC flags, earnings, cross-check, candidate checks), verbatim; a block that carries no row for the name is null there, which is never clear",
+     "$ref": "#/$defs/name_checks"
+    },
+    "evidence_id": {
+     "description": "the record's evidence identity for the setup",
+     "type": "string"
+    },
+    "plan_sha256": {
+     "description": "the digest of the recorded plan, where the record sealed one",
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "bars": {
+     "description": "what bars.json carries for the name",
+     "$ref": "#/$defs/bars_summary"
+    },
+    "links": {
+     "description": "the page route, the bars pointer and the reader's chart",
+     "$ref": "#/$defs/links"
+    },
+    "kind": {
+     "description": "always `burst`",
+     "const": "burst"
+    },
+    "route": {
+     "description": "the scan that discovered the name: `burst` (the 4% scan), `dollar` (the dollar scan) or `both`",
+     "type": "string"
+    },
+    "flags": {
+     "description": "the universe's warning flags for the name (a health-care or biotech name, a foreign issuer); a warning, never a refusal",
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "vetoes": {
+     "description": "the checklist's vetoes: any one keeps the name out of the trade band",
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "bar": {
+     "description": "the signal session's bar and its scan measurements, as the record's row carries them",
+     "type": "object"
+    },
+    "grade_mechanical": {
+     "description": "the checklist's own grade, before the chart reader",
+     "type": "string"
+    },
+    "score": {
+     "description": "the checklist's score behind that grade",
+     "type": "number"
+    },
+    "grade": {
+     "description": "the final grade: the mechanical grade, or the lower one an accepted chart review gave. The reader only ever lowers a grade",
+     "type": "string"
+    },
+    "checklist": {
+     "description": "the checklist's letters, each marked as `candidates.checklist_marks` says",
+     "type": "string"
+    },
+    "admission": {
+     "description": "the discovery admission: `basis` (the route's basis), `admitted` (whether the name may be planned) and its `reason` where it differs from the basis's own words in `candidates.admission_words`",
+     "type": "object",
+     "properties": {
+      "basis": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "admitted": {
+       "type": "boolean"
+      },
+      "reason": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "admitted",
+      "basis"
+     ],
+     "additionalProperties": false
+    },
+    "reader": {
+     "description": "the chart reader's recorded state for the name, without its sentences: `state` (the record's reader_coverage word), `selected` (whether the review budget chose the name), `purpose` (`opportunity`: account-feasible; `research`: read for the record only), `blockers` (why the selection held the name back), and for a name it read `source`, `grade`, `score` and `chart_seen` (whether the reply was made with the chart)",
+     "type": "object"
+    },
+    "orders": {
+     "description": "what the orders.json bound to this record says of the ticket; present only on a ticket row",
+     "$ref": "#/$defs/row_orders"
+    }
+   },
+   "required": [
+    "admission",
+    "bar",
+    "bars",
+    "checklist",
+    "event",
+    "flags",
+    "funnel",
+    "kind",
+    "levels",
+    "levels_role",
+    "links",
+    "name_checks",
+    "reader",
+    "ticker",
+    "ticket",
+    "vetoes"
+   ],
+   "additionalProperties": false
+  },
+  "setup_row": {
+   "type": "object",
+   "properties": {
+    "ticker": {
+     "description": "the symbol",
+     "type": "string",
+     "pattern": "^[A-Z0-9][A-Z0-9.-]{0,15}$"
+    },
+    "name": {
+     "description": "the company's name, where the record carries it",
+     "type": "string"
+    },
+    "rank": {
+     "description": "the row's place in its own list, in the record's order",
+     "type": "integer",
+     "minimum": 1
+    },
+    "funnel": {
+     "description": "where the record's funnel stopped the name",
+     "$ref": "#/$defs/funnel"
+    },
+    "ticket": {
+     "description": "true only where the record published a ticket for the name. Never a permission: `orders` and the morning file decide whether it may be entered",
+     "type": "boolean"
+    },
+    "levels": {
+     "description": "the prices the row's plan names; null where there is no plan to read",
+     "$ref": "#/$defs/levels"
+    },
+    "levels_role": {
+     "description": "`ticket` where `ticket` is true; `research` otherwise: reference arithmetic, and SpicyStock offers no order for it",
+     "enum": [
+      "ticket",
+      "research"
+     ]
+    },
+    "levels_unavailable": {
+     "description": "why `levels` is null",
+     "type": "string"
+    },
+    "no_ticket_reason": {
+     "description": "why the row is not a ticket: the funnel stage's own label",
+     "type": "string"
+    },
+    "no_ticket_detail": {
+     "description": "the record's own sentence for it, where a plan or a budget cut gives one",
+     "type": "string"
+    },
+    "event": {
+     "description": "the name read against the record's manual registry of known events (`night.event_registry`): `status`, `blocked`, and for a blocked name its reason and whether its review is overdue. `blocked: false` (`not_in_registry`) means only that the name is not on that list, never that the name is clear. Null: not read",
+     "type": [
+      "object",
+      "null"
+     ]
+    },
+    "name_checks": {
+     "description": "the name's own row in each of the night's check blocks (SEC flags, earnings, cross-check, candidate checks), verbatim; a block that carries no row for the name is null there, which is never clear",
+     "$ref": "#/$defs/name_checks"
+    },
+    "evidence_id": {
+     "description": "the record's evidence identity for the setup",
+     "type": "string"
+    },
+    "plan_sha256": {
+     "description": "the digest of the recorded plan, where the record sealed one",
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "bars": {
+     "description": "what bars.json carries for the name",
+     "$ref": "#/$defs/bars_summary"
+    },
+    "links": {
+     "description": "the page route, the bars pointer and the reader's chart",
+     "$ref": "#/$defs/links"
+    },
+    "kind": {
+     "description": "always `anticipation`",
+     "const": "anticipation"
+    },
+    "setups": {
+     "description": "the setting-up patterns the watchlist matched",
+     "type": [
+      "array",
+      "string",
+      "null"
+     ]
+    },
+    "measured": {
+     "description": "the watchlist's measurements of the coil, as the record's row carries them",
+     "type": "object"
+    },
+    "box": {
+     "description": "the coil's box: its high, low, sessions and dates",
+     "type": "object"
+    },
+    "risk_pct": {
+     "description": "how far the coil's trigger is above its stop, in percent of the stop",
+     "type": [
+      "number",
+      "null"
+     ]
+    },
+    "passes_coil_checks": {
+     "description": "the watchlist's own verdict on the coil's shape (the record's `admitted`): every coil check passed. An also-quiet row is false here and names what failed in `reasons_failed`",
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "eligible": {
+     "description": "the watchlist row's own flag (the record's `eligible`): `risk_pct` is within the watchlist's limit, so the coil's stop is close enough to its trigger. It is not the plan's verdict (`levels.plan_rule_eligible`) and not a ticket: a row can read `eligible: true` beside a refused plan, and an also-quiet row can read it beside `passes_coil_checks: false`",
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "reasons_failed": {
+     "description": "the coil checks the name failed",
+     "type": [
+      "array",
+      "null"
+     ]
+    },
+    "orders": {
+     "description": "what the orders.json bound to this record says of the ticket; present only on a ticket row",
+     "$ref": "#/$defs/row_orders"
+    }
+   },
+   "required": [
+    "bars",
+    "box",
+    "event",
+    "funnel",
+    "kind",
+    "levels",
+    "levels_role",
+    "links",
+    "measured",
+    "name_checks",
+    "rank",
+    "ticker",
+    "ticket"
+   ],
+   "additionalProperties": false
+  },
+  "funnel": {
+   "type": "object",
+   "properties": {
+    "stage": {
+     "description": "the stage the record's funnel stopped the name at (`ticket` for a ticket); null for an also-quiet coil, which the funnel does not count",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "label": {
+     "description": "the record's own words for that stage",
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   },
+   "required": [
+    "label",
+    "stage"
+   ],
+   "additionalProperties": false
+  },
+  "name_checks": {
+   "type": [
+    "object",
+    "null"
+   ],
+   "properties": {
+    "sec_flags": {
+     "type": [
+      "object",
+      "null"
+     ]
+    },
+    "earnings": {
+     "type": [
+      "object",
+      "null"
+     ]
+    },
+    "cross_check": {
+     "type": [
+      "object",
+      "null"
+     ]
+    },
+    "candidate_checks": {
+     "type": [
+      "object",
+      "null"
+     ]
+    }
+   },
+   "required": [
+    "sec_flags",
+    "earnings",
+    "cross_check",
+    "candidate_checks"
+   ],
+   "additionalProperties": false
+  },
+  "bars_summary": {
+   "type": "object",
+   "properties": {
+    "n": {
+     "description": "how many daily bars bars.json carries for the name; 0 with `missing`",
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 60
+    },
+    "first": {
+     "description": "the first bar's session",
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "last": {
+     "description": "the last bar's session",
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "source": {
+     "description": "where the bars came from: the record's own series, the evening's frames, or a retained source frame",
+     "enum": [
+      "record_series",
+      "run_frames",
+      "retained_source_frame"
+     ]
+    },
+    "missing": {
+     "description": "why the name has no bars",
+     "enum": [
+      "no_frame",
+      "not_at_session",
+      "bars_file_over_its_bound"
+     ]
+    }
+   },
+   "required": [
+    "n"
+   ],
+   "additionalProperties": false
+  },
+  "links": {
+   "type": "object",
+   "properties": {
+    "page": {
+     "description": "the page's route to the name in its own list",
+     "type": "string",
+     "pattern": "^https://"
+    },
+    "bars": {
+     "description": "a JSON pointer (RFC 6901: `~` written `~0` and `/` written `~1`) to the name's entry in bars.json; absent where it has none",
+     "type": "string",
+     "pattern": "^/tickers/[A-Z0-9][A-Z0-9.-]*$"
+    },
+    "reader_chart": {
+     "description": "the image the chart reader was sent for the name; present only for a name the reader read and whose image the evidence archive still holds",
+     "type": "string",
+     "pattern": "/evidence/[0-9a-f]{64}\\.png$"
+    }
+   },
+   "required": [
+    "page"
+   ],
+   "additionalProperties": false
+  },
+  "bars": {
+   "type": "object",
+   "properties": {
+    "schema": {
+     "const": "spicystock-agent-feed-v1"
+    },
+    "version": {
+     "const": 1
+    },
+    "kind": {
+     "const": "bars"
+    },
+    "session": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "source": {
+     "$ref": "#/$defs/binding"
+    },
+    "sessions": {
+     "const": 60
+    },
+    "columns": {
+     "const": [
+      "o",
+      "h",
+      "l",
+      "c",
+      "v"
+     ]
+    },
+    "decimals": {
+     "const": 4
+    },
+    "axis": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     },
+     "maxItems": 60
+    },
+    "axis_note": {
+     "type": "string"
+    },
+    "tickers": {
+     "type": "object"
+    },
+    "missing": {
+     "type": "object"
+    },
+    "counts": {
+     "type": "object"
+    },
+    "sources": {
+     "type": "object"
+    },
+    "missing_reasons": {
+     "type": "object"
+    }
+   },
+   "required": [
+    "axis",
+    "axis_note",
+    "columns",
+    "counts",
+    "decimals",
+    "kind",
+    "missing",
+    "missing_reasons",
+    "schema",
+    "session",
+    "sessions",
+    "source",
+    "sources",
+    "tickers",
+    "version"
+   ],
+   "additionalProperties": false
+  },
+  "binding": {
+   "type": "object",
+   "properties": {
+    "data_sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    }
+   },
+   "required": [
+    "data_sha256"
+   ],
+   "additionalProperties": false
+  },
+  "universe": {
+   "type": "object",
+   "properties": {
+    "schema": {
+     "const": "spicystock-agent-feed-v1"
+    },
+    "version": {
+     "const": 1
+    },
+    "kind": {
+     "const": "universe"
+    },
+    "session": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "source": {
+     "$ref": "#/$defs/binding"
+    },
+    "identity": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "size": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "source_kind": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "label": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "captured_at": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "status": {
+     "enum": [
+      "retained",
+      "membership_not_supplied",
+      "membership_identity_mismatch"
+     ]
+    },
+    "status_meaning": {
+     "type": "string"
+    },
+    "identity_rule": {
+     "type": "string"
+    },
+    "symbols": {
+     "type": [
+      "array",
+      "null"
+     ],
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "captured_at",
+    "identity",
+    "identity_rule",
+    "kind",
+    "label",
+    "schema",
+    "session",
+    "size",
+    "source",
+    "source_kind",
+    "status",
+    "status_meaning",
+    "symbols",
+    "version"
+   ],
+   "additionalProperties": false
+  },
+  "index": {
+   "type": "object",
+   "properties": {
+    "schema": {
+     "const": "spicystock-agent-feed-v1"
+    },
+    "version": {
+     "const": 1
+    },
+    "kind": {
+     "const": "index"
+    },
+    "as_of": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "sessions_max": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "bytes_max": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "latest": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "sessions": {
+     "description": "session -> {manifest_sha256, bytes, data_sha256, published_at, version}, each entry read off that session's own directory where it holds (src/agent_feed.py session_entry()); the gate holds every such entry to it, because this schema's subset cannot type an object's values. A session that does not hold, or whose manifest another version wrote, keeps the entry stored for it where this code can write that entry again, else an entry naming its manifest's SHA-256 alone (and the version that manifest names); it stays indexed when index.json is rebuilt.",
+     "type": "object"
+    },
+    "pending_removal": {
+     "description": "sessions retention let go whose directory is still to be removed: recorded before anything is removed, and finished on the next derived night. Never a session `sessions` still names.",
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     }
+    }
+   },
+   "required": [
+    "as_of",
+    "bytes_max",
+    "kind",
+    "latest",
+    "pending_removal",
+    "schema",
+    "sessions",
+    "sessions_max",
+    "version"
+   ],
+   "additionalProperties": false
+  },
+  "row_orders": {
+   "description": "orders.json's own status and reasons for a ticket row, copied when orders.json is bound to this record, with the night's verdict beside them (night_trade_allowed, night_reasons: its night-scope reason codes); not_bound where no orders.json bound to this record exists; not_listed where it is bound and lists no ticket for the row. A row's status is its ticket's own check: a night orders.json does not allow cancels every ticket, whatever its status. Present on ticket rows only. Only orders.json and orders-morning.json say whether a ticket may be entered.",
+   "type": "object",
+   "properties": {
+    "status": {
+     "description": "the ticket's own status in the bound orders.json (`go`, `human_review`, `blocked`); `not_listed` where it is bound and does not list the ticket; `not_bound` where no orders.json is bound to this record",
+     "type": "string",
+     "minLength": 1
+    },
+    "reasons": {
+     "description": "the ticket's own reason codes there",
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "ticket_id": {
+     "description": "the ticket's id there",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "night_trade_allowed": {
+     "description": "the night's verdict beside the ticket's own: false cancels the ticket whatever its status",
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "night_reasons": {
+     "description": "the night's own reason codes",
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "status"
+   ],
+   "additionalProperties": false
+  },
+  "night_orders": {
+   "description": "What the orders.json beside the record says, copied when it is bound to this record (its source.data_sha256): its SHA-256, version, mode, trade_allowed and reasons; not_bound otherwise, with the reason.",
+   "type": "object",
+   "properties": {
+    "status": {
+     "description": "`bound`: orders.json names this record. `not_bound`: there is none, or it names another record",
+     "enum": [
+      "bound",
+      "not_bound"
+     ]
+    },
+    "reason": {
+     "description": "why it is not bound; null where it is",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "sha256": {
+     "description": "the bound orders.json's SHA-256",
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "version": {
+     "description": "the version it says it was written under",
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "mode": {
+     "description": "its mode",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "trade_allowed": {
+     "description": "the night's verdict: false cancels every ticket, whatever a ticket's own status",
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "reasons": {
+     "description": "its reasons, each with its scope (`night` or a symbol) and code",
+     "type": [
+      "array",
+      "null"
+     ],
+     "items": {
+      "type": "object",
+      "properties": {
+       "scope": {
+        "type": "string"
+       },
+       "code": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "code",
+       "scope"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "earlier_version": {
+     "description": "that version where it is an earlier one than the handoff code writes (orders.earlier_version()), else null. Not null means the handoff cancels every ticket of this file, whatever status a row copies from it",
+     "type": [
+      "integer",
+      "null"
+     ]
+    }
+   },
+   "required": [
+    "earlier_version",
+    "mode",
+    "reason",
+    "reasons",
+    "sha256",
+    "status",
+    "trade_allowed",
+    "version"
+   ],
+   "additionalProperties": false
+  },
+  "levels": {
+   "description": "The prices a plan names (brief.levels()), cut to the plan's own fields. `source` is `record` (the record's own plan), `derived` (the record's plan rule over the row's bar, for a reaction row the record planned nothing for) or `record_row` (an also-quiet coil's measured trigger and stop). A `derived` row carries no `shares` and no `cost`. A row that says `ticket: true` also meets `ticket_levels`: this schema's subset has no conditional, so the feed's own check applies that definition to every ticket row.",
+   "type": [
+    "object",
+    "null"
+   ],
+   "properties": {
+    "source": {
+     "description": "`record`, `derived` or `record_row`: whose arithmetic the levels are",
+     "enum": [
+      "record",
+      "derived",
+      "record_row"
+     ]
+    },
+    "trigger": {
+     "description": "the buy stop: the price the plan enters at or above",
+     "type": [
+      "number",
+      "null"
+     ]
+    },
+    "limit": {
+     "description": "the limit of the stop-limit entry: the highest fill the plan permits. Absent or null where the plan rule found none",
+     "type": [
+      "number",
+      "null"
+     ]
+    },
+    "stop": {
+     "description": "the protective stop",
+     "type": [
+      "number",
+      "null"
+     ]
+    },
+    "stop_basis": {
+     "description": "which of the plan rule's stop candidates the stop is",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "day2_line": {
+     "description": "a burst's outer extension line (the close plus the plan's day-2 percentage): an open above it skips the entry. Never an order's limit",
+     "type": [
+      "number",
+      "null"
+     ]
+    },
+    "skip_if_open_below": {
+     "description": "a burst's skip-under line: an open under it skips the entry",
+     "type": [
+      "number",
+      "null"
+     ]
+    },
+    "gap_check_above": {
+     "description": "a setting-up plan's gap line: an open above it asks for a catalyst check",
+     "type": [
+      "number",
+      "null"
+     ]
+    },
+    "planned_entry": {
+     "description": "the plan's indicative entry price, the basis of its own exit levels; never over the limit",
+     "type": [
+      "number",
+      "null"
+     ]
+    },
+    "sell_half": {
+     "description": "the plan's sell-half level, measured from `planned_entry`. The handoff (orders.json) measures the same rule from the fill, so its price for a filled ticket can differ",
+     "type": [
+      "number",
+      "null"
+     ]
+    },
+    "risk_per_share_at_limit": {
+     "description": "the limit less the stop",
+     "type": [
+      "number",
+      "null"
+     ]
+    },
+    "shares": {
+     "description": "the share count the record's own plan sized. Present on `record` levels of a plan the rule did not refuse; never on `derived` levels",
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "cost": {
+     "description": "that share count at the limit. Present where `shares` is; never on `derived` levels",
+     "type": [
+      "number",
+      "null"
+     ]
+    },
+    "plan_rule_eligible": {
+     "description": "the plan rule's own answer over its stop and limit (plan.eligible). Not a ticket and not a permission: the regime, the grade, the reader, the admission, the event registry and the allocation are separate gates (`funnel.stage`), and `ticket` says whether the record published one",
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "refusal": {
+     "description": "the plan rule's own reason where it refused the plan",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "withheld": {
+     "description": "why a burst's ticket was withheld by the plan rule (no stop inside the stop line at any limit); its limit and stop are then absent",
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   },
+   "required": [
+    "source"
+   ],
+   "additionalProperties": false
+  },
+  "ticket_levels": {
+   "description": "What a row that says `ticket: true` carries in `levels`, beside the `levels` definition: the record's own plan with its trigger, limit, stop and whole share count, each a number.",
+   "type": "object",
+   "properties": {
+    "source": {
+     "const": "record"
+    },
+    "trigger": {
+     "type": "number"
+    },
+    "limit": {
+     "type": "number"
+    },
+    "stop": {
+     "type": "number"
+    },
+    "shares": {
+     "type": "integer",
+     "minimum": 1
+    }
+   },
+   "required": [
+    "limit",
+    "shares",
+    "source",
+    "stop",
+    "trigger"
+   ],
+   "additionalProperties": true
+  }
+ }
+}

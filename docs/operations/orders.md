@@ -233,3 +233,17 @@ filing's form or item and never what it says, and the cross-check compares two
 of the provider's own feeds. It does not size from
 the owner's cash, does not confirm Fidelity accepts an order, and does not
 know whether a fill happened. A ticket here is the record's model plan.
+
+## Every candidate, not only the tickets
+
+`orders.json` names the tickets alone. The agent feed
+([`agent-feed.md`](agent-feed.md), `docs/agent/latest.json`) carries every
+candidate the record holds whatever the light, each with its bars where it
+has them, its levels and the reason it has no ticket. Its manifest binds this
+`orders.json` by SHA-256 only when this file is bound to the same record
+(`orders_sha256` is null otherwise), and then each ticket row there carries
+this file's own status and reasons for it. A row there is a ticket only where
+`ticket` is true, and that is the record's publication, not permission to
+enter: this file and `orders-morning.json` say whether a ticket may be
+entered. A ticket row repeats its plan's prices and shares; the order's type,
+time in force, protective stop and validity window are here alone.

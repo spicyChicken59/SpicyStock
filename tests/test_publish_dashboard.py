@@ -423,8 +423,241 @@ def test_the_publication_gate_fetches_the_committed_frozen_cases():
     case once the rolling archive has dropped the record."""
     from tools import freeze_validation_cases as fz
     root = Path(__file__).resolve().parent.parent
-    files = publisher.public_files(root)
+    files = publisher.public_files(root, [])     # a feed problem on main is collected: this holds the frozen cases
     expected = tuple(f'historical-validation/{rel}' for rel in sorted(fz.case_files(json.loads((root / 'docs' / fz.STUDY).read_bytes()))))
     assert len(expected) == 5
     assert publisher.study_case_files(root) == expected
     assert all(name in files for name in expected)
+
+
+def run_publish(root, monkeypatch, stale=()):
+    """publish() over ``root`` with GitHub's API and the served bytes stubbed: what it asked for and printed.
+    A name in ``stale`` is served as other bytes than the committed ones."""
+    calls, requests = [], []
+
+    def api(repository, endpoint, method='GET'):
+        calls.append((endpoint, method))
+        if endpoint == 'pages':
+            return {'build_type': 'legacy', 'source': {'branch': 'main', 'path': '/docs'},
+                    'html_url': 'https://example.invalid/SpicyStock/'}
+        return {'status': 'queued'}
+
+    def fetch(url, timeout):
+        name = urlsplit(url).path.removeprefix('/SpicyStock/')
+        requests.append(name)
+        return b'an earlier deployment' if name in stale else (root / 'docs' / name).read_bytes()
+
+    monkeypatch.setattr(publisher, 'github_api', api)
+    monkeypatch.setattr(publisher, 'public_bytes', fetch)
+    return calls, requests
+
+
+class Clock:
+    """The publisher's clock, pinned: every fetch takes one second and every wait between passes one, so a
+    deadline falls where the test puts it and nothing here depends on the hour or the machine."""
+    def __init__(self):
+        self.now = 1000.0
+
+    def monotonic(self):
+        return self.now
+
+    def monotonic_ns(self):
+        return int(self.now * 1e9)
+
+    def sleep(self, seconds):
+        self.now += 1
+
+
+def pinned_publish(root, monkeypatch, wait, stale=()):
+    """run_publish() under a pinned clock with ``wait`` seconds before the deadline."""
+    calls, requests = run_publish(root, monkeypatch, stale)
+    clock, fetch = Clock(), publisher.public_bytes
+
+    def timed(url, timeout):
+        clock.now += 1
+        return fetch(url, timeout)
+
+    monkeypatch.setattr(publisher, 'public_bytes', timed)
+    monkeypatch.setattr(publisher, 'time', clock)
+    monkeypatch.setattr(publisher, 'WAIT_SECONDS', wait)
+    return calls, requests
+
+
+def feed_site(tmp_path):
+    """A site over a page fixture with the agent feed an evening wrote, which holds: no file of the live docs/."""
+    from src import agent_feed
+    from tests.test_agent_feed import members, page_site
+    root = page_site(tmp_path)
+    assert agent_feed.write_publication(root / 'docs', membership=members())['status'] == agent_feed.DERIVED
+    assert agent_feed.check(root / 'docs') == []
+    return root
+
+
+def test_a_feed_problem_never_stops_the_rest_of_the_site_being_built_and_verified(publication, monkeypatch, capsys):
+    """regress-0: agent_files() raised inside public_files(), so one feed-archive problem stopped the publisher
+    before it requested the Pages build or verified any file, data.json included."""
+    root, sidecar = publication
+    (root / 'docs' / 'agent').mkdir()
+    (root / 'docs' / 'agent' / 'notes.txt').write_text("not the feed's")
+    with pytest.raises(RuntimeError, match='agent feed'):
+        publisher.public_files(root)                     # alone, the check still raises as every other check does
+    calls, requests = run_publish(root, monkeypatch)
+    with pytest.raises(RuntimeError) as failure:
+        publisher.publish('owner/repository', root)
+    printed = capsys.readouterr().out
+    assert ('pages/builds', 'POST') in calls and {'data.json', 'reader.json', sidecar} <= set(requests)
+    assert not any(name.startswith('agent/') for name in requests)
+    feed = "The agent feed does not match the committed publication: agent/notes.txt is not the feed's"
+    assert printed.splitlines()[0].startswith(feed)
+    assert printed.splitlines()[0].endswith('The rest of the site is still built and verified, and this run '
+                                            'fails at the end.')
+    assert 'Verified: every one of the' in printed
+    assert str(failure.value).startswith(feed)
+    assert str(failure.value).endswith("Every other public file was verified; the agent feed's were not.")
+
+
+def test_a_site_whose_feed_holds_prints_no_feed_problem(publication, monkeypatch, capsys):
+    root, _ = publication
+    run_publish(root, monkeypatch)
+    publisher.publish('owner/repository', root)
+    printed = capsys.readouterr().out
+    assert 'agent feed' not in printed and 'Verified: every one of the' in printed
+
+
+def test_a_feed_that_holds_is_asked_of_pages_and_verified_with_the_rest(tmp_path, monkeypatch, capsys):
+    """confirm-1 (third review): no test held that publish() verifies the feed's served files when the feed
+    holds: dropping them from the publisher's own path left every test green."""
+    root = feed_site(tmp_path)
+    session = json.loads((root / 'docs' / 'agent' / 'latest.json').read_bytes())['session']
+    feed = {'agent/latest.json', 'agent/index.json',
+            *(f'agent/sessions/{session}/{name}' for name in ('manifest.json', 'feed.json', 'bars.json',
+                                                              'universe.json'))}
+    calls, requests = run_publish(root, monkeypatch)
+    publisher.publish('owner/repository', root)
+    printed = capsys.readouterr().out
+    assert ('pages/builds', 'POST') in calls
+    assert {name for name in requests if name.startswith('agent/')} == feed
+    assert {'data.json', 'reader.json', 'index.html', 'app.js'} <= set(requests)
+    assert len(set(requests)) == len(requests)             # one pass, every file once
+    assert f'Verified: every one of the {len(requests)} public files matches committed main.' in printed
+    assert 'agent feed' not in printed
+
+
+def test_a_problem_in_another_archived_session_leaves_tonights_files_asked_of_pages(tmp_path, monkeypatch, capsys):
+    """feed-confirm-2 (fourth review): while any archived session did not hold, the publisher named no feed file,
+    so nothing checked that Pages serves tonight's latest.json and session files, for as long as that session
+    stayed. With the only problem in another session it asks for all of them and still fails naming the feed; a
+    problem of tonight's own names none."""
+    from src import agent_feed
+    from tests.test_agent_feed import members, page_site, raw_of
+    root = page_site(tmp_path)
+    docs = root / 'docs'
+    committed = (docs / 'data.json').read_bytes()
+    earlier = json.loads(committed)
+    earlier['run']['session'] = earlier['run']['expected_session'] = '2026-09-09'
+    (docs / 'data.json').write_bytes(raw_of(earlier))                 # an earlier night's archived session
+    assert agent_feed.write_publication(docs, membership=members())['status'] == agent_feed.DERIVED
+    (docs / 'data.json').write_bytes(committed)
+    assert agent_feed.write_publication(docs, membership=members())['status'] == agent_feed.DERIVED
+    assert agent_feed.check(docs) == []
+    older = docs / 'agent' / 'sessions' / '2026-09-09'
+    (older / 'bars.json').write_bytes((older / 'bars.json').read_bytes()[:-1] + b' ')
+    tonight = {'agent/latest.json', 'agent/index.json',
+               *(f'agent/sessions/2026-09-10/{name}' for name in ('manifest.json', 'feed.json', 'bars.json',
+                                                                  'universe.json'))}
+    calls, requests = run_publish(root, monkeypatch)
+    with pytest.raises(RuntimeError, match='agent/sessions/2026-09-09 is not the session its index entry names'):
+        publisher.publish('owner/repository', root)
+    printed = capsys.readouterr().out
+    assert ('pages/builds', 'POST') in calls
+    assert {name for name in requests if name.startswith('agent/')} == tonight
+    assert f'Verified: every one of the {len(requests)} public files matches committed main.' in printed
+    # a problem of tonight's own session: no feed file is named for the comparison
+    night = docs / 'agent' / 'sessions' / '2026-09-10'
+    (night / 'notes.txt').write_text('x')
+    calls, requests = run_publish(root, monkeypatch)
+    with pytest.raises(RuntimeError, match='agent feed'):
+        publisher.publish('owner/repository', root)
+    assert not [name for name in requests if name.startswith('agent/')]
+
+
+def test_a_feed_file_pages_serves_stale_is_waited_for_and_named_at_the_deadline(tmp_path, monkeypatch, capsys):
+    """confirm-1 (third review): the feed's files are held to the served bytes like any other, so one Pages still
+    serves from an earlier deployment keeps the run waiting and fails it by name."""
+    root = feed_site(tmp_path)
+    pinned_publish(root, monkeypatch, wait=40, stale=('agent/latest.json',))
+    with pytest.raises(RuntimeError) as failure:
+        publisher.publish('owner/repository', root)
+    assert 'Waiting for Pages: agent/latest.json' in capsys.readouterr().out
+    assert str(failure.value) == ('Pages did not serve the committed files before the deadline: agent/latest.json. '
+                                  'The committed record remains in main.')
+
+
+def test_the_deadline_failure_names_the_stale_file_and_the_feed_problem(publication, monkeypatch, capsys):
+    """confirm-2 (third review): the deadline failure's feed clause was held by no test; without it a feed
+    problem was lost from the run's final error whenever Pages was also late."""
+    root, _ = publication
+    (root / 'docs' / 'agent').mkdir()
+    (root / 'docs' / 'agent' / 'notes.txt').write_text("not the feed's")
+    calls, requests = pinned_publish(root, monkeypatch, wait=40, stale=('data.json',))
+    with pytest.raises(RuntimeError) as failure:
+        publisher.publish('owner/repository', root)
+    said = str(failure.value)
+    assert said.startswith('Pages did not serve the committed files before the deadline: data.json. '
+                           'The committed record remains in main. ')
+    assert said.endswith("The agent feed does not match the committed publication: agent/notes.txt is not the "
+                         "feed's: the archive holds latest.json, index.json and the files its indexed sessions' "
+                         "manifests name.")
+    assert ('pages/builds', 'POST') in calls and not any(name.startswith('agent/') for name in requests)
+
+
+def test_the_deadline_names_only_what_was_found_stale_and_apart_from_it_what_was_never_reached(publication,
+                                                                                                monkeypatch, capsys):
+    """confirm-5 (third review): a deadline falling inside a pass reported every file that pass had not reached
+    as not served, so the final error named files Pages had served correctly."""
+    root, sidecar = publication
+    files = publisher.public_files(root)
+    assert files.index('reader.json') == 2 and len(files) == 8
+    # the first pass completes (8 fetches), one wait, and the deadline falls three files into the second pass
+    pinned_publish(root, monkeypatch, wait=12, stale=('reader.json',))
+    with pytest.raises(RuntimeError) as failure:
+        publisher.publish('owner/repository', root)
+    assert capsys.readouterr().out.count('Waiting for Pages: reader.json') == 1
+    assert str(failure.value) == ('Pages did not serve the committed files before the deadline: reader.json. '
+                                  'The committed record remains in main.')
+    # the deadline inside the first pass: what it found stale, and apart from it what it never reached
+    pinned_publish(root, monkeypatch, wait=3, stale=('reader.json',))
+    with pytest.raises(RuntimeError) as failure:
+        publisher.publish('owner/repository', root)
+    assert str(failure.value) == (
+        'Pages did not serve the committed files before the deadline: reader.json. The deadline came before these '
+        'were reached, so they were not checked: ' + ', '.join(files[3:]) + '. The committed record remains in main.')
+    # a file found stale by one pass and as committed by a later, unfinished one is not named
+    assert publisher.deadline_message(('a', 'b', 'c'), {'a': True, 'b': False}) == (
+        'Pages did not serve the committed files before the deadline: b. The deadline came before these were '
+        'reached, so they were not checked: c.')
+    assert publisher.deadline_message(('a', 'b'), {'a': True, 'b': True}) == (
+        'No pass before the deadline found every public file as committed, though each matched at its latest check.')
+
+
+def test_a_file_served_as_committed_by_a_later_unfinished_pass_is_not_named(publication, monkeypatch, capsys):
+    """confirm-5 (third review): the final error names a file by its latest check. One the first pass found stale
+    and the second, cut short by the deadline, found as committed is not named; nothing reads as verified."""
+    root, _ = publication
+    calls, requests = pinned_publish(root, monkeypatch, wait=12)
+    fetch, seen = publisher.public_bytes, []
+
+    def stale_once(url, timeout):
+        name = urlsplit(url).path.removeprefix('/SpicyStock/')
+        seen.append(name)
+        raw = fetch(url, timeout)
+        return b'an earlier deployment' if name == 'data.json' and seen.count(name) == 1 else raw
+
+    monkeypatch.setattr(publisher, 'public_bytes', stale_once)
+    with pytest.raises(RuntimeError) as failure:
+        publisher.publish('owner/repository', root)
+    printed = capsys.readouterr().out
+    assert 'Waiting for Pages: data.json' in printed and 'Verified' not in printed
+    assert seen.count('data.json') == 2
+    assert str(failure.value) == ('No pass before the deadline found every public file as committed, though each '
+                                  'matched at its latest check. The committed record remains in main.')

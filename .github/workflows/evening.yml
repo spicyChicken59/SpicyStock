@@ -248,6 +248,10 @@ jobs:
             docs/research-outcomes/
             docs/brief.json
             docs/brief.md
+            docs/agent/
+            docs/orders.json
+            docs/orders-morning.json
+            docs/positions-template.json
             docs/picks.json
             docs/charts/
             docs/evidence/

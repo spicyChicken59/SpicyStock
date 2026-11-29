@@ -330,6 +330,9 @@ AFTER_RECORD = (
      "the execution handoff, each entry a published ticket and paper until the go-live gate says otherwise; "
      "a blank position for each ticket; and the go/cancel file, every ticket cancel until a morning check bound "
      "to the record has run"),
+    ("publish_agent_feed", "agent/latest.json, agent/index.json, agent/sessions/<session>/",
+     "the agent feed: every candidate whatever the light, its bars and its hashes, bound to the installed record and "
+     "archived by session; a ticket row is the record's publication and never an order"),
     ("publish_strategy", "strategy.html", "this page"),
 )
 #: archived keys the page reads by no rule and deliberately does not print:
