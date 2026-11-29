@@ -408,6 +408,7 @@ NUMBER_WORDS = {
     "a position of one share cannot be halved: the half-sale step sells it all":
         "test_a_position_of_one_share_is_sold_whole_and_an_odd_one_sells_the_larger_half",
     "always reads exactly minus one R": "test_what_the_model_books_at_a_stop",
+    "by exactly one of the checks above": "test_the_listing_line_the_dry_volume_and_the_ranking_are_as_their_rows_say",
 }
 
 
@@ -1625,7 +1626,7 @@ KEY_SENTENCES = (
         ('setting-up', 'at least 3 of the last 13 are. A run of 2'),
     )),
     ('watchlist', 'top_n', 8, (
-        ('setting-up', 'The list keeps the top 8: the names whose last 3'),
+        ('setting-up', 'The list keeps the top 8: the names whose latest days'),
         ('setting-up', 'Which names: the top 8 of the setting-up list, measured'),
     )),
     ('watchlist', 'trigger_cents', 0.09, (
@@ -1639,7 +1640,6 @@ KEY_SENTENCES = (
     )),
     ('watchlist', 'ttt_sessions', 6, (
         ('setting-up', 'ending the day before; the last 6 days are all tight, or'),
-        ('setting-up', 'top 5: the names whose last 6 days are all tight come'),
     )),
     ('watchlist', 'vol_dry_base_sessions', 53, (
         ('setting-up', 'sessions under that of the last 53, those sessions among them --'),
@@ -4765,13 +4765,18 @@ def test_the_listing_line_the_dry_volume_and_the_ranking_are_as_their_rows_say()
         assert got["volume_ratio"] == round(recent / base, 2) and got["vol_dry"] is dry is (got["volume_ratio"] < 1)
         assert got["admitted"] is True                                                # deciding nothing
     assert rows["the list"][1] == (
-        f"The list keeps the top {w('top_n')}: the names whose last {w('ttt_sessions')} days are all tight come "
-        "before the rest, then the highest trend-intensity ratio, then the tightest compression. Up to "
+        f"The list keeps the top {w('top_n')}: the names whose latest days are all tight, as the tight check counts "
+        "them, come before the rest, then the highest trend-intensity ratio, then the tightest compression. Up to "
         f"{w('also_n')} more are shown as also-quiet rows, with no ticket: the listed names past the top, then the "
         "names the listing line alone refuses, then the names short of the list by exactly one of the checks above "
         "other than the pin.")
     key = watchlist.rank_key
     row = lambda **over: {"ttt": True, "ti65": 1.1, "compress": 0.5, "ticker": "T", **over}
+    # 'all tight, as the tight check counts them' is the check's own yes or no, never a longer run counted higher
+    wide = coil(coil_highs=[110.5, 110.5, 110.5, 111.9, 110.5], coil_lows=[109.5, 109.5, 109.5, 108.1, 109.5])
+    assert watchlist.measure(coil())["ttt"] is True and watchlist.measure(wide)["ttt"] is False
+    assert watchlist.measure(coil(coil_n=4))["ttt"] is True and key({**watchlist.measure(coil(coil_n=4)), "ticker": "T"})[0] == \
+        key({**watchlist.measure(coil(coil_n=9)), "ticker": "T"})[0]
     assert key(row(ttt=True, ti65=1.0, compress=0.7)) < key(row(ttt=False, ti65=1.5, compress=0.3))   # all tight first
     assert key(row(ti65=1.2, compress=0.7)) < key(row(ti65=1.1, compress=0.3))                        # then the ratio
     assert key(row(compress=0.4)) < key(row(compress=0.5))                                            # then the squeeze

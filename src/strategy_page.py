@@ -293,12 +293,12 @@ LIST_WORDS = (
     ("dry volume", "Dry volume -- the average volume of the last {vol_dry_recent_sessions} sessions under that of "
                    "the last {vol_dry_base_sessions}, those sessions among them -- is measured and decides nothing.",
      ("vol_dry_recent_sessions", "vol_dry_base_sessions")),
-    ("the list", "The list keeps the top {top_n}: the names whose last {ttt_sessions} days are all tight come "
-                 "before the rest, then the highest trend-intensity ratio, then the tightest compression. Up to "
-                 "{also_n} more are shown as also-quiet rows, with no ticket: the listed names past the top, then "
-                 "the names the listing line alone refuses, then the names short of the list by exactly one of the "
-                 "checks above other than the pin.",
-     ("top_n", "ttt_sessions", "also_n")),
+    ("the list", "The list keeps the top {top_n}: the names whose latest days are all tight, as the tight check "
+                 "counts them, come before the rest, then the highest trend-intensity ratio, then the tightest "
+                 "compression. Up to {also_n} more are shown as also-quiet rows, with no ticket: the listed names "
+                 "past the top, then the names the listing line alone refuses, then the names short of the list by "
+                 "exactly one of the checks above other than the pin.",
+     ("top_n", "also_n")),
 )
 #: the delivery's recovery policies, in words (``delivery.RECOVERY_POLICIES``)
 RECOVERY_WORDS = {"next_session_open": "the next session opens"}
