@@ -1095,3 +1095,30 @@ def test_a_flagged_filing_whose_items_hold_an_object_is_named_and_never_raises()
          "items": [{"code": "1.01"}]}])
     found = sec_flags.faults(data)
     assert any("outside the window or of no listed form or item" in f for f in found), found
+
+
+def test_the_sentence_names_a_contradiction_apart_from_a_flag_under_version_two_and_keeps_version_ones_words():
+    """Version 2: a contradiction of the sip bar is named as one, a difference past the tolerance as a flag
+    that blocks nothing, and each name under its own clause. A record made under version 1 keeps that
+    version's single clause for a reading that failed it."""
+    data = page("full")
+    block = copy.deepcopy(data["candidate_checks"])
+    rows = block["rows"]
+    assert len(rows) >= 2
+    flagged = cross_from(SIP_BAR, {**SIP_BAR, "close": 105.0 * 1.006, "volume": 60_000.0, "prior_volume": 30_000.0})
+    assert (flagged["result"], flagged["flags"]) == ("pass", ["close"]) and CONTRADICTING["result"] == "fail"
+    rows[0]["cross_check"] = dict(CONTRADICTING)
+    rows[1]["cross_check"] = dict(flagged)
+    for r in rows[2:]:
+        r["cross_check"] = cross_from(SIP_BAR, {**SIP_BAR, "volume": 60_000.0, "prior_volume": 30_000.0})
+    words = CC.sentence(block, data)
+    first, second = rows[0]["ticker"], rows[1]["ticker"]
+    assert f"the iex feed's signal-day bar contradicts the sip bar for 1 ({first})" in words
+    assert f"the iex bar differs past the cross-check tolerance (a flag, no block) for 1 ({second})" in words
+    assert "differs for" not in words
+    # under version 1's rules the same failure is read in version 1's words, and a passing row is no flag
+    older = copy.deepcopy(data)
+    older["rules"]["cross_check"]["version"] = 1
+    old_words = CC.sentence(block, older)
+    assert f"the iex feed's signal-day bar differs for 1 ({first})" in old_words
+    assert "contradicts" not in old_words and "(a flag, no block)" not in old_words
