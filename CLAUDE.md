@@ -16529,3 +16529,81 @@ The control survives every pass.
 
 **Not claimable:** a watch run on a runner under this code; the ledger's
 cache surviving between runs; the dispatcher deployed; any on-time start.
+
+## Checkpoint, 29 Nov 2026 -- the strategy page filled in and read under the rules each record archived (item 8)
+
+**Revision.** Branch `claude/spicystock-gaps-audit-jrh8rl` from `main` after
+#233. Item 8 of the owner's 25 November list. What moves:
+`src/strategy_page.py` (version 4), `tools/build_strategy_page.py`,
+`tools/publish_dashboard.py` (a size bound only), `docs/strategy.html`,
+`tests/test_strategy_page.py`, README and this file. No rule of the run
+moves, so `rules_version` and every record-derived fixture stand. The
+published record, picks, receipts, history, evidence and ledger are
+untouched. No run, mail, dispatch or provider call.
+
+**What the page holds now.** Twenty-three sections in the rule sheet's
+order (`knowledge/rules.md`), from whose each part is to tonight's funnel and
+where each rule comes from. Beside each standing rule it prints the record's
+own sentence for the night, verbatim and alone, or says the record carries
+none. README's strategy-page section says what each section holds.
+
+**Read under the record's own rules.**
+- Every rule is read from the record's archived `rules`, under the versions
+  it archived.
+- A value the record archives none of is the code's constant, marked where
+  it is printed and listed at the end. The closing sentence that every rule
+  is the record's is printed only when nothing was read from the code.
+- A gate, clause or row whose family the record does not archive is said
+  not to have existed when the record was made; none of the code's numbers
+  for it are printed.
+- A code value that moved since the record is named with both values,
+  written as JSON writes them.
+- The event registry is data, not a rule (`NOT_COMPARED`), so a registry
+  review leaves the page byte for byte.
+- Where the record's go-live gate is not the code's version, the gate and
+  the handoff sections say an `orders.json` made from that record is paper
+  whatever its conditions read.
+
+**Three reviews by execution** (truth, robustness, tests): 45 findings, every
+one reproduced before it was fixed. The ones that mattered:
+- a raw `{band}` placeholder printed on every record that archives the
+  candidate checks;
+- the committed page read a version-1 go-live gate as able to make
+  `orders.json` live, which the code never does;
+- the overdue-earnings rule was stated backwards, and a material 8-K item's
+  hold on a ticket was not said;
+- the checklist's breakdown day was said to need volume it does not;
+- "Tonight: degraded" printed under a night whose run status was ok;
+- rules a record never archived were filled from the code and called the
+  record's;
+- of the tests lens's 152 single-rule mutants, only 33 died in a test naming
+  their rule: 95 died only in the byte comparison with the committed page,
+  and 24 survived everything.
+
+**Mutation pass after the fixes**, the byte comparison deselected so no kill
+rests on it: the lens's 152 (40 re-expressed rule for rule against the
+rewritten module) and 44 of the builder's own, 196 mutants in all. Every one
+died in a test naming its rule; the four controls survived. A closing pass
+added 16 revert mutants for findings the set did not cover: 15 died and one
+survived (a reads block with no verdict), closed with its case in
+`68ff2ae7f`. The number guard now refuses 33 ways of typing a number.
+
+**Measured** (this sandbox, Python 3.12): the full suite at `ff7a64e0a`, 8182
+passed and 13 environment-gated skips in 31 minutes, the two
+`zstandard`-gated files ignored. After the merge of `main` the tree collects
+8815; the strategy-page, docs, publication-gate, workflow and watch test
+files are run again on it. `python tools/build_strategy_page.py --check`
+current over the 27 November record. The page rendered in Chromium at 1280,
+390 and 320 px, both themes, over the committed record and the full fixture:
+no page-level sideways scroll and no browser error. All 18 tables are named,
+focusable regions with `th scope`.
+
+**Known limits.**
+- At 320 px five tables still scroll sideways inside their regions by 20
+  to 53 px, and nothing on screen says so.
+- The evening rewrites `docs/strategy.html` every night, so a branch that
+  changes the page conflicts with each publication and is rebuilt over the
+  newest record before it merges.
+
+**Not claimable:** the page an evening writes under this code (the first
+evening after the merge); any trading edge.
