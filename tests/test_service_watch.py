@@ -749,11 +749,18 @@ def evening_run(created, **fields) -> dict:
 
 
 DISPATCH = {"event": "workflow_dispatch", "display_title": sw.EVENING_DISPATCH_TITLE}
+#: SYNTHETIC: the dispatcher's 6:20 PM ET start of the evening before (10 September), which makes it read as in use
+#: on the 11th (``sw.dispatcher_evening_seen()``). It was created before the 11 September session completed, so it
+#: is no run of that night's.
+IN_USE = [evening_run(datetime(2026, 9, 10, 22, 21, tzinfo=UTC), id=6001, **DISPATCH)]
 
 
 @pytest.mark.parametrize("runs,now,judgement,key", [
     ([], STARTED_BY - SECOND, sw.NOT_DUE, None),                                  # none, before its deadline
-    ([], STARTED_BY, sw.NOT_STARTED, "evening:not_started:2026-09-11"),           # none, at it
+    (IN_USE, STARTED_BY - SECOND, sw.NOT_DUE, None),
+    (IN_USE, STARTED_BY, sw.NOT_STARTED, "evening:not_started:2026-09-11"),       # none, at it, the dispatcher in use
+    ([], STARTED_BY, sw.NOT_STARTED, None),                                       # none, and no dispatcher in use:
+    ([], RETRY + timedelta(hours=4), sw.NOT_STARTED, None),                       # said, and no alert of its own
     ([evening_run(datetime(2026, 9, 12, 3, 30, tzinfo=UTC))], RETRY + timedelta(hours=4), sw.STARTED_LATE,
      "scheduler:evening:started_late"),                                            # the backup cron only
     ([evening_run(EVENING_FIRST_SLOT + timedelta(minutes=1), **DISPATCH)], STARTED_BY, sw.ON_TIME, None),
@@ -765,19 +772,22 @@ DISPATCH = {"event": "workflow_dispatch", "display_title": sw.EVENING_DISPATCH_T
     ([evening_run(EVENING_FIRST_SLOT + timedelta(minutes=1), event="workflow_dispatch",
                   display_title="Evening dispatch")], STARTED_BY, sw.STARTED_LATE,
      "scheduler:evening:started_late"),                                            # a hand dispatch is not the dispatcher's
-    ([evening_run(EVENING_FIRST_SLOT + timedelta(minutes=1), event="workflow_dispatch",
-                  display_title=sw.EVENING_REHEARSAL_TITLE)], STARTED_BY, sw.NOT_STARTED,
+    (IN_USE + [evening_run(EVENING_FIRST_SLOT + timedelta(minutes=1), event="workflow_dispatch",
+                           display_title=sw.EVENING_REHEARSAL_TITLE)], STARTED_BY, sw.NOT_STARTED,
      "evening:not_started:2026-09-11"),                                            # a rehearsal is ignored
-    ([evening_run(EVENING_FIRST_SLOT + timedelta(minutes=1), event="workflow_dispatch",
-                  display_title="Evening backfill 2026-09-09")], STARTED_BY, sw.NOT_STARTED,
+    (IN_USE + [evening_run(EVENING_FIRST_SLOT + timedelta(minutes=1), event="workflow_dispatch",
+                           display_title="Evening backfill 2026-09-09")], STARTED_BY, sw.NOT_STARTED,
      "evening:not_started:2026-09-11"),                                            # so is another session's backfill
     ([evening_run(EVENING_FIRST_SLOT + timedelta(minutes=1), event="workflow_dispatch",
                   display_title="Evening backfill 2026-09-11")], STARTED_BY, sw.STARTED_LATE,
      "scheduler:evening:started_late"),                                            # this session's backfill counts
-    ([evening_run(EVENING_FIRST_SLOT + timedelta(minutes=1), head_branch="other", **DISPATCH)], STARTED_BY,
+    (IN_USE + [evening_run(EVENING_FIRST_SLOT + timedelta(minutes=1), head_branch="other", **DISPATCH)], STARTED_BY,
      sw.NOT_STARTED, "evening:not_started:2026-09-11"),                            # another branch is ignored
-    ([evening_run(COMPLETION - SECOND, **DISPATCH)], STARTED_BY, sw.NOT_STARTED,
+    (IN_USE + [evening_run(COMPLETION - SECOND, **DISPATCH)], STARTED_BY, sw.NOT_STARTED,
      "evening:not_started:2026-09-11"),                                            # before the session completed
+    ([evening_run(EVENING_FIRST_SLOT + timedelta(minutes=1), head_branch="other", **DISPATCH),
+      evening_run(COMPLETION - SECOND, id=7002, **DISPATCH)], STARTED_BY, sw.NOT_STARTED, None),   # and neither is
+                                                                                   # the dispatcher seen in use
     ([evening_run(EVENING_FIRST_SLOT + timedelta(minutes=1), conclusion="failure", **DISPATCH),
       evening_run(EVENING_FIRST_SLOT + timedelta(hours=1), id=7002, conclusion="cancelled"),
       evening_run(EVENING_FIRST_SLOT + timedelta(hours=2), id=7003, conclusion="timed_out"),
@@ -836,7 +846,7 @@ def test_a_first_slot_dispatch_that_ended_without_its_work_did_not_start_the_eve
     assert (out["judgement"], out["key"], out["on_time_run"]) == (sw.STARTED_LATE, "scheduler:evening:started_late", None)
     assert out["action"] == sw.FIRST_UNFINISHED_HINT
     assert "the dispatch in its first slot ended without its work: run 7001" in out["sentence"]
-    assert "a later slot of the dispatcher's (2026-09-11T19:20:00-04:00)" in out["sentence"]
+    assert "a later slot of the dispatcher's (2026-09-11T19:20:00-04:00; " + sw.WHO + ")" in out["sentence"]
     cron = evening_run(datetime(2026, 9, 12, 3, 30, tzinfo=UTC), id=7003)
     out = sw.judge_evening(record, RETRY + timedelta(hours=4), [failed, cron], None)
     assert out["judgement"] == sw.STARTED_LATE and out["action"] == sw.FIRST_UNFINISHED_HINT
@@ -909,8 +919,10 @@ SKIP = {"event": "schedule", "display_title": "Evening cron 16 23 * * 1-5"}     
 
 
 @pytest.mark.parametrize("runs,now,judgement,key", [
-    ([evening_run(datetime(2026, 9, 11, 23, 20, tzinfo=UTC), **SKIP)], datetime(2026, 9, 12, 2, 30, tzinfo=UTC),
+    (IN_USE + [evening_run(datetime(2026, 9, 11, 23, 20, tzinfo=UTC), **SKIP)], datetime(2026, 9, 12, 2, 30, tzinfo=UTC),
      sw.NOT_STARTED, "evening:not_started:2026-09-11"),                            # the skip alone is no run
+    ([evening_run(datetime(2026, 9, 11, 23, 20, tzinfo=UTC), **SKIP)], datetime(2026, 9, 12, 2, 30, tzinfo=UTC),
+     sw.NOT_STARTED, None),                                                        # nor a sign of the dispatcher
     ([evening_run(EVENING_FIRST_SLOT + timedelta(minutes=1), conclusion="failure", **DISPATCH),
       evening_run(datetime(2026, 9, 11, 23, 20, tzinfo=UTC), id=7009, **SKIP)],
      datetime(2026, 9, 12, 2, 30, tzinfo=UTC), sw.FAILED, "evening:failed:2026-09-11"),   # it cannot hide a failure
@@ -981,7 +993,8 @@ def test_a_failed_first_slot_dispatch_recovered_by_a_later_start_is_said_so_afte
     assert out["action"] == sw.FIRST_UNFINISHED_HINT
     assert out["sentence"] == (
         "The run that wrote the 2026-09-10 record was a dispatch in a later slot of the dispatcher's "
-        "(2026-09-10T19:20:00-04:00), not in its first slot's due window (2026-09-10T18:20:00-04:00 to "
+        "(2026-09-10T19:20:00-04:00; the listing cannot tell the dispatcher's dispatch from one made by hand), not in "
+        "its first slot's due window (2026-09-10T18:20:00-04:00 to "
         "2026-09-10T18:50:00-04:00); the dispatch in its first slot ended without its work: run 9000 (Evening "
         "dispatch (only if unpublished), workflow_dispatch, created 2026-09-10T22:20:03Z, failure): run 9001 (Evening "
         "dispatch (only if unpublished), workflow_dispatch, created 2026-09-10T23:20:03Z, success).")
@@ -1345,7 +1358,9 @@ def test_the_listing_is_asked_from_the_instants_the_answers_need(record, tmp_pat
     assert [w for w, _ in listing.asked] == ["evening.yml", "service-watch.yml"]
     listing = Listing()
     sw.watch(docs, STARTED_BY, github=listing)
-    assert listing.asked == [("evening.yml", COMPLETION), ("morning.yml", COLLECT),
+    # the evening's reaches back past the session's completion: it also says whether the dispatcher is in use
+    assert listing.asked == [("evening.yml", STARTED_BY - timedelta(days=sw.DISPATCHER_SEEN_DAYS)),
+                             ("morning.yml", COLLECT),
                              ("service-watch.yml", datetime(2026, 9, 11, 14, 5, tzinfo=UTC))]
 
 
@@ -1397,7 +1412,7 @@ def test_the_morning_alert_carries_the_scheduler_reason_beside_it(record, tmp_pa
 
 
 @pytest.mark.parametrize("listing,now,key", [
-    (Listing(), STARTED_BY, "evening:not_started:2026-09-11"),
+    (Listing({"evening.yml": IN_USE}), STARTED_BY, "evening:not_started:2026-09-11"),
     (Listing({"evening.yml": [run(created_at=EVENING_FIRST_SLOT + timedelta(minutes=1), conclusion="failure",
                                   event="workflow_dispatch", display_title=sw.EVENING_DISPATCH_TITLE)]}),
      RETRY + timedelta(hours=1), "evening:failed:2026-09-11"),
@@ -1884,8 +1899,8 @@ def test_a_standing_key_that_clears_and_returns_inside_its_repeat_days_is_mailed
     assert held["cleared"] == {"scheduler:watch:not_started": (first + timedelta(days=1)).isoformat()}
     # a second on-time run records nothing more and writes nothing
     assert sw.send([], first + timedelta(days=1, hours=1), ledger, cleared=["scheduler:watch:not_started"]) == {
-        "mailed": [], "dropped": [], "failed": [], "cleared": [], "attempts": 0, "ledger_written": False,
-        "ledger_error": None, "refused_keys": [], "notes": [], "asked": True}
+        "mailed": [], "dropped": [], "together": [], "failed": [], "cleared": [], "attempts": 0,
+        "ledger_written": False, "ledger_error": None, "refused_keys": [], "notes": [], "asked": True}
     back = sw.send([alert], first + timedelta(days=3), ledger)
     assert back["mailed"] == ["scheduler:watch:not_started"] and len(sent) == 2
     held = json.loads(ledger.read_text())
@@ -2070,16 +2085,16 @@ def test_an_unreadable_record_whose_mail_is_refused_twice_does_not_finish(tmp_pa
 def test_one_run_sends_one_message_naming_every_new_alert(record, tmp_path, monkeypatch):
     sent = deliveries(monkeypatch)
     docs, ledger = docs_with(tmp_path, record), tmp_path / "ledger.json"
-    now = STARTED_BY                                    # no morning file, no evening run, no watch run listed
-    listing = Listing()
+    now = STARTED_BY                                    # no morning file, no evening run, no watch run listed,
+    listing = Listing({"evening.yml": IN_USE})          # and the dispatcher in use
     result = sw.watch(docs, now, github=listing)
     keys = [a["key"] for a in result["alerts"]]
-    assert len(keys) >= 3
-    assert main_mail_with(docs, now, ledger, Listing()) == sw.EXIT_ALERT
+    # the two about the session first, the standing key after them: the subject names the first
+    assert keys == ["evening:not_started:2026-09-11", "morning:not_landed:2026-09-11", "scheduler:watch:not_started"]
+    assert main_mail_with(docs, now, ledger, Listing({"evening.yml": IN_USE})) == sw.EXIT_ALERT
     (message,) = sent
     subject, text = message
-    assert subject == f"SpicyStock watch: {len(keys)} alerts: {result['alerts'][0]['subject'][len('SpicyStock watch: '):]}, " \
-                      f"and {len(keys) - 1} more"
+    assert subject == "SpicyStock watch: 3 alerts: the 2026-09-11 evening run has not started, and 2 more"
     for alert in result["alerts"]:
         assert f"Alert key: {alert['key']}." in text and html.escape(alert["subject"]) in text
     assert text.count("Watch clock:") == 1
@@ -3079,3 +3094,406 @@ def test_an_on_time_start_of_the_newest_session_is_no_9_45_pm_rule_for_the_first
     assert out["scheduler"]["evening"]["session"] == "2026-09-14" != out["evening"]["next_session"] == "2026-09-11"
     assert out["scheduler"]["evening"]["judgement"] == sw.ON_TIME
     assert out["evening"]["judgement"] == sw.MISSING and out["evening"]["published_by"] is None
+
+
+# ------------------------------------- the owner's inbox with no dispatcher ---
+def test_a_night_not_started_raises_its_own_alert_only_while_the_dispatcher_is_in_use(record):
+    """With no dispatcher deployed GitHub's own cron starts every evening hours late, so "no evening run by
+    6:50 PM ET" is every night: it is said, and raises no alert of its own. With one of the dispatcher's evening
+    starts in the listing of the last three days the same night is an alert, and names what it saw."""
+    quiet = sw.judge_evening(record, STARTED_BY, [], None)
+    assert (quiet["judgement"], quiet["alert"], quiet["key"], quiet["action"], quiet["dispatcher_seen"]) == (
+        sw.NOT_STARTED, False, None, None, None)
+    assert quiet["sentence"] == (
+        "No evening run for 2026-09-11 is listed on main since it completed (2026-09-11T16:15:00-04:00): the on-time "
+        "dispatcher's first start, once it is deployed, is due at 2026-09-11T18:20:00-04:00, and none had been "
+        "created by 2026-09-11T18:50:00-04:00. The listing shows no dispatch in any of the dispatcher's evening slots "
+        "in the last 3 days, so the dispatcher is not read as in use and this night raises no alert of its own "
+        "before its not-published deadline: until the dispatcher runs, GitHub's own crons start the evening hours "
+        "late, which is the standing alert's to say (scheduler:evening:started_late).")
+    loud = sw.judge_evening(record, STARTED_BY, IN_USE, None)
+    assert (loud["judgement"], loud["alert"], loud["key"], loud["action"]) == (
+        sw.NOT_STARTED, True, "evening:not_started:2026-09-11", sw.DISPATCH_HINT)
+    assert loud["dispatcher_seen"] == {"id": 6001, "event": "workflow_dispatch",
+                                       "display_title": "Evening dispatch (only if unpublished)",
+                                       "created_at": "2026-09-10T22:21:00Z", "status": "completed",
+                                       "conclusion": "success"}
+    assert loud["sentence"] == (
+        "No evening run for 2026-09-11 is listed on main since it completed (2026-09-11T16:15:00-04:00): the on-time "
+        "dispatcher's first start is due at 2026-09-11T18:20:00-04:00, and none had been created by "
+        "2026-09-11T18:50:00-04:00. The dispatcher is read as in use: the listing shows a dispatch in one of its "
+        "evening slots in the last 3 days (the listing cannot tell the dispatcher's dispatch from one made by hand): "
+        "run 6001 (Evening dispatch (only if unpublished), workflow_dispatch, created 2026-09-10T22:21:00Z, success).")
+    # before 6:50 PM ET neither is due, and only a dispatcher in use is expected by then
+    assert sw.judge_evening(record, STARTED_BY - SECOND, [], None)["sentence"] == (
+        "No evening run for 2026-09-11 is listed yet; the on-time dispatcher's first start, once it is deployed, is "
+        "due at 2026-09-11T18:20:00-04:00.")
+    assert sw.judge_evening(record, STARTED_BY - SECOND, IN_USE, None)["sentence"] == (
+        "No evening run for 2026-09-11 is listed yet; the on-time dispatcher's first start is due at "
+        "2026-09-11T18:20:00-04:00, and one is expected by 2026-09-11T18:50:00-04:00.")
+
+
+SEEN_NOW = datetime(2026, 9, 11, 22, 30, tzinfo=UTC)               # three days before it: 6:30 PM EDT on the 8th
+
+
+@pytest.mark.parametrize("listed,seen", [
+    ([], None),
+    ([evening_run(SEEN_NOW - timedelta(days=3), **DISPATCH)], 7001),                # exactly three days old, in a slot
+    ([evening_run(SEEN_NOW - timedelta(days=3) - SECOND, **DISPATCH)], None),       # a second older: out of the lookback
+    ([evening_run(datetime(2026, 9, 10, 22, 20, tzinfo=UTC), **DISPATCH)], 7001),   # at a slot's own instant
+    ([evening_run(datetime(2026, 9, 10, 22, 49, 59, tzinfo=UTC), **DISPATCH)], 7001),   # its window's last second
+    ([evening_run(datetime(2026, 9, 10, 22, 50, tzinfo=UTC), **DISPATCH)], None),   # the window's end is out
+    ([evening_run(datetime(2026, 9, 11, 1, 49, tzinfo=UTC), **DISPATCH)], 7001),    # the 9:20 PM slot of the 10th
+    ([evening_run(datetime(2026, 9, 10, 21, 0, tzinfo=UTC), **DISPATCH)], None),    # 5:00 PM: in no slot's window
+    ([evening_run(datetime(2026, 9, 10, 22, 21, tzinfo=UTC), event="workflow_dispatch",
+                  display_title="Evening dispatch")], None),                       # a plain hand dispatch's run name
+    ([evening_run(datetime(2026, 9, 10, 22, 21, tzinfo=UTC), event="schedule",
+                  display_title=sw.EVENING_DISPATCH_TITLE)], None),                # SYNTHETIC: the name on a cron
+    ([evening_run(datetime(2026, 9, 10, 22, 21, tzinfo=UTC), head_branch="other", **DISPATCH)], None),
+    ([evening_run(datetime(2026, 9, 10, 22, 21, tzinfo=UTC), conclusion="failure", **DISPATCH)], 7001),   # it was made
+    ([evening_run(datetime(2026, 9, 10, 22, 21, tzinfo=UTC), status="in_progress", conclusion=None, **DISPATCH)], 7001),
+    ([run(created_at="not an instant", **DISPATCH)], None),
+    ([evening_run(datetime(2026, 9, 9, 22, 21, tzinfo=UTC), id=7002, **DISPATCH),
+      evening_run(datetime(2026, 9, 10, 23, 21, tzinfo=UTC), id=7003, **DISPATCH),
+      evening_run(datetime(2026, 9, 10, 22, 21, tzinfo=UTC), id=7004, **DISPATCH)], 7003),               # the newest
+])
+def test_what_reads_as_one_of_the_dispatchers_evening_starts(listed, seen):
+    found = sw.dispatcher_evening_seen(listed, SEEN_NOW)
+    assert (found["id"] if found is not None else None) == seen
+
+
+def test_a_weekends_recovery_start_shows_the_dispatcher_in_use_on_monday():
+    """The dispatcher starts the evening on every calendar day (``ds.EVERY_DAY``): Saturday's 6:20 PM ET start is
+    one of its evening slots, and is inside the lookback on Monday evening; Friday's is not."""
+    assert sw.EVENING_WORKFLOW in ds.EVERY_DAY
+    monday = datetime(2026, 9, 14, 22, 50, tzinfo=UTC)
+    saturday = evening_run(datetime(2026, 9, 12, 22, 21, tzinfo=UTC), **DISPATCH)   # 6:21 PM EDT on Saturday
+    assert sw.dispatcher_evening_seen([saturday], monday)["id"] == 7001
+    friday = evening_run(datetime(2026, 9, 11, 22, 21, tzinfo=UTC), **DISPATCH)
+    assert sw.dispatcher_evening_seen([friday], monday) is None
+
+
+def test_the_in_use_lookback_fits_one_page_of_the_listing_and_the_watchs_own_lookback_would_not():
+    """Why the in-use lookback is a bound of its own: the watch reads one page of the listing. The dispatcher's
+    four evening starts a day and GitHub's four crons a night, over every calendar day the listing can touch."""
+    per_day = len([s for s in ds.slots_on(date(2026, 9, 11)) if s.workflow == sw.EVENING_WORKFLOW]) \
+        + len(sw.EVENING_CRONS)
+    assert per_day == 8 and sw.DISPATCHER_SEEN_DAYS == 3
+    assert per_day * (sw.DISPATCHER_SEEN_DAYS + 1) < ds.LIST_PAGE
+    assert per_day * (sw.WATCH_LOOKBACK_DAYS + 1) >= ds.LIST_PAGE
+    # a Saturday has the same four starts
+    assert len([s for s in ds.slots_on(date(2026, 9, 12)) if s.workflow == sw.EVENING_WORKFLOW]) == 4
+
+
+def test_the_evening_listing_reaches_back_far_enough_to_say_whether_the_dispatcher_is_in_use(record, monkeypatch):
+    days = timedelta(days=sw.DISPATCHER_SEEN_DAYS)
+    assert sw.evening_since(record, STARTED_BY) == STARTED_BY - days          # the session completed hours ago
+    # no unpublished session is current: the record's own run is asked for, from its session's completion
+    assert sw.evening_since(record, FRIDAY_MORNING) == datetime(2026, 9, 10, 20, 15, tzinfo=UTC)
+    # SYNTHETIC: a session that completed longer ago than the lookback is listed from its completion
+    old = dict(sw.evening_target(record, STARTED_BY), completion_at=(STARTED_BY - days - SECOND).isoformat())
+    monkeypatch.setattr(sw, "evening_target", lambda record, now: old)
+    assert sw.evening_since(record, STARTED_BY) == STARTED_BY - days - SECOND
+    monkeypatch.setattr(sw, "evening_target", lambda record, now: dict(old, completion_at=None))
+    assert sw.evening_since(record, STARTED_BY) is None
+
+
+def test_with_no_dispatcher_in_use_a_nights_first_alert_is_its_not_published_deadline(record, tmp_path):
+    """The whole watch over GitHub's crons alone: nothing about the night at 6:50 PM ET, at the retry slot or a
+    second before 4:16 AM ET, and ``not_published`` from then. With the dispatcher in use, through the listing the
+    watch itself asks for, 6:50 PM ET is an alert."""
+    docs = docs_with(tmp_path, record)
+    for now in (STARTED_BY, RETRY, NOT_PUBLISHED_FROM - SECOND):
+        out = sw.watch(docs, now, github=Listing())
+        assert out["scheduler"]["evening"]["judgement"] == sw.NOT_STARTED
+        assert not [a["key"] for a in out["alerts"] if a["key"].startswith("evening:")], now
+    out = sw.watch(docs, NOT_PUBLISHED_FROM, github=Listing())
+    assert [a["key"] for a in out["alerts"] if a["key"].startswith("evening:")] == ["evening:not_published:2026-09-11"]
+    out = sw.watch(docs, STARTED_BY, github=Listing({"evening.yml": IN_USE}))
+    assert "evening:not_started:2026-09-11" in [a["key"] for a in out["alerts"]]
+
+
+def test_a_night_said_not_started_names_the_evening_crons_its_guard_skipped(record):
+    """The owner who opens Actions sees those crons, green: the sentence says they are listed and started nothing."""
+    skip = evening_run(datetime(2026, 9, 11, 23, 20, tzinfo=UTC), id=7009, **SKIP)
+    named = (" The scheduled runs listed since then started no evening: their guard skips a cron that is not the "
+             "active UTC slot, or whose nominal date is no exchange session (run 7009 (Evening cron 16 23 * * 1-5, "
+             "schedule, created 2026-09-11T23:20:00Z, success)).")
+    now = datetime(2026, 9, 12, 2, 30, tzinfo=UTC)
+    for listed, alert in ((IN_USE + [skip], True), ([skip], False)):
+        out = sw.judge_evening(record, now, listed, None)
+        assert (out["judgement"], out["alert"], out["runs"]) == (sw.NOT_STARTED, alert, [])
+        assert [r["id"] for r in out["skipped"]] == [7009]
+        assert "and none had been created by 2026-09-11T18:50:00-04:00." + named in out["sentence"]
+    # before 6:50 PM ET a skipped cron already listed is named too
+    early = evening_run(COMPLETION + timedelta(minutes=5), id=7010, **SKIP)
+    out = sw.judge_evening(record, STARTED_BY - SECOND, [early], None)
+    assert out["judgement"] == sw.NOT_DUE and "their guard skips a cron" in out["sentence"]
+    # none listed: no such words; one created before the session completed is not this night's
+    assert "guard" not in sw.judge_evening(record, now, IN_USE, None)["sentence"]
+    before = evening_run(COMPLETION - SECOND, id=7011, **SKIP)
+    out = sw.judge_evening(record, now, IN_USE + [before], None)
+    assert out["skipped"] == [] and "guard" not in out["sentence"]
+
+
+def test_the_later_slot_words_say_the_dispatch_may_have_been_made_by_hand(record):
+    """The not-started alert tells the owner to dispatch the evening by hand; inside 7:20 to 7:50 PM ET that reads
+    as a later slot of the dispatcher's, and neither the sentence nor its hint may say the dispatcher did it."""
+    out = sw.judge_evening(record, RETRY + timedelta(hours=1), [evening_run(LATER, **DISPATCH)], None)
+    assert out["sentence"] == (
+        "The 2026-09-11 evening was started by a dispatch in a later slot of the dispatcher's "
+        "(2026-09-11T19:20:00-04:00; the listing cannot tell the dispatcher's dispatch from one made by hand), not in "
+        "its first slot's due window (2026-09-11T18:20:00-04:00 to 2026-09-11T18:50:00-04:00): run 7001 (Evening "
+        "dispatch (only if unpublished), workflow_dispatch, created 2026-09-11T23:20:00Z, success).")
+    assert out["action"] == sw.LATER_SLOT_HINT == (
+        "If the on-time dispatcher is deployed, its first evening start (6:20 PM ET) did not start it and a later one "
+        "of its slots did: read the dispatcher's log for the first slot, and evening.yml's run for it. If the "
+        "dispatch was made by hand inside that later slot's window, nothing more is needed for that night. "
+        "This is mailed once, again after 7 days while it stands, and at once when it returns after clearing.")
+
+
+@pytest.mark.parametrize("hint,words", [
+    (sw.DISPATCH_HINT, ["Start it by hand: GitHub, Actions, Evening scan, Run workflow, branch main, with "
+                        "only_if_unpublished ticked.", "From the session's primary slot (6:16 PM ET) on"]),
+    (sw.MORNING_HINT, ["by the on-time dispatcher (tools/dispatch_schedule.py) at 8:20 AM CT, once it is deployed on "
+                       "Railway", "GitHub's own cron starts it hours late, after the entry window.",
+                       "Read the dispatcher's log for that morning, and morning.yml's runs."]),
+    (sw.SCHEDULER_HINT, ["(tools/dispatch_schedule.py, docs/operations/external-scheduler.md)",
+                         "the evening at 6:20 PM ET, the morning check at 8:20 AM CT and this watch at its slots, "
+                         "once it is deployed on Railway", "GitHub's own crons start them hours late.",
+                         "Read the dispatcher's log for that day."]),
+    (sw.START_HINT, ["at 6:20 PM ET by the on-time dispatcher (tools/dispatch_schedule.py) once it is deployed on "
+                     "Railway", "Read the dispatcher's log for that evening, and evening.yml's run."]),
+    (sw.FIRST_UNFINISHED_HINT, ["that run ended without its work: read its log (GitHub, Actions, Evening scan, the "
+                                "run named above) before the next start."]),
+    (sw.MORNING_UNFINISHED_HINT, ["read its log (GitHub, Actions, Morning publication, the run named above)."]),
+    (sw.MORNING_STUCK_HINT, ["had not finished when the entry window closed: read its log and its queue (GitHub, "
+                             "Actions, Morning publication, the run named above)."]),
+    (sw.NOT_CHECKED_HINT, ["(python -m tools.publish_morning orders)", "an execution agent cancels every ticket: read "
+                           "morning.yml's run for that morning."]),
+    (sw.RUN_FAILED_HINT, ["Read the failed run's log (GitHub, Actions, Evening scan, the run named above) before "
+                          "starting it again."]),
+], ids=["dispatch", "morning", "scheduler", "start", "first-unfinished", "morning-unfinished", "morning-stuck",
+        "not-checked", "run-failed"])
+def test_each_hint_sends_the_owner_to_the_workflow_and_the_log_it_is_about(hint, words):
+    """The words of the mail, as literals: a hint compared only with its own constant can say anything."""
+    for phrase in words:
+        assert phrase in hint
+    root = Path(sw.__file__).resolve().parents[1]
+    for path in ("tools/dispatch_schedule.py", "docs/operations/external-scheduler.md",
+                 ".github/workflows/evening.yml", ".github/workflows/morning.yml"):
+        assert (root / path).is_file()
+
+
+def test_the_runs_alerts_put_the_sessions_before_the_standing_scheduler_keys():
+    """alerts_of(): what needs a look that day first, the weekly standing keys after it, each group in its own
+    fixed order; the morning's alert keeps the scheduler's reason beside it."""
+    def block(key, **more):
+        return {"alert": True, "key": key, "sentence": f"about {key}", "action": None, **more}
+    result = {"record_sha256": "0" * 64,
+              "evening": block("evening:not_published:2026-09-11"),
+              "start": block("scheduler:evening:started_late"),
+              "morning": block("morning:not_landed:2026-09-11"),
+              "handoff": block("handoff:unbound:2026-09-11"),
+              "scheduler": {"evening": block("scheduler:evening:started_late"),
+                            "morning": block("scheduler:morning:started_late", judgement=sw.STARTED_LATE),
+                            "watch": block("scheduler:watch:not_started"),
+                            "listing_answer": block("scheduler:listing:unreadable")}}
+    alerts = sw.alerts_of(result)
+    assert [a["key"] for a in alerts] == [
+        "evening:not_published:2026-09-11", "morning:not_landed:2026-09-11", "handoff:unbound:2026-09-11",
+        "scheduler:evening:started_late", "scheduler:morning:started_late", "scheduler:watch:not_started",
+        "scheduler:listing:unreadable"]
+    assert [a["standing"] for a in alerts] == [False, False, False, True, True, True, True]
+    assert alerts[1]["detail"] == "about scheduler:morning:started_late"
+    # the night's own scheduler alert carries its session: it is one of the first group
+    result["evening"] = {"alert": False, "key": None}
+    result["scheduler"]["evening"] = block("evening:not_started:2026-09-11")
+    assert [a["key"] for a in sw.alerts_of(result)][:4] == [
+        "evening:not_started:2026-09-11", "morning:not_landed:2026-09-11", "handoff:unbound:2026-09-11",
+        "scheduler:evening:started_late"]
+    # a record that cannot answer is said first, with them
+    result["evening"] = {"alert": False, "key": None, "judgement": sw.UNKNOWN, "state_sentence": "no calendar."}
+    assert sw.alerts_of(result)[0]["key"] == "record:unknown:" + "0" * 64
+
+
+def test_a_digest_that_mixes_a_standing_key_with_a_session_alert_is_named_for_the_session_alert():
+    """The one mail of a fortnight that still allowed action arrived as "the evening was not started at its first
+    slot, and 2 more": the subject names the first alert about a session, wherever it stands in the list."""
+    evening_key = sw._alert("scheduler:evening:started_late", "late", sw.SCHEDULER_HINT)
+    watch_key = sw._alert("scheduler:watch:not_started", "none", sw.SCHEDULER_HINT)
+    morning_key = sw._alert("morning:not_landed:2026-12-03", "no check", sw.MORNING_HINT)
+    handoff_key = sw._alert("handoff:unbound:2026-12-03", "unbound", sw.HANDOFF_HINT)
+    subject, text = sw.digest([evening_key, morning_key, watch_key], "2026-12-03T14:49:41+00:00")
+    assert subject == "SpicyStock watch: 3 alerts: no morning check landed for 2026-12-03, and 2 more"
+    assert text.count("<h3>") == 3                                  # every alert still has its own part
+    assert sw.digest([evening_key, watch_key, handoff_key, morning_key], "c")[0] == (
+        "SpicyStock watch: 4 alerts: the 2026-12-03 handoff files do not pass their check, and 3 more")
+    # only standing ones: the first of them, as before; one alert: its own subject
+    assert sw.digest([evening_key, watch_key], "c")[0] == (
+        "SpicyStock watch: 2 alerts: the evening was not started at its first slot, and 1 more")
+    assert sw.digest([morning_key], "c")[0] == "SpicyStock watch: no morning check landed for 2026-12-03"
+
+
+def test_the_first_runs_mail_over_a_late_record_is_named_for_the_morning_and_not_the_weekly_key(record, tmp_path,
+                                                                                               monkeypatch, bound_handoff):
+    """Through main(): the record's run started late (the standing key, raised first by the watch), no morning
+    check landed, no watch slot was started. One message, the morning's subject, the standing keys after it."""
+    sent = deliveries(monkeypatch)
+    late = with_run_id(record)
+    late["run"]["delivery"]["after_primary_minutes"] = 600.0       # SYNTHETIC: started at 08:16 UTC on the 11th
+    docs, ledger = docs_with(tmp_path, late, handoff_files=False), tmp_path / "ledger.json"
+    now = ALERT + timedelta(minutes=30)
+    assert main_mail_with(docs, now, ledger, Listing()) == sw.EXIT_ALERT
+    ((subject, text),) = sent
+    assert subject == "SpicyStock watch: 3 alerts: no morning check landed for 2026-09-11, and 2 more"
+    order = [text.index(f"Alert key: {key}.") for key in (
+        "morning:not_landed:2026-09-11", "scheduler:evening:started_late", "scheduler:watch:not_started")]
+    assert order == sorted(order)
+
+
+# ------------------------------------ a receipt replaced after the window ---
+SLOT_RUN_AT = MORNING_SLOT + timedelta(minutes=1, seconds=52)       # 8:21:52 AM CDT, the dispatch in the slot
+SECOND_AT = CUTOFF + timedelta(minutes=30)                         # 9:30 AM CDT, a second dispatch after the window
+AFTERNOON = CUTOFF + timedelta(hours=4)
+
+
+def replaced_morning(raw: bytes, **changes) -> dict:
+    """SYNTHETIC: the receipt a second morning dispatch writes after the entry window, over the first one's."""
+    return receipt(raw, SECOND_AT + timedelta(minutes=1), **{"status": "inapplicable", "observation_run_id": "8305",
+                                                             **changes})
+
+
+def test_a_receipt_replaced_after_the_window_is_said_so_and_is_no_missing_check(record, tmp_path, monkeypatch):
+    """A check landed at 8:22 AM CT; a second dispatch at 9:30 wrote an inapplicable receipt over it. The file
+    alone reads as no check landed. With the listing the watch says the receipt was replaced, that the earlier
+    run's check is no longer on main and what the go/cancel file now says, and mails nothing for it."""
+    raw = encode(record)
+    late = replaced_morning(raw)
+    docs = docs_with(tmp_path, record, late)
+    runs = [morning_run(created=SLOT_RUN_AT), morning_run(created=SECOND_AT, id=8305)]
+    block = sw.judge_morning(record, late, raw, AFTERNOON, runs, None)
+    assert (block["judgement"], block["on_time_run"], block["receipt_run"]) == (sw.ON_TIME, 8300, 8305)
+    assert block["replaced"] == {"run": {"id": 8300, "created_at": "2026-09-11T13:21:52Z", "conclusion": "success"},
+                                 "by": {"id": 8305, "created_at": "2026-09-11T14:30:00Z"}}
+    assert block["sentence"].endswith(
+        " The receipt on main was written by run 8305. That receipt was generated at 2026-09-11T14:31:00+00:00, "
+        "after the entry window closed (2026-09-11T10:00:00-04:00): it replaced what the run in the slot wrote.")
+    out = sw.watch(docs, AFTERNOON, github=Listing({"morning.yml": runs}))
+    morning = out["morning"]
+    assert (morning["judgement"], morning["alert"], morning["key"], morning["action"]) == (sw.REPLACED, False, None, None)
+    assert sw.REPLACED == "replaced"
+    assert morning["sentence"] == (
+        "The morning receipt on main for 2026-09-11 was generated at 2026-09-11T14:31:00+00:00, after the entry "
+        "window closed (2026-09-11T10:00:00-04:00), by run 8305: it replaced what run 8300 (created "
+        "2026-09-11T13:21:52Z, success) wrote, which the run listing shows started in the morning's slot and finished "
+        "with its work. That earlier run's check is no longer on main, so what it found cannot be read here, and no "
+        "check is said to be missing; orders-morning.json says no_check (no_morning_check): the morning run that "
+        "wrote it found no receipt on main, bound to this record, of a check that ran; the record published 1 ticket.")
+    assert (morning["orders_morning_reason"], out["scheduler"]["morning"]["judgement"]) == ("no_morning_check", sw.ON_TIME)
+    assert not [a["key"] for a in out["alerts"] if a["key"].startswith("morning:")]
+    # through main() with mail: nothing is mailed for the morning
+    sent = deliveries(monkeypatch)
+    main_mail_with(docs, AFTERNOON, tmp_path / "ledger.json", Listing({"morning.yml": runs}))
+    assert not any("morning:" in text for _, text in sent)
+    # without the listing nothing changes: the file's own answer, and its alert
+    alone = sw.watch(docs, AFTERNOON)["morning"]
+    assert (alone["judgement"], alone["key"]) == (sw.NOT_LANDED, "morning:not_landed:2026-09-11")
+    assert "after the entry window closed" in alone["sentence"] and "replaced" not in alone["sentence"]
+
+
+@pytest.mark.parametrize("runs,changes", [
+    ([morning_run(created=SECOND_AT, id=8305)], {}),                                   # no run in the slot at all
+    ([morning_run(created=SLOT_RUN_AT, conclusion="failure"), morning_run(created=SECOND_AT, id=8305)], {}),
+    ([morning_run(created=SLOT_RUN_AT)], {"observation_run_id": "8300"}),              # the slot's own run wrote it
+    ([morning_run(created=SLOT_RUN_AT)], {}),                                          # the writer is not listed
+    ([morning_run(created=SLOT_RUN_AT), morning_run(created=MORNING_SLOT - timedelta(minutes=10), id=8305)], {}),
+    ([morning_run(created=SLOT_RUN_AT), morning_run(created=SECOND_AT, id=8305)],      # bound to another publication
+     {"publication": {"data_sha256": "0" * 64}}),
+    ([morning_run(created=SLOT_RUN_AT), morning_run(created=SECOND_AT, id=8305)],
+     {"generated_at": CUTOFF.isoformat()}),                                            # at the cutoff: in the window
+], ids=["no-slot-run", "slot-run-failed", "written-by-the-slot-run", "writer-not-listed", "writer-earlier",
+        "another-publication", "generated-at-the-cutoff"])
+def test_only_a_later_runs_receipt_written_after_the_window_over_a_finished_slot_run_is_replaced(record, runs,
+                                                                                                changes):
+    raw = encode(record)
+    late = replaced_morning(raw, **changes)
+    block = sw.judge_morning(record, late, raw, AFTERNOON, runs, None)
+    assert block["replaced"] is None and "replaced" not in block["sentence"]
+    out = sw.morning(record, raw, late, None, AFTERNOON, orders_raw=None, orders_morning_raw=None,
+                     replaced=block["replaced"])
+    assert out["judgement"] != sw.REPLACED
+
+
+def test_a_replaced_receipt_is_read_only_where_the_file_itself_says_after_the_window(record):
+    """morning(): the listing's word changes nothing unless the receipt on main, bound to this record, was
+    generated after the entry window; a slot run still unfinished is not one that finished with its work."""
+    raw = encode(record)
+    word = {"run": {"id": 8300, "created_at": "2026-09-11T13:21:52Z", "conclusion": "success"},
+            "by": {"id": 8305, "created_at": "2026-09-11T14:30:00Z"}}
+    files = {"orders_raw": None, "orders_morning_raw": None}
+    landed = receipt(raw, COLLECT + timedelta(minutes=22))
+    assert sw.morning(record, raw, landed, None, AFTERNOON, replaced=word, **files)["judgement"] == sw.NOT_CHECKED
+    quoted_nothing = receipt(raw, COLLECT + timedelta(minutes=22), status="inapplicable")
+    assert sw.morning(record, raw, quoted_nothing, None, AFTERNOON, replaced=word, **files)["judgement"] == sw.NOT_LANDED
+    assert sw.morning(record, raw, None, "morning.json is not a regular file", AFTERNOON, replaced=word,
+                      **files)["judgement"] == sw.NOT_LANDED
+    going = [morning_run(created=SLOT_RUN_AT, status="in_progress", conclusion=None),
+             morning_run(created=SECOND_AT, id=8305)]
+    assert sw.judge_morning(record, replaced_morning(raw), raw, CUTOFF - SECOND, going, None)["replaced"] is None
+
+
+# ----------------------------------- the standing keys keep one weekly day ---
+def test_the_standing_scheduler_keys_are_mailed_together_and_keep_one_weekly_day(tmp_path, monkeypatch, capsys):
+    """Monday's run has no ledger and is more than fourteen hours after the last evening run: the watch key alone.
+    Tuesday the evening key alerts, never mailed: the watch key, a day old, is repeated with it and stamped with
+    it, so both come due on the same day a week on. A session's alert pulls no standing key with it."""
+    sent = deliveries(monkeypatch)
+    ledger = tmp_path / "ledger.json"
+    evening_key = sw._alert("scheduler:evening:started_late", "evening words", None)
+    watch_key = sw._alert("scheduler:watch:not_started", "watch words", None)
+    both = ["scheduler:evening:started_late", "scheduler:watch:not_started"]
+    monday = datetime(2026, 11, 30, 11, 40, tzinfo=UTC)
+    assert sw.send([watch_key], monday, ledger)["mailed"] == both[1:]
+    tuesday = monday + timedelta(days=1)
+    out = sw.send([evening_key, watch_key], tuesday, ledger)
+    assert (out["mailed"], out["dropped"]) == (both, [])
+    assert out["together"] == [{"key": "scheduler:watch:not_started", "mailed_at": monday.isoformat()}]
+    assert len(sent) == 2 and sent[1][0] == (
+        "SpicyStock watch: 2 alerts: the evening was not started at its first slot, and 1 more")
+    assert "evening words" in sent[1][1] and "watch words" in sent[1][1]
+    assert json.loads(ledger.read_text())["sent"] == {key: tuesday.isoformat() for key in both}
+    assert ("Mailed again with it: scheduler:watch:not_started was mailed at 2026-11-30T11:40:00+00:00, and the "
+            "standing scheduler keys are mailed together.") in sw.outcome_lines(out)
+    # inside the week both are repeats: nothing is mailed, nothing is mailed "together"
+    out = sw.send([evening_key, watch_key], tuesday + timedelta(days=7) - SECOND, ledger)
+    assert (out["mailed"], [d["key"] for d in out["dropped"]], out["together"]) == ([], both, [])
+    # the evening key alone not alerting (fourteen hours after its run): the watch key is still a repeat
+    assert sw.send([watch_key], tuesday + timedelta(days=6), ledger)["mailed"] == []
+    # a week on: both, one message, one day
+    out = sw.send([evening_key, watch_key], tuesday + timedelta(days=7), ledger)
+    assert (out["mailed"], out["together"]) == (both, []) and len(sent) == 3
+    # a session's alert that is new pulls no standing key with it, and a standing key pulls no session's repeat
+    morning_key = sw._alert("morning:not_landed:2026-12-09", "morning words", None)
+    out = sw.send([morning_key, evening_key, watch_key], tuesday + timedelta(days=8), ledger)
+    assert (out["mailed"], [d["key"] for d in out["dropped"]], out["together"]) == (
+        ["morning:not_landed:2026-12-09"], both, [])
+    listing_key = sw._alert("scheduler:listing:unreadable", "listing words", None)
+    out = sw.send([morning_key, listing_key, watch_key], tuesday + timedelta(days=9), ledger)
+    assert out["mailed"] == ["scheduler:listing:unreadable", "scheduler:watch:not_started"]
+    assert [d["key"] for d in out["dropped"]] == ["morning:not_landed:2026-12-09"]
+    assert [d["key"] for d in out["together"]] == ["scheduler:watch:not_started"]
+
+
+def test_a_refused_message_stamps_no_standing_key_it_carried(tmp_path, monkeypatch):
+    deliveries(monkeypatch)
+    ledger = tmp_path / "ledger.json"
+    evening_key = sw._alert("scheduler:evening:started_late", "evening words", None)
+    watch_key = sw._alert("scheduler:watch:not_started", "watch words", None)
+    monday = datetime(2026, 11, 30, 11, 40, tzinfo=UTC)
+    sw.send([watch_key], monday, ledger)
+    deliveries(monkeypatch, refuse=2)
+    out = sw.send([evening_key, watch_key], monday + timedelta(days=1), ledger)
+    assert [f["key"] for f in out["failed"]] == ["scheduler:evening:started_late", "scheduler:watch:not_started"]
+    assert json.loads(ledger.read_text())["sent"] == {"scheduler:watch:not_started": monday.isoformat()}
+    assert not any(line.startswith("Mailed again with it") for line in sw.outcome_lines(out))

@@ -763,14 +763,20 @@ def test_every_evening_alert_is_true_and_mailed_before_the_next_open(covers, ses
     assert (expected["next_session"], sw._instant(expected["recovery_until"])) == (str(session), opens)
     name = str(session)
 
-    # the evening has not started: 6:50 PM New York on S, with no run listed
+    # the evening has not started: 6:50 PM New York on S, with no run of its own listed and the dispatcher in use
+    # (its start of the evening before, which it makes on every calendar day, a session or not)
+    in_use = dispatcher_in_use(session)
     started_by = new_york(session, sw.EVENING_STARTED_BY_ET)
-    assert sw.judge_evening(record, started_by - ONE_SECOND, [], None)["judgement"] == sw.NOT_DUE
-    out = sw.judge_evening(record, started_by, [], None)
+    assert sw.judge_evening(record, started_by - ONE_SECOND, in_use, None)["judgement"] == sw.NOT_DUE
+    out = sw.judge_evening(record, started_by, in_use, None)
     assert (out["judgement"], out["key"]) == (sw.NOT_STARTED, f"evening:not_started:{name}")
     slot = first_watch_slot(started_by)
     assert started_by <= slot < opens and slot == new_york(session, "19:00")
-    assert sw.judge_evening(record, slot, [], None)["key"] == out["key"]
+    assert sw.judge_evening(record, slot, in_use, None)["key"] == out["key"]
+    # with no dispatcher in use the night is said not started and raises no alert of its own: its not-published
+    # deadline, below, is the first
+    quiet = sw.judge_evening(record, started_by, [], None)
+    assert (quiet["judgement"], quiet["alert"], quiet["key"]) == (sw.NOT_STARTED, False, None)
 
     # every run failed: true from the failed run's own listing, here an hour after the primary slot
     primary = delivery.slots(session)[0]
@@ -829,6 +835,13 @@ def dispatch(workflow_title: str, created: datetime, **fields) -> dict:
     return out
 
 
+def dispatcher_in_use(session: date) -> list[dict]:
+    """SYNTHETIC: the dispatcher's 6:20 PM ET evening start on the calendar day before ``session``, which makes it
+    read as in use on ``session`` (``sw.dispatcher_evening_seen()``); it is no run of that session's evening."""
+    return [dispatch(sw.EVENING_DISPATCH_TITLE, new_york(session - timedelta(days=1), "18:20") + timedelta(seconds=40),
+                     id=4001)]
+
+
 @pytest.mark.parametrize("covers,session,after", [s for s in SCENARIOS if s.id in (
     "friday-half-day", "monday-after-1-november", "monday-after-14-march")])
 def test_the_scheduler_alerts_reach_the_watch_across_the_half_day_and_the_clock_changes(covers, session, after,
@@ -841,8 +854,13 @@ def test_the_scheduler_alerts_reach_the_watch_across_the_half_day_and_the_clock_
     (docs / sw.DATA_FILE).write_text(json.dumps(synthetic_record(covers)))
     name = str(session)
     started_by = new_york(session, sw.EVENING_STARTED_BY_ET)
-    keys = [a["key"] for a in sw.watch(docs, started_by, github=Listing())["alerts"]]
+    in_use = Listing({"evening.yml": dispatcher_in_use(session)})
+    keys = [a["key"] for a in sw.watch(docs, started_by, github=in_use)["alerts"]]
     assert f"evening:not_started:{name}" in keys
+    # with no dispatcher in use that night raises no alert of its own
+    quiet = sw.watch(docs, started_by, github=Listing())
+    assert quiet["scheduler"]["evening"]["judgement"] == sw.NOT_STARTED
+    assert not [a for a in quiet["alerts"] if a["key"].startswith("evening:")]
     first = delivery.slots(session)[0] + timedelta(minutes=4)                    # the dispatcher's 6:20 start
     on_time = Listing({"evening.yml": [dispatch(sw.EVENING_DISPATCH_TITLE, first)]})
     published_by = new_york(session, sw.EVENING_PUBLISHED_BY_ET)
@@ -862,8 +880,13 @@ def test_an_off_season_evening_cron_in_standard_time_is_no_evening_run(tmp_path)
     started, and a failed dispatch beside the skip is still failed."""
     record = synthetic_record(date(2026, 12, 3))
     skip = dispatch("Evening cron 16 22 * * 1-5", at("2026-12-04T22:16:30+00:00"), event="schedule", id=4201)
-    out = sw.judge_evening(record, at("2026-12-05T02:30:00+00:00"), [skip], None)
+    in_use = dispatcher_in_use(date(2026, 12, 4))
+    out = sw.judge_evening(record, at("2026-12-05T02:30:00+00:00"), in_use + [skip], None)
     assert (out["judgement"], out["key"]) == (sw.NOT_STARTED, "evening:not_started:2026-12-04")
+    # the skipped cron is listed, and the sentence says so and names it
+    assert [r["id"] for r in out["skipped"]] == [4201] and "run 4201 (Evening cron 16 22 * * 1-5" in out["sentence"]
+    out = sw.judge_evening(record, at("2026-12-05T02:30:00+00:00"), [skip], None)
+    assert (out["judgement"], out["key"]) == (sw.NOT_STARTED, None)       # a skipped cron is no sign of the dispatcher
     failed = dispatch(sw.EVENING_DISPATCH_TITLE, at("2026-12-04T23:20:30+00:00"), conclusion="failure")
     out = sw.judge_evening(record, at("2026-12-05T02:30:00+00:00"), [skip, failed], None)
     assert (out["judgement"], out["key"]) == (sw.FAILED, "evening:failed:2026-12-04")
@@ -939,9 +962,10 @@ def test_a_cron_its_guard_runs_for_the_session_before_is_no_run_of_the_next_ones
     record = synthetic_record(TUESDAY)
     tuesday_retry = _cron_run(RETRY_EST, at("2026-11-25T21:30:00+00:00"), 4500)    # nominal 01:16 UTC on the 25th
     assert sw.evening_cron_session(tuesday_retry) == "2026-11-24" and not sw.skipped_evening_cron(tuesday_retry)
-    out = sw.judge_evening(record, new_york(WEDNESDAY, sw.EVENING_STARTED_BY_ET), [tuesday_retry], None)
+    out = sw.judge_evening(record, new_york(WEDNESDAY, sw.EVENING_STARTED_BY_ET),
+                           dispatcher_in_use(WEDNESDAY) + [tuesday_retry], None)
     assert (out["session"], out["judgement"], out["key"]) == ("2026-11-25", sw.NOT_STARTED, "evening:not_started:2026-11-25")
-    assert out["runs"] == []
+    assert out["runs"] == [] and out["skipped"] == []       # run for Tuesday by its guard: not skipped, not Wednesday's
     # Wednesday's own retry cron, as late, is Wednesday's: the backup's start
     wednesday_retry = _cron_run(RETRY_EST, at("2026-11-26T05:30:00+00:00"), 4501)
     out = sw.judge_evening(record, at("2026-11-26T06:00:00+00:00"), [tuesday_retry, wednesday_retry], None)
