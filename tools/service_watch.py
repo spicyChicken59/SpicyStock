@@ -41,8 +41,13 @@ and answers each in one word and one sentence:
     before the entry cutoff -- a check that has not landed or not been checked
     is ``in_progress``: no alert, and a later watch judges it. A run older than
     that holds nothing: the check is said not landed (or not checked) with the
-    run, its status and whether it can still land, and at or after the cutoff
-    nothing is in progress.
+    run, its status and whether what it writes can still reach main before the
+    entry window closes, and at or after the cutoff nothing is in progress. A
+    run the listing shows completed with its work, however long ago, is named
+    too when main carries no receipt bound to the record (or its go/cancel
+    file is not checked): the watch read main before the listing, so the alert
+    says to read main before acting. A go/cancel file that is not checked is
+    said with its own ``cancel_all_reason`` and what that reason means.
 
 ``handoff``
     Do ``orders.json``, ``positions-template.json`` and ``orders-morning.json``
@@ -59,17 +64,23 @@ and answers each in one word and one sentence:
     slot of the dispatcher's is named as its own start and is still not on
     time; a dispatch in a slot that ended without its work is no start in it,
     and neither is one in the morning's slot still queued or running at the
-    entry cutoff; an evening cron its guard skips (not the active UTC slot, or
+    entry cutoff; one still queued or running before that is said to have
+    started on time and clears no standing key until it has finished with its
+    work; an evening cron its guard skips (not the active UTC slot, or
     a nominal date that is no exchange session: a weekday holiday's crons) is
     no evening run, and one the guard runs for another session is that
     session's; a morning cron is read the same way through the morning guard's
     own rules (``tools/publish_morning.schedule_guard()``: the other season's
     pair, one created at or after the entry cutoff or on a later day is
-    skipped and is no morning run). The runs are
+    skipped, makes no morning check and is no morning run; for one created at
+    or after the cutoff morning.yml's ``close`` job still runs and writes
+    orders-morning.json). The runs are
     tied to the files by ``run.run_id`` and the receipt's
     ``observation_run_id``. The watch reports a gap in its own previous slot
     after the fact: only a watch dispatched in one of the dispatcher's slots is
-    judged so, and one that ended failed or cancelled did not finish and is no
+    judged so (one GitHub stamped less than ``STAMP_ALLOWANCE_SECONDS`` after
+    the slot's due window ended is still that slot's: a dispatch made at its
+    last tick), and one that ended failed or cancelled did not finish and is no
     start; a watch run GitHub's cron started, red or green, is read by no
     watch. Without a token every answer that needs the listing is ``unknown``
     and nothing is mailed for it; with one, each workflow's listing stands or
@@ -305,6 +316,15 @@ RUNNING_STATUSES = ("queued", "in_progress", "requested", "waiting", "pending")
 IN_PROGRESS_GRACE_SECONDS = ds.WAIT_SECONDS
 #: The title a scheduled morning run gives itself: this, then the cron that fired (morning.yml's ``run-name:``).
 MORNING_CRON_PREFIX = "Morning cron "
+#: The morning guard's reason for a cron of the active pair created at or after its session's entry cutoff
+#: (``tools/publish_morning.schedule_guard()``). Such a run makes no morning check, and morning.yml's ``close`` job
+#: runs on exactly this reason: it writes orders-morning.json (``python -m tools.publish_morning orders
+#: --window-closed``), ``checked`` from a receipt on main of a check that ran, ``no_check`` otherwise.
+CLOSE_GUARD_REASON = "entry_window_ended"
+#: A dispatch the dispatcher makes at a slot's last tick is stamped by GitHub when it accepts it, after the tick
+#: began. One created less than this long after the slot's due window ended is still read as that slot's start
+#: (``judge_watch()``): one tick of the dispatcher, read there. The dispatcher's own due window is not widened.
+STAMP_ALLOWANCE_SECONDS = ds.TICK_SECONDS
 RECENT = "recent"
 MORNING_HINT = ("The morning check is started from outside GitHub's scheduler by the on-time dispatcher "
                 "(tools/dispatch_schedule.py) at 8:20 AM CT, once it is deployed on Railway; until then, or while "
@@ -313,6 +333,30 @@ MORNING_HINT = ("The morning check is started from outside GitHub's scheduler by
 NOT_CHECKED_HINT = ("The morning run writes orders-morning.json after its receipt lands (python -m tools.publish_morning "
                     "orders). Until it is checked for this orders.json an execution agent cancels every ticket: read "
                     "morning.yml's run for that morning.")
+#: What each cancel-all reason of a go/cancel file that is not ``checked`` means (``orders.CANCEL_ALL_REASONS``,
+#: held equal by a test). The not-checked sentence carries the file's own reason word and these fixed words, never
+#: the file's free text; a reason outside this table is not printed.
+NOT_CHECKED_WORDS = {
+    "morning_check_pending": "the evening wrote it, and no morning run has rewritten it",
+    "no_morning_check": "the morning run that wrote it found no receipt on main, bound to this record, of a check "
+                        "that ran",
+    "orders_earlier_version": "orders.json was written under an earlier version of the handoff's rules, so no "
+                              "morning check is applied to it",
+}
+#: What to do about each of those reasons, where the watch can know it; ``NOT_CHECKED_HINT`` for anything else.
+NOT_CHECKED_HINTS = {
+    "morning_check_pending": NOT_CHECKED_HINT,
+    "no_morning_check": ("The morning run that wrote orders-morning.json found no receipt on main, bound to this "
+                         "record, of a check that ran (observed, partial or no tickets), or it closed the file after "
+                         "the entry window; this watch read a receipt that landed, so read morning.yml's runs for "
+                         "that morning. Until the file is checked for this orders.json an execution agent cancels "
+                         "every ticket."),
+    "orders_earlier_version": ("orders.json on main was written under an earlier version of the handoff's rules than "
+                               "this code's, as on the morning after a merge that moves that version "
+                               "(src/orders.VERSION). The morning run derives no go/cancel decision from such a "
+                               "file and an execution agent enters nothing from it: nothing in morning.yml's run is "
+                               "at fault, and the next evening run rewrites orders.json under the current version."),
+}
 HANDOFF_HINT = ("The evening run writes orders.json, positions-template.json and orders-morning.json after the brief "
                 "(pipeline.publish_orders()), and removes them when it cannot write them. Read that night's Evening "
                 "scan log. Until a bound orders.json and orders-morning.json are on main an execution agent enters "
@@ -337,6 +381,12 @@ MORNING_STUCK_HINT = ("The dispatcher started the morning check in its slot, and
 FIRST_UNFINISHED_HINT = ("The dispatcher started the evening in its first slot, and that run ended without its work: "
                          "read its log (GitHub, Actions, Evening scan, the run named above) before the next start. "
                          + STANDING)
+#: What a scheduler block says of an on-time dispatch the listing still shows queued or running.
+NOT_FINISHED_WORDS = (" It has not finished: it is said to have started on time, and clears no standing alert until "
+                      "it has finished with its work.")
+#: What the morning's scheduler block says of a cron its guard skipped for ``CLOSE_GUARD_REASON``.
+CLOSE_WORDS = ("For a cron created at or after the cutoff morning.yml's close job still runs: it writes "
+               "orders-morning.json, checked from a morning receipt on main that ran and no_check otherwise")
 #: The listing's own standing words: its return after clearing is debounced like its first failure, never at once.
 LISTING_RETURNS = f"once {LISTING_FAILURES_IN_A_ROW} watch runs in a row fail again"
 LISTING_HINT = ("The watch's token could not read the Actions run listing, so whether the scheduler started the "
@@ -688,31 +738,43 @@ def _measured(record: dict):
     return _dict(record.get("run")).get("session")
 
 
-def orders_morning_problem(record_raw: bytes, orders_raw: bytes | None, orders_morning_raw: bytes | None) -> str | None:
-    """None when ``orders-morning.json`` is ``checked`` for the exact ``orders.json`` bound to this record;
-    otherwise what is not, in a fixed phrase."""
+def orders_morning_answer(record_raw: bytes, orders_raw: bytes | None,
+                          orders_morning_raw: bytes | None) -> tuple[str | None, str | None]:
+    """(problem, reason). ``problem`` is None when ``orders-morning.json`` is ``checked`` for the exact
+    ``orders.json`` bound to this record; otherwise what is not, in a fixed phrase. ``reason`` is the file's own
+    ``cancel_all_reason`` when the file is read, bound and not checked and the reason is one of
+    ``NOT_CHECKED_WORDS``; None otherwise. Nothing of the file's free text is returned."""
     if orders_raw is None:
-        return "there is no orders.json beside the record"
+        return "there is no orders.json beside the record", None
     try:
         source = _dict(json.loads(orders_raw).get("source"))
     except (ValueError, UnicodeDecodeError, RecursionError, AttributeError):
-        return "orders.json cannot be read"
+        return "orders.json cannot be read", None
     if source.get("data_sha256") != hashlib.sha256(record_raw).hexdigest():
-        return "orders.json is not bound to this record"
+        return "orders.json is not bound to this record", None
     if orders_morning_raw is None:
-        return "there is no orders-morning.json beside orders.json"
+        return "there is no orders-morning.json beside orders.json", None
     if orders.earlier_version(orders_morning_raw) is not None:
-        return "orders-morning.json was written under an earlier version of this code"
+        return "orders-morning.json was written under an earlier version of this code", None
     try:
         value = orders.validate(orders_morning_raw, "orders_morning")
     except (ValueError, RecursionError):
-        return "orders-morning.json does not meet its schema or hold its hash"
+        return "orders-morning.json does not meet its schema or hold its hash", None
     if value["orders_sha256"] != hashlib.sha256(orders_raw).hexdigest():
-        return "orders-morning.json is bound to another orders.json"
+        return "orders-morning.json is bound to another orders.json", None
     if value["status"] != orders.CHECKED:
-        # the schema allows pending and no_check besides checked: a fixed word
-        return f"orders-morning.json says {value['status']}: no morning check was applied to these orders"
-    return None
+        # the schema allows pending and no_check besides checked, and names the reason every ticket is cancelled:
+        # fixed words, the file's own reason word among them
+        reason = value.get("cancel_all_reason")
+        if isinstance(reason, str) and reason in NOT_CHECKED_WORDS:
+            return f"orders-morning.json says {value['status']} ({reason}): {NOT_CHECKED_WORDS[reason]}", reason
+        return f"orders-morning.json says {value['status']}: no morning check was applied to these orders", None
+    return None, None
+
+
+def orders_morning_problem(record_raw: bytes, orders_raw: bytes | None, orders_morning_raw: bytes | None) -> str | None:
+    """``orders_morning_answer()``'s problem alone."""
+    return orders_morning_answer(record_raw, orders_raw, orders_morning_raw)[0]
 
 
 def _in_progress(out: dict, running: dict, what: str) -> dict:
@@ -725,29 +787,33 @@ def _in_progress(out: dict, running: dict, what: str) -> dict:
     return out
 
 
-def _listed_words(overdue: dict | None, just_finished: dict | None, now: datetime, cutoff: datetime) -> str:
-    """What a check that has not landed, or not been checked, says of the morning run the listing shows: one still
-    queued or running that is late (``overdue``: its status, when it was created, and whether it can still land),
-    or one created less than ``IN_PROGRESS_GRACE_SECONDS`` before ``now`` that has already finished
-    (``just_finished``: this watch read main before it read the listing, so that run's files may have reached main
-    in between)."""
+def _listed_words(overdue: dict | None, finished: dict | None, now: datetime, cutoff: datetime, what: str) -> str:
+    """What a check that has not landed, or not been checked, says of the morning runs the listing shows.
+    ``overdue`` is one still queued or running that is late: its status, when it was created, and whether ``what``
+    (its receipt, its orders-morning.json) can still reach main before the entry window closes. ``finished`` is one
+    that completed with its work, however long ago: this watch read main before it read the listing, so a run that
+    finished in between wrote to main after this watch's copy was taken, and one that finished earlier left main as
+    this watch read it. The sentence is true of both, and says to read main."""
+    out = ""
     if overdue is not None:
         named = (f" The run listing shows run {overdue.get('id')} still {overdue.get('status')}, created "
                  f"{overdue.get('created_at')}")
         if now < cutoff:
-            return f"{named}: it can still land until the entry window closes at {cutoff.isoformat()}."
-        return f"{named}: the entry window closed at {cutoff.isoformat()}, so it can no longer land inside it."
-    if just_finished is not None:
-        return (f" The run listing shows run {just_finished.get('id')} finished ({just_finished.get('conclusion')}), "
-                f"created {just_finished.get('created_at')}, less than {IN_PROGRESS_GRACE_SECONDS} seconds before "
-                "this watch's clock: this watch read main before it read the listing, so what that run wrote may "
-                "have reached main in between. Read main before acting on this.")
-    return ""
+            out += f"{named}: {what} can still reach main before the entry window closes at {cutoff.isoformat()}."
+        else:
+            out += (f"{named}: the entry window closed at {cutoff.isoformat()}, so {what}, if that run still writes "
+                    "it, reaches main after the window.")
+    if finished is not None:
+        out += (f" The run listing shows run {finished.get('id')} finished ({finished.get('conclusion')}), created "
+                f"{finished.get('created_at')}. This watch read main before it read the listing: if that run "
+                f"finished in between, {what} is on main now and not in this watch's copy; if it finished earlier, "
+                "it left main as this watch read it. Read main before acting on this.")
+    return out
 
 
 def morning(record: dict, record_raw: bytes, receipt: dict | None, receipt_problem: str | None, now: datetime, *,
             orders_raw: bytes | None, orders_morning_raw: bytes | None, running: dict | None = None,
-            overdue: dict | None = None, just_finished: dict | None = None) -> dict:
+            overdue: dict | None = None, finished: dict | None = None) -> dict:
     """Whether a morning check for this record landed inside its collection
     window and orders-morning.json is checked for this orders.json, from
     MORNING_ALERT_CT on the applicable session. ``running`` is a morning run the
@@ -755,15 +821,17 @@ def morning(record: dict, record_raw: bytes, receipt: dict | None, receipt_probl
     created less than ``IN_PROGRESS_GRACE_SECONDS`` before ``now``, before the
     entry cutoff): a check that has not landed, or not been checked, while it
     runs is ``in_progress``, not an alert. ``overdue`` is one still queued or
-    running that is late, and ``just_finished`` one that finished inside that
-    grace: neither holds the answer, and the alert names it."""
+    running that is late, and ``finished`` one that completed with its work,
+    however long ago: neither holds the answer, and the alert names each
+    (``_listed_words()``). A check that has not landed names a finished run only
+    when main carries no receipt bound to this record."""
     window = freshness.morning_window(record)
     session = window.get("applicable_session")
     tickets = ticket_count(record)
     out = {"applicable_session": session, "collection_starts_at": window.get("collection_starts_at"),
            "window_cutoff_at": window.get("window_cutoff_at"), "tickets": tickets,
            "judgement": UNKNOWN, "sentence": None, "alert": False, "action": None, "receipt": None, "key": None,
-           "orders_morning": None}
+           "orders_morning": None, "orders_morning_reason": None}
     start_at, cutoff = _instant(window.get("collection_starts_at")), _instant(window.get("window_cutoff_at"))
     due, alert_at = morning_due(session), morning_alert(session)
     if window.get("unknown") or start_at is None or cutoff is None or due is None or alert_at is None:
@@ -835,8 +903,8 @@ def morning(record: dict, record_raw: bytes, receipt: dict | None, receipt_probl
             landed += (f"; it was generated {'before' if seen['before_window_opened'] else 'after'} the entry "
                        f"window opened, and {seen['rows_with_recent_price']} of its {seen['ticket_rows']} ticket "
                        f"row{'' if seen['ticket_rows'] == 1 else 's'} carried a recent price")
-        checked = orders_morning_problem(record_raw, orders_raw, orders_morning_raw)
-        out["orders_morning"] = checked or orders.CHECKED
+        checked, reason = orders_morning_answer(record_raw, orders_raw, orders_morning_raw)
+        out["orders_morning"], out["orders_morning_reason"] = checked or orders.CHECKED, reason
         if checked is None:
             out["judgement"] = LANDED
             out["sentence"] = landed + "; orders-morning.json is checked for this orders.json."
@@ -844,17 +912,24 @@ def morning(record: dict, record_raw: bytes, receipt: dict | None, receipt_probl
         if running is not None:
             return _in_progress(out, running, "its orders-morning.json")
         out["judgement"] = NOT_CHECKED
+        # a go/cancel file that answers an earlier-version orders.json is the one any morning run writes for it: a
+        # run that finished since this watch read main changed nothing, so no finished run is named
+        named = None if reason == "orders_earlier_version" else finished
         out["sentence"] = (f"{landed}, but by {judged_by.isoformat()} {checked}; {counted}."
-                           + _listed_words(overdue, just_finished, now, cutoff))
+                           + _listed_words(overdue, named, now, cutoff, "its orders-morning.json"))
         out["alert"] = flagged
-        out["action"] = NOT_CHECKED_HINT if flagged else None
+        out["action"] = NOT_CHECKED_HINTS.get(reason, NOT_CHECKED_HINT) if flagged else None
         out["key"] = f"morning:{NOT_CHECKED}:{session}" if flagged else None
         return out
     if running is not None:
         return _in_progress(out, running, "its receipt")
     out["judgement"] = NOT_LANDED
+    # a finished run is named only when main carries no receipt bound to this record: a bound receipt that says it
+    # quoted nothing, or was generated outside the window, is that run's own answer
+    unbound = receipt is None or not out["receipt"]["bound_to_this_record"]
     out["sentence"] = (f"No morning check for {session} landed by {judged_by.isoformat()} inside its collection window: "
-                       f"{problem}; {counted}." + _listed_words(overdue, just_finished, now, cutoff))
+                       f"{problem}; {counted}."
+                       + _listed_words(overdue, finished if unbound else None, now, cutoff, "its receipt"))
     out["alert"] = flagged
     out["action"] = MORNING_HINT if flagged else None
     out["key"] = f"morning:{NOT_LANDED}:{session}" if flagged else None
@@ -921,7 +996,14 @@ def _failed(runs: list[dict]) -> bool:
     return bool(runs) and all(_without_work(r) for r in runs)
 
 
+def _finished(run: dict) -> bool:
+    """A listed run that completed with its work: not one still queued or running, not one that ended without it."""
+    return run.get("status") == "completed" and not _without_work(run)
+
+
 _SKIPPED = object()
+#: a scheduled morning run its guard skips for ``CLOSE_GUARD_REASON``: no check, and morning.yml's close job runs
+_CLOSES = object()
 
 
 def _cron_target(run: dict):
@@ -974,9 +1056,11 @@ def _morning_cron_target(run: dict, session: str | None = None, cutoff: datetime
     off its title and ``created_at`` by the guard's own table (``publish_morning.SCHEDULES``) and rules: None when
     the run is no scheduled morning run (or its instant cannot be read); ``_SKIPPED`` when the guard skips it -- a
     cron it does not know, the inactive season's pair or a weekend's, one created on a later New York day than its
-    nominal slot, one whose nominal date is not an XNYS session, or one for ``session`` created at or after
-    ``cutoff`` (that session's entry cutoff) -- and otherwise the session (its nominal New York date) the guard
-    runs it for. The guard reads its own clock, some seconds after ``created_at``; this reads ``created_at``."""
+    nominal slot, or one whose nominal date is not an XNYS session; ``_CLOSES`` when the guard skips it because it
+    is for ``session`` and was created at or after ``cutoff`` (that session's entry cutoff: the guard's
+    ``CLOSE_GUARD_REASON``, on which morning.yml's close job runs) -- and otherwise the session (its nominal New
+    York date) the guard runs it for. The guard reads its own clock, some seconds after ``created_at``; this reads
+    ``created_at``."""
     title = run.get("display_title") or ""
     if run.get("event") != SCHEDULE_EVENT or not title.startswith(MORNING_CRON_PREFIX):
         return None
@@ -1003,14 +1087,22 @@ def _morning_cron_target(run: dict, session: str | None = None, cutoff: datetime
     except ValueError:                                 # outside the calendar's range: the guard could not run it
         return _SKIPPED
     if target.isoformat() == session and cutoff is not None and created >= cutoff:
-        return _SKIPPED                                # at or after the entry cutoff: the guard runs nothing
+        return _CLOSES                                 # at or after the entry cutoff: no check; the close job runs
     return target.isoformat()
 
 
 def skipped_morning_cron(run: dict, session: str | None = None, cutoff: datetime | None = None) -> bool:
-    """A scheduled morning run its guard skips, which ends ``success`` and does no morning's work
-    (``_morning_cron_target()``, the guard's own rules)."""
-    return _morning_cron_target(run, session, cutoff) is _SKIPPED
+    """A scheduled morning run its guard skips, which ends ``success`` and makes no morning check
+    (``_morning_cron_target()``, the guard's own rules). One skipped because it was created at or after its
+    session's entry cutoff still runs morning.yml's close job (``closing_morning_cron()``)."""
+    return _morning_cron_target(run, session, cutoff) in (_SKIPPED, _CLOSES)
+
+
+def closing_morning_cron(run: dict, session: str | None = None, cutoff: datetime | None = None) -> bool:
+    """A scheduled morning run its guard skips for ``CLOSE_GUARD_REASON``: a cron of the active pair, for
+    ``session``, created at or after ``cutoff``. It makes no morning check; morning.yml's ``close`` job runs for
+    it and writes orders-morning.json."""
+    return _morning_cron_target(run, session, cutoff) is _CLOSES
 
 
 def _summary(runs: list[dict]) -> list[dict]:
@@ -1079,7 +1171,8 @@ def judge_evening(record: dict, now: datetime, runs: list[dict] | None, reason: 
     first = _instant(target["first_slot_at"])
     started_by = _instant(target["started_by_at"])
     out = _block(EVENING_WORKFLOW, about="session", session=session, since=target["completion_at"],
-                 first_slot_at=target["first_slot_at"], started_by_at=target["started_by_at"], on_time_run=None)
+                 first_slot_at=target["first_slot_at"], started_by_at=target["started_by_at"], on_time_run=None,
+                 on_time_finished=False)
     if runs is None:
         out["sentence"] = f"The {session} evening's runs cannot be judged: {reason}."
         return out
@@ -1124,9 +1217,11 @@ def judge_evening(record: dict, now: datetime, runs: list[dict] | None, reason: 
                             f"{_named(relevant)}.")
         return out
     if on_time:
-        out.update(judgement=ON_TIME, on_time_run=on_time[0]["id"],
+        done = [r for r in on_time if _finished(r)]
+        first_run = (done or on_time)[0]
+        out.update(judgement=ON_TIME, on_time_run=first_run["id"], on_time_finished=bool(done),
                    sentence=(f"The {session} evening was started on time by a dispatch in the dispatcher's first "
-                             f"slot ({WHO}): {_named(on_time[:1])}."))
+                             f"slot ({WHO}): {_named([first_run])}.{'' if done else NOT_FINISHED_WORDS}"))
         return out
     action = FIRST_UNFINISHED_HINT if unfinished else None
     if later:
@@ -1158,7 +1253,7 @@ def _judge_record_run(record: dict, now: datetime, runs: list[dict] | None, reas
     since = _instant(_dict(run.get("delivery")).get("completion_at"))
     first = dispatcher_slot(EVENING_WORKFLOW, session)
     out = _block(EVENING_WORKFLOW, about="record_run", session=session, since=_iso(since), run_id=run_id,
-                 first_slot_at=_iso(first), on_time_run=None)
+                 first_slot_at=_iso(first), on_time_run=None, on_time_finished=False)
     if not isinstance(session, str) or not isinstance(run_id, (str, int)) or isinstance(run_id, bool) \
             or since is None or first is None:
         out["sentence"] = "The record does not name the run that wrote it, so its start cannot be read off the listing."
@@ -1173,7 +1268,8 @@ def _judge_record_run(record: dict, now: datetime, runs: list[dict] | None, reas
     out["runs"] = _summary(listed)
     window = _window(first)
     if _on_time(listed[0], EVENING_DISPATCH_TITLE, first):
-        out.update(judgement=ON_TIME, on_time_run=listed[0]["id"],
+        # it wrote the record this watch read: its work is done, whatever the listing still says of its last steps
+        out.update(judgement=ON_TIME, on_time_run=listed[0]["id"], on_time_finished=True,
                    sentence=(f"The run that wrote the {session} record was a dispatch in the dispatcher's first "
                              f"evening slot ({WHO}): {_named(listed)}."))
         return out
@@ -1203,15 +1299,17 @@ def judge_morning(record: dict, receipt: dict | None, record_raw: bytes, now: da
     run is read through the morning guard's own rules (``_morning_cron_target()``): one the guard skips is no
     morning run, and one it runs for another session is that session's. ``running`` is the run that holds the
     morning's answer (``IN_PROGRESS_GRACE_SECONDS``), ``overdue`` one still queued or running that does not, and
-    ``just_finished`` one that finished inside that grace."""
+    ``finished`` one that completed with its work, however long ago. A dispatch in the slot that has not finished
+    is said to have started on time, and ``on_time_finished`` is False: it clears no standing key until it has
+    finished with its work (``clears_of()``)."""
     window = freshness.morning_window(record)
     session = window.get("applicable_session")
     alert_at, collection = morning_alert(session), _instant(window.get("collection_starts_at"))
     cutoff = _instant(window.get("window_cutoff_at"))
     slot = dispatcher_slot(MORNING_WORKFLOW, session)
     out = _block(MORNING_WORKFLOW, about="session", session=session, since=_iso(collection),
-                 slot_at=_iso(slot), on_time_run=None, receipt_run=None, running=None, overdue=None,
-                 just_finished=None, skipped=[])
+                 slot_at=_iso(slot), on_time_run=None, on_time_finished=False, receipt_run=None, running=None,
+                 overdue=None, finished=None, skipped=[])
     if window.get("unknown") or alert_at is None or collection is None or slot is None or cutoff is None:
         out["sentence"] = "The record gives no entry window, so its morning runs cannot be judged."
         return out
@@ -1221,7 +1319,7 @@ def judge_morning(record: dict, receipt: dict | None, record_raw: bytes, now: da
     if runs is None:
         out["sentence"] = f"The {session} morning's runs cannot be judged: {reason}."
         return out
-    relevant, skipped, by_guard = [], [], set()
+    relevant, skipped, closing, by_guard = [], [], [], set()
     for r in runs:
         created = _created(r)
         if r.get("head_branch") != MAIN or r.get("display_title") == MORNING_REHEARSAL_TITLE or created is None \
@@ -1229,9 +1327,11 @@ def judge_morning(record: dict, receipt: dict | None, record_raw: bytes, now: da
             continue
         today = created.astimezone(CHICAGO).date().isoformat() == session
         target = _morning_cron_target(r, session, cutoff)
-        if target is _SKIPPED:
+        if target is _SKIPPED or target is _CLOSES:
             if today:
-                skipped.append(r)                      # its guard skips it: it does no morning's work
+                skipped.append(r)                      # its guard skips it: it makes no morning check
+                if target is _CLOSES:
+                    closing.append(r)                  # and morning.yml's close job runs for it
             continue
         if target is not None:
             if target != session:
@@ -1257,12 +1357,11 @@ def judge_morning(record: dict, receipt: dict | None, record_raw: bytes, now: da
         out["running"] = {name: holding[-1].get(name) for name in ("id", "created_at", "status")}
     elif unfinished_runs:
         out["overdue"] = {name: unfinished_runs[-1].get(name) for name in ("id", "created_at", "status")}
-    else:
-        # one that finished inside the grace: this watch read main before the listing, and may have read it first
-        finished = sorted((r for r in relevant if r.get("status") == "completed" and not _without_work(r)
-                           and now - _created(r) < grace), key=_created)
-        if finished:
-            out["just_finished"] = {name: finished[-1].get(name) for name in ("id", "created_at", "conclusion")}
+    # one that completed with its work, however long ago: this watch read main before it read the listing, so what
+    # that run wrote may have reached main after this watch's copy was taken (the alert says so, and to read main)
+    finished = sorted((r for r in relevant if _finished(r)), key=_created)
+    if finished:
+        out["finished"] = {name: finished[-1].get(name) for name in ("id", "created_at", "conclusion")}
 
     def stuck(r):                                      # still queued or running when the entry window closed
         return r.get("status") in RUNNING_STATUSES and now >= cutoff
@@ -1275,9 +1374,10 @@ def judge_morning(record: dict, receipt: dict | None, record_raw: bytes, now: da
     late = [r for r in in_slot if stuck(r)]
     end = slot + timedelta(minutes=ds.DUE_MINUTES)
     if not relevant:
-        guarded = (f" The scheduled runs listed there did no morning's work: their guard skips a cron that is not "
+        guarded = (f" The scheduled runs listed there made no morning check: their guard skips a cron that is not "
                    f"the active pair, is not this session's or was created at or after the entry cutoff "
                    f"({_named(skipped)})." if skipped else "")
+        guarded += (f" {CLOSE_WORDS} ({_named(closing)})." if closing else "")
         out.update(judgement=NOT_STARTED,
                    sentence=(f"No morning run for {session} is listed on main from the collection window's start "
                              f"({collection.isoformat()}) by this watch's clock; the on-time dispatcher, once it is "
@@ -1290,9 +1390,12 @@ def judge_morning(record: dict, receipt: dict | None, record_raw: bytes, now: da
                                                f"{_named(relevant)}.{wrote}")
         return out
     if on_time:
-        out.update(judgement=ON_TIME, on_time_run=on_time[0]["id"],
+        # one that has not finished is said to have started on time, and clears no standing key until it has
+        done = [r for r in on_time if _finished(r)]
+        first_run = (done or on_time)[0]
+        out.update(judgement=ON_TIME, on_time_run=first_run["id"], on_time_finished=bool(done),
                    sentence=f"The {session} morning check was started on time by a dispatch in its slot ({WHO}): "
-                            f"{_named(on_time[:1])}.{wrote}")
+                            f"{_named([first_run])}.{'' if done else NOT_FINISHED_WORDS}{wrote}")
         return out
     alert = now - alert_at < timedelta(hours=MORNING_ALERT_HOURS)
     ended = (f"; the dispatch in its slot ended without its work: {_named(unfinished)}" if unfinished else "")
@@ -1329,7 +1432,7 @@ def judge_watch(now: datetime, runs: list[dict] | None, reason: str | None, prev
     """Whether a dispatch started this watch at its own previous slot and the run did its work: said after the
     fact. A dispatched watch that ended failed or cancelled did not finish, and is not a start."""
     previous = previous_watch_slot(now) if previous is _UNSET else previous
-    out = _block(WATCH_WORKFLOW, about="slot", slot_at=_iso(previous), on_time_run=None)
+    out = _block(WATCH_WORKFLOW, about="slot", slot_at=_iso(previous), on_time_run=None, on_time_finished=False)
     if previous is None:
         out.update(judgement=NOT_DUE, sentence="The dispatcher has no earlier watch slot to judge.")
         return out
@@ -1340,15 +1443,24 @@ def judge_watch(now: datetime, runs: list[dict] | None, reason: str | None, prev
         end = ds.slot_end(WATCH_WORKFLOW, previous)
     except ValueError:
         end = previous + timedelta(minutes=ds.DUE_MINUTES)
+    # a dispatch the slot's last tick made is stamped by GitHub when it accepts it: one created less than
+    # STAMP_ALLOWANCE_SECONDS after the due window ended is still this slot's, and is said so
+    stamped_by = end + timedelta(seconds=STAMP_ALLOWANCE_SECONDS)
     in_window = [r for r in runs if r.get("head_branch") == MAIN and _created(r) is not None
-                 and previous <= _created(r) < end]
+                 and previous <= _created(r) < stamped_by]
     out["runs"] = _summary(in_window)
-    dispatched = [r for r in in_window if _on_time(r, WATCH_DISPATCH_TITLE, previous, end)]
-    on_time = [r for r in dispatched if not _without_work(r)]
+    dispatched = [r for r in in_window if _on_time(r, WATCH_DISPATCH_TITLE, previous, stamped_by)]
+    on_time = sorted((r for r in dispatched if not _without_work(r)), key=_created)
     if on_time:
-        out.update(judgement=ON_TIME, on_time_run=on_time[0]["id"],
+        done = [r for r in on_time if _finished(r)]
+        first_run = (done or on_time)[0]
+        late = _created(first_run) >= end
+        stamped = (f" GitHub stamped it at or after the slot's due window ended "
+                   f"({end.astimezone(previous.tzinfo).isoformat()}), less than {STAMP_ALLOWANCE_SECONDS} seconds "
+                   "after: a dispatch made at the slot's last tick." if late else "")
+        out.update(judgement=ON_TIME, on_time_run=first_run["id"], on_time_finished=bool(done),
                    sentence=f"The watch's previous slot ({previous.isoformat()}) was started by a dispatch in it "
-                            f"({WHO}): {_named(on_time[:1])}.")
+                            f"({WHO}): {_named([first_run])}.{stamped}{'' if done else NOT_FINISHED_WORDS}")
         return out
     if dispatched:
         sentence = (f"The watch dispatched in its slot at {previous.isoformat()} did not finish: {_named(dispatched)}; "
@@ -1506,17 +1618,22 @@ STANDING_KEYS = ("scheduler:evening:started_late", "scheduler:morning:started_la
 
 def clears_of(result: dict, ledger: dict | None = None, now: datetime | None = None) -> list[str]:
     """The standing keys whose condition this result judged and found not holding, and no alert of it raises: a
-    later return of one of them is a new condition, mailed at once. The listing's condition clears only after
-    ``LISTING_CLEAR_HOURS`` with no listing failure the ledger recorded."""
+    later return of one of them is a new condition, mailed at once. A scheduler block's on-time start clears its
+    key only once that run has finished with its work (``on_time_finished``): a slot dispatch still queued or
+    running is said to have started on time, and clears nothing until it has. The listing's condition clears only
+    after ``LISTING_CLEAR_HOURS`` with no listing failure the ledger recorded."""
     sched = result.get("scheduler") or {}
     evening_sched = sched.get("evening") or {}
+
+    def started(block: dict) -> bool:
+        return block.get("judgement") == ON_TIME and block.get("on_time_finished") is True
     out = set()
-    if evening_sched.get("judgement") == ON_TIME or (
+    if started(evening_sched) or (
             evening_sched.get("judgement") in (UNKNOWN, NOT_DUE) and (result.get("start") or {}).get("judgement") == ON_TIME):
         out.add("scheduler:evening:started_late")
-    if (sched.get("morning") or {}).get("judgement") == ON_TIME:
+    if started(sched.get("morning") or {}):
         out.add("scheduler:morning:started_late")
-    if (sched.get("watch") or {}).get("judgement") == ON_TIME:
+    if started(sched.get("watch") or {}):
         out.add("scheduler:watch:not_started")
     last = (ledger or {}).get("failed_at", {}).get(LISTING_KEY)
     if sched.get("listing") == LISTING_READ and (
@@ -1548,7 +1665,7 @@ def watch(docs: Path, now: datetime, github=None, ledger: dict | None = None) ->
     second = morning(record, record_raw, receipt, receipt_problem, now, orders_raw=orders_raw,
                      orders_morning_raw=orders_morning_raw, running=sched["morning"].get("running"),
                      overdue=sched["morning"].get("overdue"),
-                     just_finished=sched["morning"].get("just_finished"))
+                     finished=sched["morning"].get("finished"))
     third = start(record, now)
     fourth = handoff(docs, record, record_raw)
     result = {"version": VERSION, "clock": now.astimezone(timezone.utc).isoformat(),

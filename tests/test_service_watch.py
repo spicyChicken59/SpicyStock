@@ -16,10 +16,11 @@ import http.client
 import json
 import os
 import urllib.error
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
+import yaml
 
 from src import freshness, morning as morning_module, orders, reader
 from tools import dispatch_schedule as ds
@@ -378,6 +379,13 @@ def _broken(raw: bytes, seen: dict, how: str) -> dict:
         value = json.loads(files["orders_morning_raw"])
         value["version"] = 1
         files["orders_morning_raw"] = json.dumps(value).encode()
+    elif how == "earlier_orders":
+        # orders.json as an earlier version of the handoff's rules wrote it, and the go/cancel file a morning run
+        # derives for such a file (25 November 2026: the morning after the merge that moved orders.VERSION)
+        value = json.loads(files["orders_raw"])
+        value["version"] = orders.VERSION - 1
+        files["orders_raw"] = orders.encode(value)
+        files["orders_morning_raw"] = orders.encode(orders.earlier_version_morning(files["orders_raw"]))
     elif how == "no_orders":
         files["orders_raw"] = None
     elif how == "unbound_orders":
@@ -387,26 +395,75 @@ def _broken(raw: bytes, seen: dict, how: str) -> dict:
     return files
 
 
-@pytest.mark.parametrize("how,words", [
-    ("absent", "there is no orders-morning.json beside orders.json"),
-    ("pending", "orders-morning.json says pending: no morning check was applied to these orders"),
-    ("no_check", "orders-morning.json says no_check: no morning check was applied to these orders"),
-    ("other_orders", "orders-morning.json is bound to another orders.json"),
-    ("schema", "orders-morning.json does not meet its schema or hold its hash"),
-    ("earlier", "orders-morning.json was written under an earlier version of this code"),
-    ("no_orders", "there is no orders.json beside the record"),
-    ("unbound_orders", "orders.json is not bound to this record"),
-    ("unreadable_orders", "orders.json cannot be read"),
+@pytest.mark.parametrize("how,words,reason", [
+    ("absent", "there is no orders-morning.json beside orders.json", None),
+    ("pending", "orders-morning.json says pending (morning_check_pending): the evening wrote it, and no morning run "
+                "has rewritten it", "morning_check_pending"),
+    ("no_check", "orders-morning.json says no_check (no_morning_check): the morning run that wrote it found no "
+                 "receipt on main, bound to this record, of a check that ran", "no_morning_check"),
+    ("earlier_orders", "orders-morning.json says no_check (orders_earlier_version): orders.json was written under "
+                       "an earlier version of the handoff's rules, so no morning check is applied to it",
+     "orders_earlier_version"),
+    ("other_orders", "orders-morning.json is bound to another orders.json", None),
+    ("schema", "orders-morning.json does not meet its schema or hold its hash", None),
+    ("earlier", "orders-morning.json was written under an earlier version of this code", None),
+    ("no_orders", "there is no orders.json beside the record", None),
+    ("unbound_orders", "orders.json is not bound to this record", None),
+    ("unreadable_orders", "orders.json cannot be read", None),
 ])
-def test_a_receipt_that_landed_without_a_checked_orders_morning_is_not_checked(record, how, words):
+def test_a_receipt_that_landed_without_a_checked_orders_morning_is_not_checked(record, how, words, reason):
     raw = encode(record)
     seen = receipt(raw, COLLECT + timedelta(minutes=22))
     out = sw.morning(record, raw, seen, None, ALERT, **_broken(raw, seen, how))
     assert (out["judgement"], out["alert"], out["key"]) == (sw.NOT_CHECKED, True, "morning:not_checked:2026-09-11")
     assert words in out["sentence"] and out["orders_morning"] == words
-    assert out["action"] == sw.NOT_CHECKED_HINT
+    assert out["orders_morning_reason"] == reason
+    # the hint says what the file's own reason means, where the watch can know it
+    assert out["action"] == (sw.NOT_CHECKED_HINTS[reason] if reason else sw.NOT_CHECKED_HINT)
     assert "landed inside its collection window" in out["sentence"] and "by 2026-09-11T08:25:00-05:00" in out["sentence"]
     assert sw.morning(record, raw, seen, None, ALERT - SECOND, **_broken(raw, seen, how))["judgement"] == sw.NOT_DUE
+
+
+def test_the_not_checked_words_and_hints_are_fixed_phrases_for_the_files_own_reasons(record):
+    """Every reason a go/cancel file that is not checked can give (``orders.CANCEL_ALL_REASONS``) has its own fixed
+    words and hint; the earlier-version hint points at the version change and not at morning.yml's run; and a
+    reason the table does not hold, the file's free text, is never printed."""
+    assert set(sw.NOT_CHECKED_WORDS) == set(sw.NOT_CHECKED_HINTS) == set(orders.CANCEL_ALL_REASONS)
+    assert len(set(sw.NOT_CHECKED_HINTS.values())) == len(orders.CANCEL_ALL_REASONS)
+    earlier = sw.NOT_CHECKED_HINTS["orders_earlier_version"]
+    assert "src/orders.VERSION" in earlier and "nothing in morning.yml's run is at fault" in earlier
+    assert "the next evening run rewrites orders.json" in earlier
+    assert "read morning.yml's run" in sw.NOT_CHECKED_HINTS["morning_check_pending"]
+    assert "read morning.yml's runs" in sw.NOT_CHECKED_HINTS["no_morning_check"]
+    raw = encode(record)
+    seen = receipt(raw, COLLECT + timedelta(minutes=22))
+    files = _broken(raw, seen, "pending")
+    # a file whose reason is free text (no validator admits it; the watch's own reader is stubbed to return it)
+    free = {**orders.validate(files["orders_morning_raw"], "orders_morning"), "cancel_all_reason": "SECRET free text"}
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(orders, "validate", lambda raw, kind="orders": free)
+        problem, reason = sw.orders_morning_answer(raw, files["orders_raw"], files["orders_morning_raw"])
+    assert (problem, reason) == ("orders-morning.json says pending: no morning check was applied to these orders", None)
+    assert sw.orders_morning_problem(raw, files["orders_raw"], files["orders_morning_raw"]).startswith(
+        "orders-morning.json says pending (morning_check_pending): ")
+
+
+def test_a_go_cancel_file_for_an_earlier_version_orders_names_no_finished_run(record):
+    """The 25 November 2026 morning: the check landed, orders.json was an earlier version's, and the go/cancel file
+    said so. Any morning run writes that same file for it, so a run that finished since changes nothing: the alert
+    names the reason and not the run. A pending file beside the same finished run names it."""
+    raw = encode(record)
+    seen = receipt(raw, COLLECT + timedelta(minutes=22))
+    done = {"id": 8300, "created_at": "2026-09-11T13:21:52Z", "conclusion": "success"}
+    out = sw.morning(record, raw, seen, None, ALERT, finished=done, **_broken(raw, seen, "earlier_orders"))
+    assert (out["judgement"], out["orders_morning_reason"]) == (sw.NOT_CHECKED, "orders_earlier_version")
+    assert "run 8300" not in out["sentence"] and "Read main" not in out["sentence"]
+    pending = sw.morning(record, raw, seen, None, ALERT, finished=done, **_broken(raw, seen, "pending"))
+    assert pending["sentence"].endswith(
+        " The run listing shows run 8300 finished (success), created 2026-09-11T13:21:52Z. This watch read main "
+        "before it read the listing: if that run finished in between, its orders-morning.json is on main now and not "
+        "in this watch's copy; if it finished earlier, it left main as this watch read it. Read main before acting "
+        "on this.")
 
 
 @pytest.mark.parametrize("status", ["provider_unavailable", "inapplicable", "unavailable", None, 7])
@@ -750,6 +807,26 @@ def test_the_evenings_scheduler_answer_for_an_unpublished_session(record, runs, 
         assert out["on_time_run"] == next(r["id"] for r in runs if not sw._without_work(r))
 
 
+@pytest.mark.parametrize("status", sw.RUNNING_STATUSES)
+def test_an_evening_dispatch_still_running_started_on_time_and_clears_nothing_until_it_has_finished(record, status):
+    """The 7:00 PM ET watch reads the 6:20 dispatch still queued or running: it started on time, and the standing
+    key stays until a run has finished with its work, as the morning's and the watch's own do."""
+    going = evening_run(EVENING_FIRST_SLOT + timedelta(minutes=1), status=status, conclusion=None, **DISPATCH)
+    out = sw.judge_evening(record, STARTED_BY, [going], None)
+    assert (out["judgement"], out["on_time_run"], out["on_time_finished"]) == (sw.ON_TIME, 7001, False)
+    assert out["sentence"].endswith(sw.NOT_FINISHED_WORDS)
+    assert "scheduler:evening:started_late" not in sw.clears_of({"scheduler": {"evening": out}, "alerts": []})
+    done = sw.judge_evening(record, STARTED_BY, [evening_run(EVENING_FIRST_SLOT + timedelta(minutes=1), **DISPATCH)],
+                            None)
+    assert (done["judgement"], done["on_time_finished"]) == (sw.ON_TIME, True)
+    assert sw.NOT_FINISHED_WORDS not in done["sentence"]
+    assert "scheduler:evening:started_late" in sw.clears_of({"scheduler": {"evening": done}, "alerts": []})
+    # of two dispatches in the first slot, the one that finished is the start named
+    both = sw.judge_evening(record, STARTED_BY, [going, evening_run(EVENING_FIRST_SLOT + timedelta(minutes=2),
+                                                                   id=7002, **DISPATCH)], None)
+    assert (both["on_time_run"], both["on_time_finished"]) == (7002, True)
+
+
 def test_a_first_slot_dispatch_that_ended_without_its_work_did_not_start_the_evening_on_time(record):
     """A failed or cancelled dispatch in the first slot is named, and the evening is not on time: neither when a
     later start of the dispatcher's published it, nor when the backup cron did."""
@@ -958,6 +1035,10 @@ def test_the_run_that_wrote_the_record_is_read_off_the_listing_by_its_run_id(rec
     out = sw.judge_evening(with_run_id(record), now, listed, None)
     assert (out["about"], out["session"], out["judgement"], out["alert"]) == ("record_run", "2026-09-10", judgement, alert)
     assert out["key"] == ("scheduler:evening:started_late" if alert else None)
+    # the run that wrote the record has done its work: its on-time start clears the standing key, and no other does
+    assert out["on_time_finished"] is (judgement == sw.ON_TIME)
+    assert ("scheduler:evening:started_late" in sw.clears_of({"scheduler": {"evening": out}, "alerts": []})) is (
+        judgement == sw.ON_TIME)
     # the record names no run at all: unknown
     assert sw.judge_evening(record, now, listed, None)["judgement"] == sw.UNKNOWN
 
@@ -1076,8 +1157,15 @@ def test_the_watchs_previous_slot_is_the_latest_whose_window_has_closed():
     ([], sw.NOT_STARTED, "scheduler:watch:not_started"),
     ([run(event="schedule", display_title="Service watch cron 7 9 * * *", created_at=WATCH_SLOT)], sw.NOT_STARTED,
      "scheduler:watch:not_started"),                                                # a cron is not the dispatcher
+    # stamped by GitHub at or after the due window's end, inside the allowance: the slot's last tick made it
     ([run(event="workflow_dispatch", display_title=sw.WATCH_DISPATCH_TITLE,
-          created_at=WATCH_SLOT + timedelta(minutes=ds.DUE_MINUTES))], sw.NOT_STARTED, "scheduler:watch:not_started"),
+          created_at=WATCH_SLOT + timedelta(minutes=ds.DUE_MINUTES))], sw.ON_TIME, None),
+    ([run(event="workflow_dispatch", display_title=sw.WATCH_DISPATCH_TITLE,
+          created_at=WATCH_SLOT + timedelta(minutes=ds.DUE_MINUTES, seconds=sw.STAMP_ALLOWANCE_SECONDS) - SECOND)],
+     sw.ON_TIME, None),
+    ([run(event="workflow_dispatch", display_title=sw.WATCH_DISPATCH_TITLE,
+          created_at=WATCH_SLOT + timedelta(minutes=ds.DUE_MINUTES, seconds=sw.STAMP_ALLOWANCE_SECONDS))],
+     sw.NOT_STARTED, "scheduler:watch:not_started"),
     ([run(event="workflow_dispatch", display_title=sw.WATCH_DISPATCH_TITLE, created_at=WATCH_SLOT,
           head_branch="other")], sw.NOT_STARTED, "scheduler:watch:not_started"),
 ])
@@ -1090,22 +1178,53 @@ def test_the_watch_reports_a_gap_in_its_own_previous_slot_after_the_fact(runs, j
     assert sw.judge_watch(now, None, "no token")["judgement"] == sw.UNKNOWN
     if judgement == sw.ON_TIME:
         assert sw.WHO in out["sentence"]                                  # the listing does not name the dispatcher
+        first = min((r for r in runs if not sw._without_work(r)), key=lambda r: r["created_at"])
+        # one still queued or running is said to have started, and to clear nothing until it has finished
+        assert out["on_time_finished"] is (first["status"] == "completed")
+        assert (sw.NOT_FINISHED_WORDS in out["sentence"]) is (first["status"] != "completed")
+        late = sw._created(first) >= WATCH_SLOT + timedelta(minutes=ds.DUE_MINUTES)
+        assert ("GitHub stamped it at or after the slot's due window ended" in out["sentence"]) is late
     elif runs and runs[0]["head_branch"] == "main" and runs[0]["conclusion"] in sw.FAILED_CONCLUSIONS:
         assert "did not finish" in out["sentence"]
 
 
 def test_the_watchs_pre_open_slot_is_judged_by_its_own_window_which_ends_at_the_open():
     """The 8:25 AM CT watch slot is due only until the 8:30 AM CT open (the dispatcher's BEFORE_OPEN): a dispatch
-    at 8:31 was not one in its slot, and the slot is judged from 8:30, not from the end of a 30-minute window."""
+    at 8:31 was not one in its slot, and the slot is judged from 8:30, not from the end of a 30-minute window. A
+    dispatch its last tick made that GitHub stamped at 8:30:00 or 8:30:02 is still the slot's, and is said so."""
     slot, opens = ALERT, datetime(2026, 9, 11, 13, 30, tzinfo=UTC)
     assert ds.slot_end("service-watch.yml", slot) == opens
     assert sw.previous_watch_slot(opens - SECOND) != slot and sw.previous_watch_slot(opens) == slot
+    assert sw.STAMP_ALLOWANCE_SECONDS == ds.TICK_SECONDS and "STAMP_ALLOWANCE_SECONDS = ds.TICK_SECONDS" in (
+        Path(sw.__file__).read_text())
     inside = run(event="workflow_dispatch", display_title=sw.WATCH_DISPATCH_TITLE, created_at=opens - SECOND)
-    after = run(event="workflow_dispatch", display_title=sw.WATCH_DISPATCH_TITLE, created_at=opens)
     assert sw.judge_watch(opens, [inside], None)["judgement"] == sw.ON_TIME
-    out = sw.judge_watch(opens, [after], None)
+    assert "GitHub stamped it" not in sw.judge_watch(opens, [inside], None)["sentence"]
+    for seconds in (0, 2, sw.STAMP_ALLOWANCE_SECONDS - 1):
+        stamped = run(event="workflow_dispatch", display_title=sw.WATCH_DISPATCH_TITLE,
+                      created_at=opens + timedelta(seconds=seconds))
+        out = sw.judge_watch(opens + timedelta(minutes=35, seconds=40), [stamped], None)     # the 9:05:40 watch
+        assert (out["judgement"], out["key"], out["on_time_run"]) == (sw.ON_TIME, None, 7001), seconds
+        assert out["sentence"].endswith(
+            " GitHub stamped it at or after the slot's due window ended (2026-09-11T08:30:00-05:00), less than "
+            f"{ds.TICK_SECONDS} seconds after: a dispatch made at the slot's last tick.")
+    after = run(event="workflow_dispatch", display_title=sw.WATCH_DISPATCH_TITLE,
+                created_at=opens + timedelta(seconds=sw.STAMP_ALLOWANCE_SECONDS))            # 8:31:00
+    out = sw.judge_watch(opens + timedelta(minutes=35, seconds=40), [after], None)
     assert (out["judgement"], out["key"]) == (sw.NOT_STARTED, "scheduler:watch:not_started")
     assert f"due until {opens.astimezone(ds.CT).isoformat()}" in out["sentence"]
+    # the watch that was stamped late judges its own slot when it runs, and is its start: said not finished
+    itself = run(event="workflow_dispatch", display_title=sw.WATCH_DISPATCH_TITLE,
+                 created_at=opens + 2 * SECOND, status="in_progress", conclusion=None)
+    own = sw.judge_watch(opens + timedelta(seconds=42), [itself], None)
+    assert (own["judgement"], own["on_time_finished"]) == (sw.ON_TIME, False)
+    assert "scheduler:watch:not_started" not in sw.clears_of({"scheduler": {"watch": own}, "alerts": []})
+    # no watch slot begins inside the allowance after another's due window ends: one dispatch answers one slot
+    for day in (date(2026, 9, 11), date(2026, 11, 27), date(2026, 11, 2), date(2027, 3, 15)):
+        slots = [s for s in ds.slots_on(day) if s.workflow == "service-watch.yml"]
+        for one in slots:
+            for other in slots:
+                assert not one.end <= other.at < one.end + timedelta(seconds=sw.STAMP_ALLOWANCE_SECONDS)
 
 
 def test_with_no_watch_slot_to_look_back_on_the_watch_has_nothing_to_judge(monkeypatch):
@@ -1795,13 +1914,17 @@ def test_a_clear_is_recorded_only_for_a_key_mailed_and_never_for_one_alerting(tm
     ("scheduler:listing:unreadable", sw.LISTING_READ, None),
 ])
 def test_each_standing_key_is_cleared_by_its_own_answer_on_time(key, listing, judge):
-    def result(judgement, alerts=(), start=None, **sched):
-        block = {"judgement": judgement} if judge else {}
+    def result(judgement, alerts=(), start=None, finished=True, **sched):
+        block = {"judgement": judgement, "on_time_finished": finished} if judge else {}
         scheduler = {"listing": listing or sw.UNKNOWN, **({judge: block} if judge else {}), **sched}
         return {"scheduler": scheduler, "start": start or {}, "alerts": [{"key": k} for k in alerts]}
     assert key in sw.clears_of(result(sw.ON_TIME))
     assert key not in sw.clears_of(result(sw.ON_TIME, alerts=[key]))          # raised in the same run: no clear
     if judge:
+        # an on-time start that has not finished with its work clears nothing: nor one that does not say
+        assert key not in sw.clears_of(result(sw.ON_TIME, finished=False))
+        assert key not in sw.clears_of(result(sw.ON_TIME, finished=None))
+        assert key not in sw.clears_of(result(sw.STARTED_LATE, finished=True))
         assert key not in sw.clears_of(result(sw.NOT_DUE)) or judge == "evening"
         assert key not in sw.clears_of(result(sw.UNKNOWN))
     else:
@@ -2070,8 +2193,16 @@ def test_a_check_that_landed_but_whose_go_cancel_file_is_not_yet_checked_is_in_p
     late = sw.watch(docs, now, github=old)["morning"]
     assert (late["judgement"], late["alert"], late["key"]) == (sw.NOT_CHECKED, True, "morning:not_checked:2026-09-11")
     assert late["sentence"].endswith(" The run listing shows run 8300 still in_progress, created "
-                                     "2026-09-11T13:24:30Z: it can still land until the entry window closes at "
-                                     "2026-09-11T10:00:00-04:00.")
+                                     "2026-09-11T13:24:30Z: its orders-morning.json can still reach main before the "
+                                     "entry window closes at 2026-09-11T10:00:00-04:00.")
+    # after the cutoff the same run still writes that file: it is not said to land a receipt it has already landed
+    closed = sw.watch(docs, POST_WINDOW, github=old)["morning"]
+    assert (closed["judgement"], closed["key"]) == (sw.NOT_CHECKED, "morning:not_checked:2026-09-11")
+    assert closed["sentence"].endswith(" The run listing shows run 8300 still in_progress, created "
+                                       "2026-09-11T13:24:30Z: the entry window closed at 2026-09-11T10:00:00-04:00, "
+                                       "so its orders-morning.json, if that run still writes it, reaches main after "
+                                       "the window.")
+    assert "land" not in closed["sentence"].split("The run listing shows")[1]
 
 
 @pytest.mark.parametrize("now,age,held", [
@@ -2093,8 +2224,10 @@ def test_a_run_holds_the_answer_only_inside_the_grace_and_before_the_entry_cutof
     out = sw.morning(record, raw, None, "absent", now, orders_raw=None, orders_morning_raw=None,
                      running=sched["running"], overdue=sched["overdue"])
     assert (out["judgement"], out["alert"]) == ((sw.IN_PROGRESS, False) if held else (sw.NOT_LANDED, True))
-    assert ("can still land until" in out["sentence"]) == (not held and now < CUTOFF)
-    assert ("can no longer land inside it" in out["sentence"]) == (now >= CUTOFF)
+    assert ("its receipt can still reach main before the entry window closes at" in out["sentence"]) == (
+        not held and now < CUTOFF)
+    assert ("so its receipt, if that run still writes it, reaches main after the window." in out["sentence"]) == (
+        now >= CUTOFF)
 
 
 @pytest.mark.parametrize("status", ["queued", "in_progress"])
@@ -2119,10 +2252,13 @@ def test_an_on_time_dispatch_still_unfinished_at_the_pre_open_watch_is_mailed_be
     assert block["sentence"] == (
         "No morning check for 2026-09-11 landed by 2026-09-11T08:25:00-05:00 inside its collection window: "
         "morning.json is not a regular file; the record published 1 ticket. The run listing shows run 8300 still "
-        f"{status}, created 2026-09-11T13:20:03Z: it can still land until the entry window closes at "
-        "2026-09-11T10:00:00-04:00.")
+        f"{status}, created 2026-09-11T13:20:03Z: its receipt can still reach main before the entry window closes "
+        "at 2026-09-11T10:00:00-04:00.")
     assert (sched["running"], sched["overdue"]) == (None, named)
-    assert sched["judgement"] == sw.ON_TIME                 # before the cutoff the dispatch in its slot is a start
+    # before the cutoff the dispatch in its slot is said to have started on time, and clears nothing: not finished
+    assert (sched["judgement"], sched["on_time_run"], sched["on_time_finished"]) == (sw.ON_TIME, 8300, False)
+    assert sched["sentence"].endswith(sw.NOT_FINISHED_WORDS)
+    assert "scheduler:morning:started_late" not in out["clears"]
     main_mail_with(docs, PRE_OPEN, ledger, unfinished)
     assert mails() == 1 and PRE_OPEN < OPEN                 # mailed, and before the 8:30 AM CT open
     # 9:05:40 AM CDT, after the entry window closed
@@ -2131,7 +2267,7 @@ def test_an_on_time_dispatch_still_unfinished_at_the_pre_open_watch_is_mailed_be
     assert (block["judgement"], block["key"]) == (sw.NOT_LANDED, key)
     assert block["sentence"].endswith(
         f" The run listing shows run 8300 still {status}, created 2026-09-11T13:20:03Z: the entry window closed at "
-        "2026-09-11T10:00:00-04:00, so it can no longer land inside it.")
+        "2026-09-11T10:00:00-04:00, so its receipt, if that run still writes it, reaches main after the window.")
     assert (sched["running"], sched["overdue"]) == (None, named)
     assert sw.IN_PROGRESS not in {out[name]["judgement"] for name in ("evening", "morning", "start", "handoff")}
     assert (sched["judgement"], sched["on_time_run"]) == (sw.FAILED, None)
@@ -2154,8 +2290,21 @@ def test_a_slot_dispatch_still_unfinished_at_the_entry_cutoff_is_no_on_time_star
     raw = encode(record)
     stuck = morning_run(created=MORNING_SLOT, status=status, conclusion=None)
     before = sw.judge_morning(record, None, raw, CUTOFF - SECOND, [stuck], None)
-    assert (before["judgement"], before["on_time_run"]) == (sw.ON_TIME, 8300)
-    assert "scheduler:morning:started_late" in sw.clears_of({"scheduler": {"morning": before}, "alerts": []})
+    assert (before["judgement"], before["on_time_run"], before["on_time_finished"]) == (sw.ON_TIME, 8300, False)
+    assert before["sentence"] == (
+        f"The 2026-09-11 morning check was started on time by a dispatch in its slot ({sw.WHO}): run 8300 (Morning "
+        f"publication, workflow_dispatch, created 2026-09-11T13:20:00Z, {status}). It has not finished: it is said "
+        "to have started on time, and clears no standing alert until it has finished with its work.")
+    # said on time, and it clears no standing key until it has finished with its work
+    assert "scheduler:morning:started_late" not in sw.clears_of({"scheduler": {"morning": before}, "alerts": []})
+    finished = sw.judge_morning(record, None, raw, CUTOFF - SECOND, [morning_run(created=MORNING_SLOT)], None)
+    assert (finished["judgement"], finished["on_time_finished"]) == (sw.ON_TIME, True)
+    assert sw.NOT_FINISHED_WORDS not in finished["sentence"]
+    assert "scheduler:morning:started_late" in sw.clears_of({"scheduler": {"morning": finished}, "alerts": []})
+    # of two dispatches in the slot, the one that finished is the start that is named, and it clears
+    both = sw.judge_morning(record, None, raw, CUTOFF - SECOND,
+                            [stuck, morning_run(created=MORNING_SLOT + timedelta(minutes=4), id=8302)], None)
+    assert (both["on_time_run"], both["on_time_finished"]) == (8302, True)
     at = sw.judge_morning(record, None, raw, CUTOFF, [stuck], None)
     assert (at["judgement"], at["on_time_run"], at["key"], at["alert"]) == (sw.FAILED, None, None, False)
     assert at["sentence"] == ("Every morning run for 2026-09-11 listed on main ended without its work or had not "
@@ -2177,6 +2326,24 @@ def test_a_slot_dispatch_still_unfinished_at_the_entry_cutoff_is_no_on_time_star
 
 
 @pytest.mark.parametrize("order", [(0, 1), (1, 0)], ids=["listed-oldest-first", "listed-newest-first"])
+def test_of_two_runs_inside_the_grace_the_newest_is_the_one_in_progress_and_in_the_sentence(record, order):
+    """Two morning runs both younger than the grace (a catch-up and a second dispatch by hand): whichever way
+    GitHub lists them, the newest is the run the in-progress answer names, in the block and in its sentence."""
+    raw = encode(record)
+    now = ALERT + timedelta(minutes=4, seconds=40)                            # 8:29:40 AM CDT
+    first = morning_run(created=now - timedelta(seconds=140), status="in_progress", conclusion=None)
+    second = morning_run(created=now - timedelta(seconds=20), id=8301, status="pending", conclusion=None)
+    sched = sw.judge_morning(record, None, raw, now, [(first, second)[i] for i in order], None)
+    assert (sched["running"], sched["overdue"]) == (
+        {"id": 8301, "created_at": "2026-09-11T13:29:20Z", "status": "pending"}, None)
+    out = sw.morning(record, raw, None, "absent", now, orders_raw=None, orders_morning_raw=None,
+                     running=sched["running"])
+    assert out["judgement"] == sw.IN_PROGRESS
+    assert "(run 8301, created 2026-09-11T13:29:20Z) is still pending" in out["sentence"]
+    assert "8300" not in out["sentence"]
+
+
+@pytest.mark.parametrize("order", [(0, 1), (1, 0)], ids=["listed-oldest-first", "listed-newest-first"])
 def test_of_two_unfinished_runs_the_newest_is_the_one_named_and_the_one_that_holds(record, order):
     """The slot's dispatch never left the queue and a second was made by hand: whichever way GitHub lists them, the
     newest is the one whose age decides, and the one the alert names."""
@@ -2194,25 +2361,73 @@ def test_of_two_unfinished_runs_the_newest_is_the_one_named_and_the_one_that_hol
         None, {"id": 8301, "created_at": "2026-09-11T13:27:00Z", "status": "in_progress"})
 
 
-def test_a_run_that_finished_inside_the_grace_is_named_in_the_alert_it_does_not_hold(record, tmp_path):
-    """The watch reads main, then the listing. A catch-up check that finished between the two is listed completed
-    while this watch's copy of main may lack its receipt: the answer is not held, and its sentence says so."""
+FINISHED_WORDS = (" The run listing shows run 8300 finished (success), created {created}. This watch read main before "
+                  "it read the listing: if that run finished in between, its receipt is on main now and not in this "
+                  "watch's copy; if it finished earlier, it left main as this watch read it. Read main before acting "
+                  "on this.")
+
+
+@pytest.mark.parametrize("now,created", [
+    (ALERT + timedelta(seconds=48), MORNING_SLOT + 3 * SECOND),              # 8:25:48: the slow 8:20 check, 345 s old
+    (ALERT + timedelta(minutes=4, seconds=45), ALERT + timedelta(minutes=2, seconds=16)),   # a catch-up, 149 s old
+    (POST_WINDOW, MORNING_SLOT + 3 * SECOND),                                # the 9:05 watch: finished long ago
+    (ALERT + timedelta(hours=9), MORNING_SLOT + 3 * SECOND),                 # hours later
+], ids=["slow-on-time-check", "catch-up-inside-the-grace", "after-the-window", "hours-later"])
+def test_a_finished_morning_run_is_named_whatever_its_age_when_main_has_no_receipt_bound_to_the_record(
+        record, tmp_path, monkeypatch, now, created):
+    """The watch reads main, then the listing. A check whose receipt reaches main between the two is listed
+    completed while this watch's copy of main lacks it: the alert is not held, names the run and says to read
+    main. The words are true of a run that finished long ago too, so the run's age does not gate them."""
+    sent = deliveries(monkeypatch)
     docs = docs_with(tmp_path, record)
-    now = ALERT + timedelta(minutes=4, seconds=45)                        # 8:29:45 AM CDT, the last-tick watch
-    quick = Listing({"morning.yml": [morning_run(created=now - GRACE + SECOND)]})
-    out = sw.watch(docs, now, github=quick)
+    listed = Listing({"morning.yml": [morning_run(created=created)]})
+    out = sw.watch(docs, now, github=listed)
     block, sched = out["morning"], out["scheduler"]["morning"]
-    assert (block["judgement"], block["alert"]) == (sw.NOT_LANDED, True)
-    assert sched["just_finished"] == {"id": 8300, "created_at": "2026-09-11T13:27:16Z", "conclusion": "success"}
-    assert block["sentence"].endswith(
-        " The run listing shows run 8300 finished (success), created 2026-09-11T13:27:16Z, less than 150 seconds "
-        "before this watch's clock: this watch read main before it read the listing, so what that run wrote may have "
-        "reached main in between. Read main before acting on this.")
-    # one that finished at the grace or before it, or failed, is not named so
-    for listed in ([morning_run(created=now - GRACE)], [morning_run(created=now - GRACE + SECOND, conclusion="failure")]):
-        again = sw.watch(docs, now, github=Listing({"morning.yml": listed}))
-        assert again["scheduler"]["morning"]["just_finished"] is None
-        assert "finished (" not in again["morning"]["sentence"]
+    assert (block["judgement"], block["alert"], block["key"]) == (sw.NOT_LANDED, True, "morning:not_landed:2026-09-11")
+    stamp = created.strftime("%Y-%m-%dT%H:%M:%SZ")
+    assert sched["finished"] == {"id": 8300, "created_at": stamp, "conclusion": "success"}
+    assert (sched["running"], sched["overdue"]) == (None, None)
+    assert block["sentence"].endswith(FINISHED_WORDS.format(created=stamp))
+    assert "150 seconds" not in block["sentence"]                             # no age in the words
+    main_mail_with(docs, now, tmp_path / "ledger.json", listed)
+    (text,) = [text for _, text in sent if "Alert key: morning:not_landed:2026-09-11." in text]
+    assert "Read main before acting on this." in text
+
+
+def test_a_finished_run_is_not_named_when_it_failed_or_when_main_has_the_records_own_receipt(record, tmp_path):
+    raw = encode(record)
+    now = ALERT + timedelta(seconds=48)
+    done = morning_run(created=MORNING_SLOT + 3 * SECOND)
+    # a run that ended without its work wrote nothing: it is the scheduler's answer, not this sentence's
+    failed = sw.watch(docs_with(tmp_path, record), now,
+                      github=Listing({"morning.yml": [morning_run(created=MORNING_SLOT + 3 * SECOND,
+                                                                  conclusion="failure")]}))
+    assert failed["scheduler"]["morning"]["finished"] is None and "finished (" not in failed["morning"]["sentence"]
+    # a receipt bound to this record that says it quoted nothing is that run's own answer: nothing to re-read
+    sched = sw.judge_morning(record, None, raw, now, [done], None)
+    quoted_nothing = receipt(raw, COLLECT + timedelta(minutes=22), status="inapplicable")
+    out = sw.morning(record, raw, quoted_nothing, None, now, orders_raw=None, orders_morning_raw=None,
+                     finished=sched["finished"])
+    assert out["judgement"] == sw.NOT_LANDED and "it quoted nothing" in out["sentence"]
+    assert "The run listing shows" not in out["sentence"]
+    # a morning file bound to another publication (yesterday's, as every morning before the check lands) is none
+    other = receipt(raw + b" ", COLLECT + timedelta(minutes=22))
+    out = sw.morning(record, raw, other, None, now, orders_raw=None, orders_morning_raw=None,
+                     finished=sched["finished"])
+    assert "bound to another publication" in out["sentence"]
+    assert out["sentence"].endswith(FINISHED_WORDS.format(created="2026-09-11T13:20:03Z"))
+    # beside a run still going past the grace, both are named: the one that may still write, and the one that did
+    stuck = morning_run(created=MORNING_SLOT + 3 * SECOND, id=8299, status="queued", conclusion=None)
+    second = morning_run(created=MORNING_SLOT + timedelta(minutes=3))
+    out = sw.watch(docs_with(tmp_path, record), now, github=Listing({"morning.yml": [stuck, second]}))
+    assert out["scheduler"]["morning"]["overdue"]["id"] == 8299
+    assert out["scheduler"]["morning"]["finished"]["id"] == 8300
+    assert "run 8299 still queued" in out["morning"]["sentence"]
+    assert out["morning"]["sentence"].endswith(FINISHED_WORDS.format(created="2026-09-11T13:23:00Z"))
+    # of two that finished, the newest is named
+    newest = sw.judge_morning(record, None, raw, now, [morning_run(created=MORNING_SLOT + timedelta(minutes=4), id=1),
+                                                       done], None)
+    assert newest["finished"]["id"] == 1
 
 
 # ---------------------------------- a scheduled morning run, as its guard reads it ---
@@ -2258,8 +2473,11 @@ def test_a_scheduled_morning_run_is_read_as_the_morning_guard_itself_reads_it(gu
             elif reason == "record_for_another_session":
                 assert isinstance(target, str) and target != session, (cron, created)
             else:
-                assert target is sw._SKIPPED, (cron, created, reason)
+                # skipped: and for the guard's close reason, and that reason alone, the close job's kind of skip
+                assert target is (sw._CLOSES if reason == sw.CLOSE_GUARD_REASON else sw._SKIPPED), (cron, created, reason)
                 assert sw.skipped_morning_cron(cron_run(cron, created), session, cutoff)
+                assert sw.closing_morning_cron(cron_run(cron, created), session, cutoff) is (
+                    reason == sw.CLOSE_GUARD_REASON)
     assert {"scheduled_morning", "inactive_schedule", "entry_window_ended", "scheduled_day_expired",
             "unknown_schedule"} <= seen
     assert ("record_for_another_session" if path is FULL else "not_exchange_session") in seen
@@ -2267,6 +2485,7 @@ def test_a_scheduled_morning_run_is_read_as_the_morning_guard_itself_reads_it(gu
     for other in (morning_run(), run(event="schedule", display_title="Evening cron 16 22 * * 1-5")):
         assert sw._morning_cron_target(other, session, cutoff) is None
         assert sw.skipped_morning_cron(other, session, cutoff) is False
+        assert sw.closing_morning_cron(other, session, cutoff) is False
 
 
 @pytest.mark.parametrize("path,cron,created,reason", [
@@ -2292,10 +2511,16 @@ def test_a_morning_cron_its_guard_skips_is_never_in_progress_and_never_the_sessi
     sched = sw.judge_morning(record, None, raw, now, [listed], None)
     assert (sched["judgement"], sched["runs"], sched["running"], sched["overdue"]) == (sw.NOT_STARTED, [], None, None)
     assert [r["id"] for r in sched["skipped"]] == [8400]
-    assert sched["sentence"].endswith(
-        " The scheduled runs listed there did no morning's work: their guard skips a cron that is not the active "
-        f"pair, is not this session's or was created at or after the entry cutoff (run 8400 (Morning cron {cron}, "
-        f"schedule, created {listed['created_at']}, in_progress)).")
+    named = f"run 8400 (Morning cron {cron}, schedule, created {listed['created_at']}, in_progress)"
+    made_none = (" The scheduled runs listed there made no morning check: their guard skips a cron that is not the "
+                 f"active pair, is not this session's or was created at or after the entry cutoff ({named}).")
+    # a cron created at or after the cutoff still runs morning.yml's close job, which writes the go/cancel file:
+    # said for that run, and for no other skipped cron
+    closes = (" For a cron created at or after the cutoff morning.yml's close job still runs: it writes "
+              f"orders-morning.json, checked from a morning receipt on main that ran and no_check otherwise ({named}).")
+    assert sched["sentence"].endswith(made_none + (closes if reason == sw.CLOSE_GUARD_REASON else ""))
+    assert ("close job" in sched["sentence"]) is (reason == "entry_window_ended")
+    assert "no morning's work" not in sched["sentence"]
     docs = docs_with(tmp_path, record, handoff_files=False)
     out = sw.watch(docs, now, github=Listing({"morning.yml": [listed]}))
     assert (out["morning"]["judgement"], out["morning"]["alert"]) == (sw.NOT_LANDED, True)
@@ -2344,7 +2569,7 @@ def test_a_morning_cron_its_guard_runs_for_another_session_is_that_sessions(guar
     assert sw._morning_cron_target(monday, "2026-09-11", CUTOFF) == "2026-09-14"
     sched = sw.judge_morning(record, None, raw, created + timedelta(seconds=40), [monday], None)
     assert (sched["judgement"], sched["runs"], sched["skipped"], sched["running"]) == (sw.NOT_STARTED, [], [], None)
-    assert "did no morning's work" not in sched["sentence"]
+    assert "made no morning check" not in sched["sentence"]
     # a cron its guard skips on another day (Monday's run of the other season's pair) is no skipped cron of
     # Friday's morning either
     other_pair = cron_run("20 14 * * 1-5", datetime(2026, 9, 14, 14, 21, tzinfo=UTC))
@@ -2352,7 +2577,96 @@ def test_a_morning_cron_its_guard_runs_for_another_session_is_that_sessions(guar
         False, "inactive_schedule")
     sched = sw.judge_morning(record, None, raw, datetime(2026, 9, 14, 14, 22, tzinfo=UTC), [other_pair], None)
     assert (sched["judgement"], sched["runs"], sched["skipped"]) == (sw.NOT_STARTED, [], [])
-    assert "did no morning's work" not in sched["sentence"]
+    assert "made no morning check" not in sched["sentence"]
+
+
+def test_a_slot_dispatch_that_never_left_the_queue_clears_no_standing_key_at_either_watch(record, tmp_path,
+                                                                                         monkeypatch, capsys):
+    """The standing key was mailed two days earlier. The dispatcher's 8:20 AM CT check is queued at the 8:25:40
+    watch and still queued at 9:05:40: the first says it started on time and the second that it failed, and
+    neither clears the key in the ledger. The same morning with the check finished clears it at 8:25:40."""
+    deliveries(monkeypatch)
+    docs = docs_with(tmp_path, record)
+    key = "scheduler:morning:started_late"
+    mailed = (PRE_OPEN - timedelta(days=2)).isoformat()
+
+    def ledger_after(runs, *clocks):
+        ledger = tmp_path / f"ledger-{len(list(tmp_path.glob('ledger-*')))}.json"
+        ledger.write_text(json.dumps({"version": sw.LEDGER_VERSION, "sent": {key: mailed}, "cleared": {},
+                                      "failing_since": {}, "failed_at": {}, "failures": {}}))
+        said = []
+        for clock_ in clocks:
+            out = sw.watch(docs, clock_, github=Listing({"morning.yml": runs}))
+            said.append((out["scheduler"]["morning"]["judgement"], key in out["clears"]))
+            main_mail_with(docs, clock_, ledger, Listing({"morning.yml": runs}))
+        return said, json.loads(ledger.read_text())
+    queued = [morning_run(created=MORNING_SLOT + 3 * SECOND, status="queued", conclusion=None)]
+    said, held = ledger_after(queued, PRE_OPEN, POST_WINDOW)
+    assert said == [(sw.ON_TIME, False), (sw.FAILED, False)]
+    assert held["cleared"] == {} and held["sent"][key] == mailed
+    assert f"Cleared: {key}" not in capsys.readouterr().err
+    # the control: the same dispatch finished with its work clears the key at the pre-open watch
+    said, held = ledger_after([morning_run(created=MORNING_SLOT + 3 * SECOND)], PRE_OPEN)
+    assert said == [(sw.ON_TIME, True)] and held["cleared"] == {key: PRE_OPEN.isoformat()}
+    assert f"Cleared: {key}; its next return is mailed at once." in capsys.readouterr().err
+
+
+def test_what_the_watch_says_of_a_cron_after_the_cutoff_is_what_morning_ymls_close_job_does(guard, record):
+    """A morning cron created after the entry cutoff makes no check, and morning.yml's ``close`` job runs for it
+    and writes orders-morning.json. The watch's words are held to the workflow's own condition and command, and to
+    the guard's own reason."""
+    raw = encode(record)
+    created = datetime(2026, 9, 11, 17, 40, tzinfo=UTC)                       # 12:40 PM CDT
+    assert guard(raw, "schedule", "20 13 * * 1-5", created) == (False, sw.CLOSE_GUARD_REASON)
+    workflow = yaml.safe_load((Path(sw.__file__).parents[1] / ".github" / "workflows" / "morning.yml").read_text())
+    close = workflow["jobs"]["close"]
+    condition = " ".join(close["if"].split())
+    assert condition == ("github.ref == 'refs/heads/main' && github.event_name == 'schedule' && "
+                         f"needs.collect.outputs.guard_reason == '{sw.CLOSE_GUARD_REASON}'")
+    commands = [step["run"] for step in close["steps"] if "run" in step]
+    assert "python -m tools.publish_morning orders --window-closed" in commands
+    # the job's own command over the evening's pending file: no check ran, so it writes no_check
+    derived = json.loads(publish_morning.derive_orders_morning(raw, orders_for(raw), None))
+    assert (derived["status"], derived["cancel_all_reason"]) == (orders.NO_CHECK, "no_morning_check")
+    late = cron_run("20 13 * * 1-5", created)
+    other_pair = cron_run("20 14 * * 1-5", datetime(2026, 9, 11, 18, 20, tzinfo=UTC), id=8401)
+    assert sw.closing_morning_cron(late, "2026-09-11", CUTOFF) and not sw.closing_morning_cron(
+        other_pair, "2026-09-11", CUTOFF)
+    sched = sw.judge_morning(record, None, raw, datetime(2026, 9, 11, 18, 30, tzinfo=UTC), [late, other_pair], None)
+    assert (sched["judgement"], [r["id"] for r in sched["skipped"]]) == (sw.NOT_STARTED, [8400, 8401])
+    assert "made no morning check" in sched["sentence"] and "no morning's work" not in sched["sentence"]
+    # the close job is said of the cron created after the cutoff alone, never of the other season's pair
+    assert sched["sentence"].endswith(
+        f" {sw.CLOSE_WORDS} (run 8400 (Morning cron 20 13 * * 1-5, schedule, created 2026-09-11T17:40:00Z, success)).")
+    assert sw.CLOSE_WORDS == ("For a cron created at or after the cutoff morning.yml's close job still runs: it "
+                              "writes orders-morning.json, checked from a morning receipt on main that ran and "
+                              "no_check otherwise")
+
+
+def test_a_morning_whose_orders_are_an_earlier_versions_says_so_and_points_at_the_version_not_the_run(
+        record, tmp_path, monkeypatch, bound_handoff):
+    """25 November 2026, over the real files: the check landed, orders.json had been written under an earlier
+    version of the handoff's rules, and the go/cancel file said no_check for that reason. The alert carries the
+    file's own reason, and its hint says what the reason means: nothing in morning.yml's run is at fault."""
+    sent = deliveries(monkeypatch)
+    raw = encode(record)
+    seen = receipt(raw, COLLECT + timedelta(minutes=22), observation_run_id=8300)
+    docs = docs_with(tmp_path, record, seen)
+    files = _broken(raw, seen, "earlier_orders")
+    (docs / orders.FILE).write_bytes(files["orders_raw"])
+    (docs / orders.MORNING_FILE).write_bytes(files["orders_morning_raw"])
+    listing = Listing({"morning.yml": [morning_run(created=MORNING_SLOT + 3 * SECOND)]})
+    out = sw.watch(docs, PRE_OPEN, github=listing)["morning"]
+    assert (out["judgement"], out["key"], out["orders_morning_reason"]) == (
+        sw.NOT_CHECKED, "morning:not_checked:2026-09-11", "orders_earlier_version")
+    assert out["sentence"].endswith(
+        "but by 2026-09-11T08:25:00-05:00 orders-morning.json says no_check (orders_earlier_version): orders.json "
+        "was written under an earlier version of the handoff's rules, so no morning check is applied to it; the "
+        "record published 1 ticket.")
+    assert out["action"] == sw.NOT_CHECKED_HINTS["orders_earlier_version"] != sw.NOT_CHECKED_HINT
+    main_mail_with(docs, PRE_OPEN, tmp_path / "ledger.json", listing)
+    (text,) = [text for _, text in sent if "Alert key: morning:not_checked:2026-09-11." in text]
+    assert html.escape("nothing in morning.yml's run is at fault") in text
 
 
 def test_an_in_progress_run_that_later_fails_is_flagged_by_the_next_watch(record, tmp_path, monkeypatch):
