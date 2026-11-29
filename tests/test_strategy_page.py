@@ -3921,6 +3921,24 @@ def test_tonights_reads_line_is_the_records_own_counts_each_in_its_place():
         assert not [ln for ln in lines_of(FULL, "reader") if ln.startswith("Tonight: the model")]
 
 
+def test_a_reads_block_with_no_verdict_is_said_to_carry_no_sentence_never_to_have_had_no_shortfall():
+    """The pipeline's reads block carries a verdict and writes a sentence only for a shortfall; a block from
+    before that rule (the 22 September publication's ``{requested, done, unavailable_reason}``) carries neither,
+    and the page says only that it carries no sentence: never that it writes one only for a shortfall beside
+    0 of 12 reads done."""
+    shortfall = "Tonight: the reads block writes a sentence only for a shortfall, and carries none."
+    none = "Tonight: this record carries no reads sentence."
+    reads = FULL["run"]["reads"]
+    assert "verdict" in reads and not reads.get("sentence")               # the pipeline's block: a verdict, no sentence
+    assert shortfall in lines_of(FULL, "reader") and none not in lines_of(FULL, "reader")
+    old = {"requested": 12, "done": 0, "unavailable_reason": "see problems"}
+    with edited(FULL, ("run", "reads"), old):
+        said = lines_of(FULL, "reader")
+        assert none in said and shortfall not in said
+        assert line(FULL, "reader", "Tonight: the model").startswith("Tonight: the model claude-sonnet-4-6; 0 of 12 "
+                                                                       "reads done")
+
+
 # ---------------------------------------------------------------------- the gates ----
 GATE_OPENS = {key: words for key, words, _, _, _ in sp.GATES}
 
