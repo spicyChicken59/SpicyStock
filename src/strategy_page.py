@@ -1726,7 +1726,7 @@ def allocation_section(data: dict, r: Rules) -> str:
 
 
 def fills(data: dict, r: Rules) -> str:
-    from src import plan, record
+    from src import intraday, plan, record
     known = r.get("record", "known_fill", record.KNOWN_FILL)
     intraday_fill = r.rule("record", "intraday_fill")
     entry_day = _e(_g(r.get("plan", "entry_day", plan.ENTRY_DAY)))
@@ -1753,7 +1753,13 @@ def fills(data: dict, r: Rules) -> str:
             f"the record's fill rule <code>{_e(intraday_fill)}</code>). The earliest minute within "
             f"{_e(_g(window))} minutes of the open whose high reaches the buy stop fills at it, or at that minute's "
             "open when it "
-            "opened over it; no such minute means not filled, however far the day went later. Only the reasons "
+            "opened over it; no such minute means not filled, however far the day went later. A crossing minute "
+            "that opened over the limit buys nothing at its open: the plan is not filled when no minute from it to "
+            "the window's end trades back to the limit, and uncertain when a minute does. A crossing minute that "
+            "opened under the buy stop and also traded down to the stop is uncertain. Each such plan carries the "
+            f"reason <code>{_e(r.code('intraday.MINUTE_ORDER', intraday.MINUTE_ORDER))}</code>. Minutes that are "
+            "missing, another session's, or that do not reproduce the daily bar are not used, and the day stays as "
+            "the daily bar left it. Only the reasons "
             f"{_codes(r.rule('intraday', 'resolvable'))} are read again, at most "
             f"{_e(_g(r.rule('intraday', 'max_picks_per_run')))} plans a run, each when its session's close plus "
             f"{_e(_g(r.rule('intraday', 'holdback_minutes')))} minutes has passed.</li>")

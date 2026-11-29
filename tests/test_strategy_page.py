@@ -1034,7 +1034,7 @@ KEY_SENTENCES = (
         ('fills', "bars (sip feed, split-adjusted) are read (first_window_minute_v1_qzx, version 1; the record's fill"),
     )),
     ('intraday', 'resolvable', ['trigger_timing', 'stop_sequence', 'qzx'], (
-        ('fills', 'went later. Only the reasons trigger_timing, stop_sequence, qzx are read again, at most'),
+        ('fills', 'left it. Only the reasons trigger_timing, stop_sequence, qzx are read again, at most'),
     )),
     ('intraday', 'timeframe', '1Min_qzx', (
         ('fills', "and reaches it later: that session's 1Min_qzx bars (sip feed, split-adjusted) are"),
@@ -4950,3 +4950,432 @@ def test_an_unfinished_model_plan_holds_its_slot_its_whole_cost_and_its_symbol()
             "This record's rules archive no plan.allocation_policy: the combined allocation did not exist when it was "
             "made.")
         assert items(FULL, "allocation") == []
+
+
+# ------------------------------------------------------------------ the fill model ----
+PICKED = "2026-09-10"
+AFTER = [d.isoformat() for d in plan.next_sessions(date.fromisoformat(PICKED), 7)]
+
+
+def _bars(*ohlc) -> list[dict]:
+    """Consecutive sessions after the pick, oldest first: each (open, high, low, close)."""
+    return [{"date": day, "o": o, "h": h, "l": l, "c": c} for day, (o, h, l, c) in zip(AFTER, ohlc)]
+
+
+def _ticket(**over) -> dict:
+    """A burst ticket in the pick ledger: buy stop 100, limit 102, skip under 98, stop 96."""
+    return {"ticker": "T", "date": PICKED, "kind": "burst", "entry_ref": 100.0, "entry_high": 102.0,
+            "entry_low": 98.0, "stop": 96.0, "shares": 10, **over}
+
+
+def _walk(*ohlc, shares: int = 10, kind: str = "burst", regime: str = "green") -> dict:
+    """The model's walk from a fill at 100 with the stop at 96: its levels are 108, 110 and 120."""
+    return plan.follow({"ticker": "T", "date": PICKED, "kind": kind, "entry_ref": 100.0, "stop": 96.0,
+                        "shares": shares}, _bars(*ohlc), regime)
+
+
+def _events(walk: dict, day: int | None = None) -> list[tuple]:
+    return [(e["event"], e["price"]) for e in walk["events"] if day is None or e["day"] == day]
+
+
+QUIET = (100.5, 101.0, 99.5, 100.6)                    # a first day that reaches no level and closes over the fill
+
+
+def _up(k: int) -> tuple:
+    """A later quiet day, each a little higher than the last, so no raised stop is reached."""
+    return (100.6 + 0.3 * k, 101.2 + 0.3 * k, 99.8 + 0.3 * k, 101.0 + 0.3 * k)
+
+
+def _run(days: int) -> tuple:
+    """``days`` quiet sessions from the fill: no level reached, no stop reached."""
+    return (QUIET,) + tuple(_up(k) for k in range(days - 1))
+
+
+def test_a_daily_bar_books_a_fill_only_at_an_open_inside_the_ticket():
+    entry_day, known = tp("entry_day"), FULL["rules"]["record"]["known_fill"]
+    assert lines_of(FULL, "fills")[0] == ("How the record decides whether a published ticket filled (record.fill(), "
+                                          "record.replay()). It is a model, not a brokerage record.")
+    said = items(FULL, "fills")
+    assert said[0] == (f"Day {entry_day} opens at or over the buy stop and at or under the limit: filled at that open "
+                       f"({known}). This assumes the buy order was already resting at the broker before the open.")
+    assert said[1] == (f"Day {entry_day} never reaches the buy stop, or opens over the limit and never trades back to "
+                       "it: not filled.")
+    assert known == record.KNOWN_FILL
+    pick = _ticket()
+    day = lambda o, h, l, c: _bars((o, h, l, c))[0]
+    assert record.fill(pick, day(100.0, 101.0, 99.5, 100.5))[:2] == ("filled", 100.0)       # at the buy stop
+    assert record.fill(pick, day(102.0, 103.0, 101.5, 102.5))[:2] == ("filled", 102.0)      # at the limit
+    assert record.fill(pick, day(99.0, 99.99, 98.5, 99.5))[0] == record.NOT_FILLED          # never reaches it
+    assert record.fill(pick, day(102.01, 103.0, 102.01, 102.5))[0] == record.NOT_FILLED     # over, never back
+    back = record.fill(pick, day(102.01, 103.0, 102.0, 102.5))                              # traded back to it
+    assert back[0] == record.UNCERTAIN and back[3] == "open_above_limit"
+    # a model, not a brokerage record: a filled plan is walked from that open
+    row = record.replay(pick, _bars((100.4, 101.0, 99.5, 100.6)))
+    assert row["entry_ref"] == 100.4 and row["status"] == "hold" and row["fill"].startswith("filled at the open")
+
+
+def test_a_day_that_reaches_the_buy_stop_later_is_read_from_its_minutes():
+    from src import intraday
+    from tests.test_intraday import LEVELS, day, obj, pick
+    rules = FULL["rules"]["intraday"]
+    window, entry_day = rules["window_minutes"], tp("entry_day")
+    assert items(FULL, "fills")[2] == (
+        f"Day {entry_day} opens under the buy stop and reaches it later: that session's {rules['timeframe']} bars "
+        f"({rules['feed']} feed, {rules['adjustment']}-adjusted) are read ({rules['policy']}, version "
+        f"{rules['version']}; the record's fill rule {FULL['rules']['record']['intraday_fill']}). The earliest minute "
+        f"within {window} minutes of the open whose high reaches the buy stop fills at it, or at that minute's open "
+        "when it opened over it; no such minute means not filled, however far the day went later. A crossing minute "
+        "that opened over the limit buys nothing at its open: the plan is not filled when no minute from it to the "
+        "window's end trades back to the limit, and uncertain when a minute does. A crossing minute that opened "
+        "under the buy stop and also traded down to the stop is uncertain. Each such plan carries the reason "
+        f"{intraday.MINUTE_ORDER}. Minutes that are missing, another session's, or that do not reproduce the daily "
+        f"bar are not used, and the day stays as the daily bar left it. Only the reasons "
+        f"{', '.join(rules['resolvable'])} are read again, at most {rules['max_picks_per_run']} plans a run, each "
+        f"when its session's close plus {rules['holdback_minutes']} minutes has passed.")
+    assert {f"intraday.{k}": v for k, v in rules.items()} == intraday.RULES
+    assert window == plan.ENTRY_WINDOW_MINUTES
+    trigger, limit, stop = LEVELS["trigger"], LEVELS["limit"], LEVELS["stop"]
+    first = (0, 99.0, 99.5, 98.9, 99.4)
+    read = lambda rows, bar: intraday.resolve(LEVELS, obj(rows), day(*bar))
+    # the earliest crossing minute fills at the buy stop, or at its own open when it opened over it
+    at = read([first, (5, 99.6, 100.1, 99.5, 100.0), (9, 100.2, 100.9, 100.1, 100.8)], (99.0, 100.9, 98.9, 100.8))
+    assert at[:2] == (intraday.FILLED, trigger)
+    over = read([first, (5, 100.4, 100.6, 100.3, 100.5)], (99.0, 100.6, 98.9, 100.5))
+    assert over[:2] == (intraday.FILLED, 100.4)
+    # within the window: its last minute fills, the minute after it does not, however far the day went later
+    for offset, status in ((window - 1, intraday.FILLED), (window, intraday.NOT_FILLED)):
+        got = read([first, (offset, 99.6, 105.0, 99.5, 104.0)], (99.0, 105.0, 98.9, 104.0))
+        assert got[0] == status, offset
+    # a crossing minute that opened over the limit: not filled, unless a minute to the window's end trades back
+    gapped = (5, limit + 0.5, limit + 1.0, limit + 0.4, limit + 0.8)
+    assert read([first, gapped], (99.0, limit + 1.0, 98.9, limit + 0.8))[0] == intraday.NOT_FILLED
+    back = read([first, gapped, (10, limit + 0.6, limit + 0.7, limit, limit + 0.1)], (99.0, limit + 1.0, 98.9, limit + 0.1))
+    assert (back[0], back[3]) == (intraday.UNCERTAIN, intraday.MINUTE_ORDER)
+    late = read([first, gapped, (window, limit + 0.6, limit + 0.7, limit, limit + 0.1)],
+                (99.0, limit + 1.0, 98.9, limit + 0.1))
+    assert late[0] == intraday.NOT_FILLED                                             # back only after the window
+    # a crossing minute that opened under the buy stop and also traded down to the stop
+    down = read([first, (5, 99.6, 100.1, stop, 97.0)], (99.0, 100.1, stop, 97.0))
+    assert (down[0], down[3]) == (intraday.UNCERTAIN, intraday.MINUTE_ORDER)
+    # minutes that are missing, another session's or not the daily bar's are not used
+    assert intraday.resolve(LEVELS, None, day(99.0, 100.9, 98.9, 100.8)) is None
+    assert read([first, (5, 99.4, 99.8, 99.2, 99.6)], (99.0, 100.9, 98.9, 100.8)) is None
+    other = {**obj([first, (5, 99.6, 100.1, 99.5, 100.0)]), "session": "2026-09-03"}
+    assert intraday.resolve(LEVELS, other, day(99.0, 100.1, 98.9, 100.0)) is None
+    # only those reasons are read again: an open over the limit stays as the daily bar left it
+    p = pick()
+    bars = [day(limit + 0.5, limit + 1.0, limit - 0.5, limit + 0.2)]
+    row = record.replay(p, bars, minutes=obj([(0, limit + 0.5, limit + 1.0, limit - 0.5, limit + 0.2)], p))
+    assert (row["status"], row["uncertainty"]) == (record.UNCERTAIN, "open_above_limit")
+    assert "minute_evidence" not in row and "open_above_limit" not in rules["resolvable"]
+    resolved = record.replay(p, [day(99.0, 100.9, 98.9, 100.8)],
+                             minutes=obj([first, (5, 99.6, 100.1, 99.5, 100.0), (9, 100.2, 100.9, 100.1, 100.8)], p))
+    assert resolved["status"] == "hold" and resolved["entry_ref"] == trigger and resolved["minute_evidence"]
+    # each when its session's close plus the hold-back has passed
+    from src import sessions
+    session = intraday.entry_session(p)
+    close = sessions.hours(session)[1]
+    hold = timedelta(minutes=rules["holdback_minutes"])
+    assert intraday.complete(session, close + hold) is True
+    assert intraday.complete(session, close + hold - timedelta(minutes=1)) is False
+    with edited(FULL, ("rules", "intraday")):          # a record from before the minute bars
+        assert items(FULL, "fills")[2] == (
+            "This record's rules archive no intraday family: the minute-bar reading of the entry day did not exist "
+            "when it was made. A day that opened under the buy stop and reached it later stays uncertain.")
+
+
+def test_what_stays_uncertain_is_the_codes_own_reasons_and_holds_its_slot():
+    from src import intraday
+    last = tp("final_exit_day")
+    assert line(FULL, "fills", "What stays uncertain") == (
+        "What stays uncertain, by its reason in the code as it stands. Uncertain means no fill and no R; the plan "
+        f"still holds its slot until its {last}-day window ends.")
+    assert table(FULL, "fills", "Why a fill is uncertain") == [[k, v] for k, v in record.UNCERTAIN_WORDS.items()]
+    assert tuple(record.UNCERTAIN_WORDS) == record.UNCERTAIN_REASONS
+    pick = _ticket()
+    day = lambda o, h, l, c: _bars((o, h, l, c))[0]
+    daily = {"trigger_timing": (99.0, 100.5, 98.5, 100.2),       # reached the trigger after the open
+             "stop_sequence": (99.0, 100.5, 96.0, 97.0),         # ... with the day's low under the stop
+             "open_above_limit": (102.5, 103.0, 101.5, 102.2),   # opened above the limit, traded back under it
+             "open_below_skip": (97.9, 100.5, 97.5, 100.2)}      # opened under the skip line, recovered through
+    for reason, bar in daily.items():
+        status, price, _, why = record.fill(pick, day(*bar))
+        assert (status, price, why) == (record.UNCERTAIN, None, reason)
+    assert set(daily) | {intraday.MINUTE_ORDER} == set(record.UNCERTAIN_WORDS)
+    row = record.replay(pick, _bars(daily["trigger_timing"], QUIET, QUIET))
+    assert row["status"] == record.UNCERTAIN and row["fill"] is not None and row["exit_price"] is None
+    assert record.r_multiple(row, pick["stop"]) is None and not any("shares" in e for e in row["events"])   # no R
+    assert record.UNCERTAIN in allocation.OCCUPIED_STATUSES                           # it holds its slot
+    held = allocation.reservation([{**row, "shares": 10, "entry_ref": 100.0}], plan.Account())
+    assert held["open_positions"] == 1
+    assert record.OPEN_PLAN_SESSIONS == plan.FINAL_EXIT_DAY == last                  # until its window ends
+
+
+# ---------------------------------------------------------------------- the exits ----
+EXIT_TABLE = "The exit rules"
+#: the page's names for a ticket's own prices, and what they are for a fill at 100 with the stop at 96
+EXIT_NAMES = {"the sell-half level": "$108.00", "the abnormal-close level": "$110.00", "the gap-exit level": "$120.00",
+              "the ticket's stop price": "$96.00", "the fill": "$100.00"}
+
+
+def test_the_exit_table_is_the_plans_own_rules_with_the_records_numbers():
+    rows = table(FULL, "exits", EXIT_TABLE)
+    assert [row[0] for row in rows] == [rule["key"] for rule in plan.EXIT_RULES]
+    assert [row[3] for row in rows] == [rule["source"] for rule in plan.EXIT_RULES]
+    assert tables(section_html(FULL, "exits"))[EXIT_TABLE][0] == ["rule", "when", "then", "source"]
+    # what a real ticket prints for the same rules, with its own prices where the page names a level
+    ticket = plan.exit_schedule(100.0, 96.0)
+    assert [step["key"] for step in ticket] == [row[0] for row in rows]
+    for row, step in zip(rows, ticket):
+        when, then = row[1], row[2]
+        for name, price in EXIT_NAMES.items():
+            when, then = when.replace(name, price), then.replace(name, price)
+        assert (when, then) == (step["when"], step["rule"]), row[0]
+    levels = plan.exit_levels(100.0)
+    assert (levels["sell_half"], levels["abnormal"], levels["gap_exit"]) == (
+        100 + tp("sell_half_pct"), 100 + tp("abnormal_day_pct"), 100 + tp("gap_exit_pct")) == (108.0, 110.0, 120.0)
+    # the record's numbers, each in its own place
+    by_key = {row[0]: row for row in rows}
+    assert f"(+{tp('sell_half_pct'):g}% from the fill)" in by_key["sell_half_8pct"][1]
+    cents = lambda key: f"{round(tp(key) * 100):d}"
+    assert f"{cents('trail_cents')}-{cents('trail_cents_max')} cents under that day's high" in by_key["sell_half_8pct"][2]
+    assert f"(+{tp('abnormal_day_pct'):g}%)" in by_key["abnormal_10pct"][1]
+    assert f"(+{tp('gap_exit_pct'):g}%)" in by_key["gap_20pct"][1]
+    assert by_key["entry_day_low"][1] == f"the close of day {tp('entry_day')}"
+    assert by_key["day3_sell_half"][1] == f"day {tp('sell_half_day')} close"
+    assert by_key["day3_no_progress"][1] == f"day {tp('no_progress_day')} closes at or below the fill"
+    assert by_key["trail_after_day3"][1] == f"from the close of day {tp('trail_from_day')}"
+    assert by_key["day5_exit"][1] == f"day {tp('final_exit_day')} close"
+    assert f"before day {tp('no_breakeven_before_day')} just because it is green" in by_key["no_breakeven"][2]
+    told = {"sell_half_pct": 7.5, "abnormal_day_pct": 11.0, "gap_exit_pct": 19.0, "trail_cents": 0.3,
+            "trail_cents_max": 0.6, "entry_day": 2, "sell_half_day": 4, "no_progress_day": 6, "trail_from_day": 7,
+            "final_exit_day": 9, "no_breakeven_before_day": 8}
+    with edits(FULL, *[(("rules", "plan", key), value) for key, value in told.items()]):
+        moved = {row[0]: row for row in table(FULL, "exits", EXIT_TABLE)}
+        assert "(+7.5% from the fill)" in moved["sell_half_8pct"][1] and "30-60 cents" in moved["sell_half_8pct"][2]
+        assert "(+11%)" in moved["abnormal_10pct"][1] and "(+19%)" in moved["gap_20pct"][1]
+        assert [moved[k][1] for k in ("entry_day_low", "day3_sell_half", "day3_no_progress", "trail_after_day3",
+                                      "day5_exit")] == ["the close of day 2", "day 4 close",
+                                                        "day 6 closes at or below the fill",
+                                                        "from the close of day 7", "day 9 close"]
+        assert "before day 8 just" in moved["no_breakeven"][2] and "the +7.5% raise above" in moved["no_breakeven"][2]
+    marks = "; ".join(f"{k}: {v}" for k, v in sp.SOURCE_MARKS.items())
+    assert line(FULL, "exits", "Source marks:") == (
+        f"Source marks: {marks}. Each level is measured from the booked fill, the price the model's walk takes as "
+        "its entry. The table's words are plan.EXIT_RULES as written, including the figures its third-party rule "
+        "quotes.")
+    # measured from the booked fill: a plan filled over its buy stop takes its levels from the fill
+    row = record.replay(_ticket(), _bars((101.0, 109.1, 100.5, 108.0)))
+    assert row["entry_ref"] == 101.0 and ("sell_half", round(101.0 * 1.08, 2)) in _events(row)
+
+
+#: the walk's steps, in the page's order, each as the page words it
+WALK_WORDS = (
+    ("expired", "a session after the final day finds the plan expired"),
+    ("stop_at_open", "an open at or under the stop: stopped at the open, which can be well under the stop"),
+    ("gap_20pct", "an open at or over the gap-exit level: the whole position sold at the open"),
+    ("stop_intraday", "a low at or under the stop: stopped at the stop (the stop wins over any later level that day)"),
+    ("sell_half_8pct", "a high at or over the sell-half level, once: half sold at that level (or the open, if "
+                       "higher), and the stop raised under the day's high"),
+    ("abnormal_10pct", "a close at or over the abnormal-close level: the stop raised under the day's high; the model "
+                       "sells nothing on it"),
+    ("day3_no_progress", "on the no-progress day, a close at or under the fill: the whole position exits at the close"),
+    ("day3_sell_half", "on the sell-half day, half not yet sold: half sold at the close"),
+    ("entry_day_low", "at the close of the entry day the stop rises to that day's low when it is higher"),
+    ("trail_after_day3", "from the close of the trail day the stop rises to each day's low; it never moves down"),
+    ("day5_exit", "on the final day: the remainder sold at the close"),
+)
+
+
+def walk_items() -> list[str]:
+    said = items(FULL, "exits")
+    assert len(said) == len(WALK_WORDS)
+    return said
+
+
+def test_each_walk_step_books_what_its_words_say():
+    assert walk_items() == [f"{key}: {words}" for key, words in WALK_WORDS]
+    assert line(FULL, "exits", "The model's walk") == (
+        "The model's walk (plan.follow()) reads each session in this order, and the earliest step that closes the "
+        "position ends it:")
+    final, trail = plan.FINAL_EXIT_DAY, plan.TRAIL_CENTS
+    # expired: a session after the final day
+    late = _walk(*_run(final + 1))
+    assert late["status"] == "expired" and _walk(*_run(final))["status"] == "exit"
+    # stop_at_open: at or under the stop, at that open -- which can be well under the stop
+    for o in (96.0, 91.0):
+        w = _walk((o, 97.0, o - 0.5, 96.5))
+        assert (w["status"], _events(w)) == ("stopped", [("stopped_at_open", o)])
+    assert _walk((96.01, 97.0, 96.01, 96.5))["status"] != "stopped"
+    # gap_20pct: at or over the gap-exit level, the whole position at the open
+    gap = _walk((120.0, 125.0, 119.0, 124.0))
+    assert (gap["status"], _events(gap), gap["remaining"]) == ("exit", [("gap_exit", 120.0)], 0)
+    assert "gap_exit" not in [e for e, _ in _events(_walk((119.99, 119.99, 119.0, 119.5)))]
+    # stop_intraday: a low at or under the stop, at the stop; and the stop wins over a level the same bar reached
+    low = _walk((100.5, 101.0, 96.0, 100.0))
+    assert (low["status"], _events(low)) == ("stopped", [("stopped", 96.0)])
+    assert _walk((100.5, 101.0, 96.01, 100.0))["status"] != "stopped"
+    wins = _walk((100.5, 109.0, 95.0, 100.0))
+    assert (wins["status"], _events(wins)) == ("stopped", [("stopped", 96.0)])
+    # sell_half_8pct: at the level, or the open if higher; the stop raised under the day's high; and once
+    half = _walk((100.5, 108.0, 100.0, 107.0))
+    assert _events(half, 1)[:2] == [("sell_half", 108.0), ("stop_raised", round(108.0 - trail, 2))]
+    assert (half["sold"], half["remaining"], half["current_stop"]) == (5, 5, round(108.0 - trail, 2))
+    assert "sell_half" not in [e for e, _ in _events(_walk((100.5, 107.99, 100.0, 107.0)))]
+    opened = _walk((109.0, 109.5, 108.5, 109.2))
+    assert _events(opened, 1)[0] == ("sell_half", 109.0)
+    again = _walk((100.5, 108.5, 100.0, 108.2), (108.4, 109.0, 108.3, 108.9))
+    assert [e for e, _ in _events(again)].count("sell_half") == 1
+    # abnormal_10pct: the stop raised under the day's high, and nothing sold on it
+    abnormal = _walk((100.5, 108.5, 100.0, 108.2), (108.4, 111.0, 108.3, 110.0))
+    assert _events(abnormal, 2) == [("abnormal_day", 110.0)]
+    assert abnormal["current_stop"] == round(111.0 - trail, 2) and abnormal["sold"] == 5
+    under = _walk((100.5, 108.5, 100.0, 108.2), (108.4, 111.0, 108.3, 109.99))
+    assert _events(under, 2) == [] and under["current_stop"] == round(108.5 - trail, 2)
+    # day3_no_progress: a close at or under the fill on that day, the whole position at the close
+    flat = _walk(QUIET, _up(0), (100.5, 101.0, 99.9, 100.0))
+    assert (flat["status"], _events(flat, 3), flat["remaining"]) == ("exit", [("no_progress", 100.0)], 0)
+    # day3_sell_half: half not yet sold, at the close
+    third = _walk(QUIET, _up(0), (100.5, 101.0, 99.9, 100.01))
+    assert _events(third, 3)[0] == ("sell_half", 100.01) and third["sold"] == 5
+    sold = _walk((100.5, 108.5, 100.0, 108.2), (108.4, 108.6, 108.3, 108.5), (108.5, 108.8, 108.4, 108.6))
+    assert not [e for e, _ in _events(sold, 3) if e == "sell_half"]                    # already sold: not again
+    # entry_day_low: at the close of the entry day, to that day's low when it is higher
+    first = _walk(QUIET)
+    assert _events(first) == [("stop_raised_to_entry_low", QUIET[2])] and first["current_stop"] == QUIET[2]
+    assert "stop_raised_to_entry_low" not in [e for e, _ in _events(half)]            # the stop already sat higher
+    # trail_after_day3: from the close of the trail day, each day's low; never down
+    trailed = _walk(QUIET, (100.6, 101.2, 100.0, 101.0), (101.0, 102.0, 100.8, 101.8), (101.8, 103.0, 101.5, 102.5))
+    assert _events(trailed, 2) == [] and trailed["events"][-2:] == [
+        {"day": 3, "date": AFTER[2], "event": "stop_trailed", "price": 100.8},
+        {"day": 4, "date": AFTER[3], "event": "stop_trailed", "price": 101.5}]
+    stops = [e["price"] for e in trailed["events"] if e["event"] in ("stop_raised_to_entry_low", "stop_trailed")]
+    assert stops == sorted(stops) and plan.TRAIL_FROM_DAY == 3
+    # day5_exit: the remainder at the close
+    done = _walk(*_run(final))
+    assert (done["status"], _events(done, final)[-1], done["remaining"]) == ("exit", ("day5_exit", _run(final)[-1][3]), 0)
+
+
+def test_the_walk_applies_its_steps_in_the_order_the_page_lists():
+    order = [key for key, _ in WALK_WORDS]
+    assert [key for key, _ in sp.WALK] == order
+    final = plan.FINAL_EXIT_DAY
+    # a bar that meets an earlier step and a later one is booked by the earlier
+    cases = (
+        ("expired", "stop_at_open", _walk(*_run(final), (90.0, 91.0, 89.0, 90.5)), None),
+        ("stop_at_open", "sell_half_8pct", _walk((95.0, 130.0, 94.0, 125.0)), "stopped_at_open"),
+        ("gap_20pct", "stop_intraday", _walk((121.0, 122.0, 95.0, 96.5)), "gap_exit"),
+        ("stop_intraday", "sell_half_8pct", _walk((100.5, 109.0, 96.0, 100.0)), "stopped"),
+        ("day3_no_progress", "day3_sell_half", _walk(QUIET, _up(0), (100.5, 101.0, 99.9, 99.95)), "no_progress"),
+    )
+    for earlier, later, walked, event in cases:
+        assert order.index(earlier) < order.index(later)
+        if event is None:
+            assert walked["status"] == "expired" and "stopped_at_open" not in [e for e, _ in _events(walked)]
+        else:
+            assert [e for e, _ in _events(walked) if e != "stop_raised_to_entry_low"][-1] == event, (earlier, later)
+            assert walked["remaining"] == 0
+    # steps that do not close the position follow one another inside a bar, in the page's order
+    same_bar = _walk((100.5, 111.0, 100.0, 110.5))
+    assert [e for e, _ in _events(same_bar, 1)] == ["sell_half", "stop_raised", "abnormal_day"]
+    assert order.index("sell_half_8pct") < order.index("abnormal_10pct") < order.index("entry_day_low")
+    third = _walk(QUIET, (100.6, 101.2, 100.0, 101.0), (101.0, 102.0, 100.8, 101.8))
+    assert [e for e, _ in _events(third, 3)] == ["sell_half", "stop_trailed"]
+    assert order.index("day3_sell_half") < order.index("trail_after_day3") < order.index("day5_exit")
+    last = _walk(*_run(final))
+    assert [e for e, _ in _events(last, final)] == ["stop_trailed", "day5_exit"]
+
+
+def test_a_position_of_one_share_is_sold_whole_and_an_odd_one_sells_the_larger_half():
+    said = line(FULL, "exits", "Every sale is whole shares")
+    assert said == (
+        "Every sale is whole shares, so a position of one share cannot be halved: the half-sale step sells it all, "
+        "and the same bars can give a different R at a different size. On a red night the instruction of a plan "
+        f"still held gains the words {plan.RED_CLAUSE}; the model moves no stop and books no sale for them. A "
+        "setting-up plan is walked the same way.")
+    day = (100.5, 108.5, 100.0, 108.2)
+    assert [_walk(day, shares=n)["sold"] for n in (1, 2, 3, 5, 10)] == [1, 1, 2, 3, 5]
+    one = _walk(day, shares=1)
+    assert (one["status"], one["remaining"], _events(one)) == ("exit", 0, [("sell_half", 108.0)])
+    # the same bars, another size, another R
+    bars = (day, (108.4, 108.6, 108.3, 108.5), (108.5, 108.8, 108.4, 108.6), (108.6, 108.9, 108.45, 108.6),
+            (108.6, 109.0, 108.5, 108.8))
+    results = {n: record.r_multiple(_walk(*bars, shares=n), 96.0) for n in (1, 2, 3)}
+    assert None not in results.values() and len(set(results.values())) == 3, results
+    # a red night adds its words to a held plan's instruction and moves nothing
+    green, red = _walk(QUIET, regime="green"), _walk(QUIET, regime="red")
+    assert red["instruction"] == f"{green['instruction']} {plan.RED_CLAUSE}"
+    assert {k: v for k, v in red.items() if k not in ("instruction", "regime")} == \
+        {k: v for k, v in green.items() if k not in ("instruction", "regime")}
+    stopped = _walk((95.0, 96.0, 94.0, 95.5), regime="red")
+    assert plan.RED_CLAUSE not in stopped["instruction"]                               # a plan still held, and no other
+    # a setting-up plan is walked the same way once its buy stop is reached
+    for bars_ in ((day,), (QUIET, _up(0), (100.5, 101.0, 99.9, 100.0))):
+        burst, coil = _walk(*bars_), _walk(*bars_, kind="anticipation")
+        assert burst["events"] == coil["events"] and burst["status"] == coil["status"]
+
+
+def test_the_break_even_rule_is_attributed_to_the_third_party_that_measured_it():
+    shares = FULL["rules"]["ep_9m"]["min_volume"]
+    assert line(FULL, "exits", "Attribution.") == (
+        "Attribution. no_breakeven is a third party's measurement, theStrat Lab EP9M backtest, of a different setup "
+        f"(the episodic pivot on at least {shares:,} shares), carried over by this build and not validated on bursts "
+        "here.")
+    third = [rule for rule in plan.EXIT_RULES if rule["source"] == "T"]
+    assert [rule["key"] for rule in third] == ["no_breakeven"] and "theStrat Lab EP9M backtest" in third[0]["rule"]
+    assert shares == scans.EP9M_MIN_VOLUME
+    # the model's walk has no such step: a green second day moves no stop to the fill
+    walked = _walk(QUIET, (100.6, 103.0, 100.4, 102.8))
+    assert walked["current_stop"] == QUIET[2] < 100.0 and "no_breakeven" not in [key for key, _ in sp.WALK]
+
+
+# ------------------------------------------------------------------------ at a stop ----
+def test_what_the_model_books_at_a_stop():
+    entry_day = tp("entry_day")
+    lines = lines_of(FULL, "stops")
+    assert lines[0] == (
+        "The stop on a ticket is a stop-market order. A real order fills at whatever the market gives after it is "
+        "touched; the model does not know that price and books either of these (plan.follow()), and "
+        "record.r_multiple() turns the sales into R:")
+    assert items(FULL, "stops") == [
+        "A session that opens at or under the stop is booked out at that open; the loss is then larger than the "
+        "ticket's risk.",
+        "A session whose low reaches the stop, after an open above it, is booked out at exactly the stop price. "
+        "Slippage past the stop inside the day is not modelled, so a plan filled at the open and stopped the same "
+        "day always reads exactly minus one R.",
+        "The stop wins inside a bar: a bar that reached the stop and a sale level alike is booked as stopped.",
+        "A stop raised by an exit step can sit above the fill, so a plan can be stopped at a gain.",
+        f"A day {entry_day} that opened under the buy stop, reached it, and also reached the stop is uncertain unless "
+        "its minute bars can order them."]
+    assert lines[-2] == ("The daily brief's model record reads every stopped ticket as booked, at that session's "
+                         "close and at its low. The close and the low are bounds, not results.")
+    pick = _ticket()
+    # opened at or under the stop on a later day: booked at that open, a loss larger than the ticket's risk
+    gapped = record.replay(pick, _bars((100.0, 101.0, 99.5, 100.5), (94.0, 95.0, 93.0, 94.5)))
+    assert (gapped["status"], gapped["exit_price"]) == ("stopped", 94.0)
+    assert record.r_multiple(gapped, pick["stop"]) == round((94.0 - 100.0) / (100.0 - 96.0), 2) < -1
+    # filled at the open and stopped the same day: exactly the stop, exactly minus one R, however low the day went
+    for open_, low in ((100.0, 96.0), (101.5, 90.0), (102.0, 95.99)):
+        same = record.replay(pick, _bars((open_, open_ + 0.5, low, low + 0.2)))
+        assert (same["status"], same["exit_price"]) == ("stopped", 96.0)
+        assert record.r_multiple(same, pick["stop"]) == -1.0, (open_, low)
+    # the stop wins inside a bar
+    alike = record.replay(pick, _bars((100.0, 109.0, 96.0, 100.0)))
+    assert alike["status"] == "stopped" and "sell_half" not in [e for e, _ in _events(alike)]
+    # a stop raised by an exit step can sit above the fill: stopped at a gain
+    gain = record.replay(pick, _bars((100.0, 108.5, 99.8, 108.2), (108.4, 108.5, 107.0, 107.5)))
+    raised = round(108.5 - plan.TRAIL_CENTS, 2)
+    assert (gain["status"], gain["exit_price"]) == ("stopped", raised) and raised > gain["entry_ref"]
+    assert record.r_multiple(gain, pick["stop"]) > 0
+    # opened under the buy stop, reached it, and also reached the stop: uncertain, unless the minutes order them
+    from src import intraday
+    from tests.test_intraday import day as minute_day, obj, pick as minute_pick
+    both = record.fill(pick, _bars((99.0, 100.5, 95.5, 96.5))[0])
+    assert (both[0], both[3]) == (record.UNCERTAIN, "stop_sequence") and "stop_sequence" in intraday.RESOLVABLE
+    p = minute_pick()
+    bar = minute_day(99.0, 100.6, 95.5, 96.5)
+    assert record.replay(p, [bar])["status"] == record.UNCERTAIN
+    ordered = record.replay(p, [bar], minutes=obj([(0, 99.0, 99.5, 98.9, 99.4), (5, 99.6, 100.6, 99.5, 100.2),
+                                                   (60, 100.2, 100.3, 95.5, 96.5)], p))
+    assert (ordered["status"], ordered["exit_price"]) == ("stopped", p["stop"])     # the fill came first: stopped
+    assert record.r_multiple(ordered, p["stop"]) == -1.0
