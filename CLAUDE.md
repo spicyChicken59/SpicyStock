@@ -16469,7 +16469,7 @@ ledger are untouched. No run, mail, dispatch or provider call.
   not. Its crons are 03:07, 05:07, 07:07 and 09:07 UTC daily and 16:07 UTC
   on weekdays.
 
-**Three reviews by execution, every finding reproduced before it was fixed.**
+**Five reviews by execution, every finding reproduced before it was fixed.**
 - Round 1, four lenses (timing, scheduler, words, tests): 37 findings, 2
   high. A second dispatcher outage inside a week was never mailed, and one
   transport error in the listing aborted the whole watch before any alert.
@@ -16481,12 +16481,34 @@ ledger are untouched. No run, mail, dispatch or provider call.
 - Two are documented and not changed. The 9:45 PM ET rule needs a readable
   listing on the 9:50 PM ET run. An empty ledger holds the listing's own
   alert back one more run.
+- Round 4, one lens, after a usage limit stopped the others: every round-3
+  finding closed, 4 low findings and 5 leads, all real. A dispatcher tick
+  that overran its minute at 8:28 skipped the 8:29 tick, the last before the
+  open (`ds.pause()` now). A slot dispatch still queued cleared a standing
+  key (`on_time_finished` now).
+- Round 5, the owner's inbox simulated for two weeks with no dispatcher
+  deployed, which is the real state: 3 medium and 6 low findings.
+  - The per-session "evening run has not started" alert was mailed on 40 of
+    99 simulated nights, each under a new key. It is raised now only while
+    one of the dispatcher's evening starts is in the last
+    `DISPATCHER_SEEN_DAYS` (3) of the listing. After the fix: 0 of 99, and 36
+    messages where there were 75.
+  - A digest's subject led with the weekly standing key and hid the session
+    alert. Session alerts come first now, and the standing keys are mailed
+    together.
+  - A receipt replaced after the window read as no check landed. It is
+    `replaced` now, with no alert.
 
-**Mutation pass over the last round**, each mutant in a detached worktree,
-judged by the seven monitoring test files: 74 mutants, 73 dead and 1
-equivalent (a weekend clause the session rule below it repeats). Seven
-survivors along the way were missing cases, and each has its case now. The
-control survives.
+**Mutation passes over the last three rounds**, each mutant in a detached
+worktree, judged by the seven monitoring test files:
+- round 3: 74 mutants, 73 dead and 1 equivalent (a weekend clause the
+  session rule below it repeats). Seven survivors along the way were missing
+  cases, and each has its case now;
+- round 4: 32 mutants, all dead;
+- round 5: 36 mutants, all dead, the inbox reviewer's four survivors among
+  them.
+
+The control survives every pass.
 
 **Known limits.**
 - With GitHub's crons alone the morning alert cannot arrive before the open.
@@ -16494,6 +16516,13 @@ control survives.
   Nothing outside GitHub watches the watch until then.
 - A watch dispatched at its last tick can read `main` before a check that
   has just finished. Its alert names that run and says to read `main`.
+- The dispatcher is read as in use for the evening from the listing's last 3
+  days, because one page of the listing does not hold 10. A dispatcher that
+  stops is read as in use for three more nights. A hand dispatch with
+  `only_if_unpublished` inside an evening slot reads as the dispatcher's.
+- On the dispatcher's first days, before any of its evening starts is
+  listed, a missed first start is not mailed at 6:50 PM ET. The
+  `not_published` deadline is the first alert.
 - An earlier builder's probe made three read-only requests to the real
   Actions run listing with the sandbox's token. Nothing was written. Every
   run since used no token and a dead proxy.
