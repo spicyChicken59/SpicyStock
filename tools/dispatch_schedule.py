@@ -53,12 +53,26 @@ most once each, barring two copies asking in the same second, or a restart
 before a dispatch it made is listed.
 
     python tools/dispatch_schedule.py plan --day 2026-11-20    # the day's slots, no network
+    python tools/dispatch_schedule.py check                    # the token check alone: one read-only Actions call
     python tools/dispatch_schedule.py tick [--now ISO] [--state FILE]
     python tools/dispatch_schedule.py loop [--state FILE]      # a tick every minute (Railway), its ledger in memory
 
+Before its first tick ``loop`` checks its token (``token_check()``): one
+read-only Actions call, the workflow ``TOKEN_CHECK_WORKFLOW`` read through
+``GET /repos/{repository}/actions/workflows/{file}``. It logs ``token ok`` on
+HTTP 200, or ``HTTP <status>`` and nothing of the token or the answer. On 401
+(a token GitHub does not accept), 403 (one without Actions read on this
+repository) or 404 (one not granted this repository) it waits
+``REFUSED_PAUSE_SECONDS`` and exits 2, so Railway's restart logs the failure
+once a minute rather than in a tight loop. Any other status or a transport
+fault is logged and the loop starts anyway: each tick names its own failures.
+
 Exit codes: 0 every due slot was started or was already started (or none
-was due); 1 a dispatch or a listing failed (named by its status); 2 the
-configuration is refused (no token, a clock without an offset).
+was due), or the token check answered 200; 1 a dispatch or a listing
+failed (named by its status), or the token check could not be answered
+(another status, a transport fault); 2 the configuration is refused (no
+token, a clock without an offset, a token the check is refused with 401,
+403 or 404).
 """
 from __future__ import annotations
 
@@ -132,6 +146,14 @@ DUE_MINUTES = 30
 TICK_SECONDS = 60
 TIMEOUT_SECONDS = 30
 TOKEN_ENV = "GITHUB_TOKEN"
+#: The startup check reads this workflow (``GET .../actions/workflows/<file>``): one read-only call that needs the
+#: same Actions permission on the same repository the dispatches do, and starts nothing.
+TOKEN_CHECK_WORKFLOW = "evening.yml"
+#: The statuses that mean the token itself will not do: 401 not accepted, 403 no Actions read on the repository,
+#: 404 not granted the repository (GitHub answers a repository a token cannot see as absent).
+TOKEN_REFUSED = frozenset({401, 403, 404})
+#: How long ``loop`` waits before it exits on a refused token, so a restarting service asks once a minute.
+REFUSED_PAUSE_SECONDS = 60
 
 EXIT_OK, EXIT_FAILED, EXIT_REFUSED = 0, 1, 2
 
@@ -304,6 +326,12 @@ class GitHub:
             out.append(kept)
         return out
 
+    def check_token(self) -> int:
+        """The status of one read-only Actions call (``TOKEN_CHECK_WORKFLOW``'s own record); nothing of the
+        answer is read or kept."""
+        status, _ = self.send("GET", f"/repos/{self.repository}/actions/workflows/{TOKEN_CHECK_WORKFLOW}")
+        return status
+
     def dispatch(self, slot: Slot) -> None:
         status, _ = self.send("POST", f"/repos/{self.repository}/actions/workflows/{slot.workflow}/dispatches",
                               {"ref": REF, "inputs": dict(slot.inputs)})
@@ -449,6 +477,39 @@ def loop(github: GitHub, state_path: Path | None = None, turns: int | None = Non
         turns = None if turns is None else turns - 1
 
 
+def token_check(github: GitHub) -> int:
+    """Ask GitHub once whether the token will do, and log what it said: ``token ok`` on 200, ``HTTP <status>``
+    otherwise, a transport fault by its type alone; never the token, a header or the answer. Returns
+    ``EXIT_OK`` on 200, ``EXIT_REFUSED`` on a status in ``TOKEN_REFUSED``, ``EXIT_FAILED`` on anything else."""
+    try:
+        status = github.check_token()
+    except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as exc:
+        log.error("token check: not answered (%s)", type(exc).__name__)
+        return EXIT_FAILED
+    if status == 200:
+        log.info("token ok: Actions read on %s (HTTP 200)", github.repository)
+        return EXIT_OK
+    if status in TOKEN_REFUSED:
+        log.error("token check: HTTP %s: the token is refused; it needs Actions read and write on %s",
+                  status, github.repository)
+        return EXIT_REFUSED
+    log.error("token check: HTTP %s", status)
+    return EXIT_FAILED
+
+
+def start(github: GitHub, state_path: Path | None = None, sleep=None, run=None) -> int:
+    """The service's start (``loop``): the token check, then the loop. A refused token waits
+    ``REFUSED_PAUSE_SECONDS`` and returns ``EXIT_REFUSED`` without a tick; any other answer starts the loop,
+    whose ticks name their own failures. ``run`` is the loop (replaced in the tests)."""
+    sleep = sleep if sleep is not None else clock.sleep
+    run = run if run is not None else loop
+    if token_check(github) == EXIT_REFUSED:
+        sleep(REFUSED_PAUSE_SECONDS)
+        return EXIT_REFUSED
+    run(github, state_path)
+    return EXIT_OK
+
+
 def token_from(env: dict) -> str:
     token = (env.get(TOKEN_ENV) or "").strip()
     if not token:
@@ -462,6 +523,7 @@ def main(argv=None, env=None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     p_plan = sub.add_parser("plan", help="print one day's slots; no network")
     p_plan.add_argument("--day", required=True, type=date.fromisoformat)
+    sub.add_parser("check", help="check the token with one read-only Actions call, and start nothing")
     p_tick = sub.add_parser("tick", help="start every slot due now")
     p_tick.add_argument("--now", type=datetime.fromisoformat, default=None)
     p_tick.add_argument("--state", type=Path, default=None)
@@ -475,10 +537,11 @@ def main(argv=None, env=None) -> int:
                 print(f"{slot.at.isoformat()}  {slot.workflow}  {dict(slot.inputs)}")
             return EXIT_OK
         github = GitHub(token_from(env))
+        if args.command == "check":
+            return token_check(github)
         if args.command == "tick":
             return tick(_aware(args.now or datetime.now(timezone.utc)), github, args.state)
-        loop(github, args.state)                      # pragma: no cover - the service's own loop, for ever
-        return EXIT_OK                                # pragma: no cover
+        return start(github, args.state)
     except Refused as exc:
         log.error("refused: %s", exc)
         return EXIT_REFUSED

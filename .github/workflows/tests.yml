@@ -181,6 +181,36 @@ jobs:
             exit 1
           fi
 
+  docker:
+    # Both images from the repository root through the committed .dockerignore,
+    # which is how Railway builds them. The dispatcher's first Railway
+    # deployment failed at its first COPY on 29 November 2026
+    # ("/requirements-scheduler.txt": not found) because the context left the
+    # file out and nothing here built the image. tests/test_docker_context.py
+    # is the offline half of this check.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the morning host and the dispatcher from the repository root
+        run: |
+          set -euo pipefail
+          docker build -f Dockerfile -t spicystock-host:ci .
+          docker build -f deploy/scheduler/Dockerfile -t spicystock-scheduler:ci .
+      - name: Run the dispatcher's plan and its no-token refusal inside its image
+        run: |
+          set -euo pipefail
+          plan="$RUNNER_TEMP/plan.txt"
+          docker run --rm --entrypoint python spicystock-scheduler:ci \
+            tools/dispatch_schedule.py plan --day 2026-11-30 | tee "$plan"
+          test "$(wc -l < "$plan")" -eq 10
+          status=0
+          docker run --rm spicystock-scheduler:ci || status=$?
+          test "$status" -eq 2
+          docker run --rm --entrypoint python spicystock-host:ci -c "import src.morning_host"
+
   page:
     # ubuntu-latest became Ubuntu 26.04 by 30 October 2026, where Playwright
     # 1.56.1 refuses to install Chromium ("Playwright does not support chromium
