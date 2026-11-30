@@ -1907,3 +1907,33 @@ print(json.dumps([names, orders.live_ready(data), outside]))
                          "while the committed protocol record is not passed")
     else:
         assert names == [orders.FILE, orders.POSITIONS_FILE, orders.MORNING_FILE]
+
+
+def test_the_cross_check_rule_change_moves_the_rules_digest_and_leaves_the_on_time_count_unchanged(monkeypatch):
+    """Cross-check version 2 (block only on a contradiction of the sip bar, 29 November 2026) moves the rules
+    digest, so a record made under it cannot be read as one made under version 1. The gate's count of on-time
+    sessions reads no rule and no digest: the last record made under version 1, closed the evening after by a
+    record made under version 2, counts exactly as it would beside one made under version 1, and the run of ten
+    is neither reset nor shortened."""
+    from src import cross_check
+    v2_rules = copy.deepcopy(page("full")["rules"])                # the rules the pipeline archives tonight
+    v1_rules = copy.deepcopy(v2_rules)
+    v1_rules["cross_check"] = {k: v for k, v in v1_rules["cross_check"].items() if k != "block_rule"}
+    v1_rules["cross_check"]["version"] = 1
+    assert v2_rules["cross_check"]["version"] == cross_check.VERSION == 2
+    assert v2_rules["cross_check"]["block_rule"] == cross_check.SIP_CONTRADICTION
+    assert report.rules_version(v1_rules) != report.rules_version(v2_rules)
+    # the gate's own module reads no rules digest
+    assert "rules_version" not in inspect.getsource(gl) and "build_rules" not in inspect.getsource(gl)
+
+    ledger = [counted(d) for d in TEN[1:]]                        # nine counted sessions through 16 November
+
+    def evening(previous_rules):
+        prior = prior_with(ledger, session="2026-11-17")
+        prior["rules"] = copy.deepcopy(previous_rules)
+        return build(session="2026-11-18", previous=prior)
+    under_v1, under_v2 = evening(v1_rules), evening(v2_rules)
+    assert under_v1 == under_v2
+    assert (on_time(under_v2)["have"], on_time(under_v2)["met"]) == (gl.ON_TIME_SESSIONS, True)
+    assert [r["session"] for r in under_v2["ledger"]] == [*TEN[1:], "2026-11-17"]
+    assert all(r["counted"] for r in under_v2["ledger"])

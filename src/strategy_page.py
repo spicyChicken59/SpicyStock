@@ -1606,7 +1606,21 @@ def events(data: dict, r: Rules) -> str:
         parts.append(r.lacks("sec_flags", "the SEC filing flags"))
     parts.append(_tonight(_d(run.get("sec_flags")).get("sentence"), "this record carries no SEC flags sentence."))
     parts.append("<h3>The cross-check against another feed</h3>")
-    if r.has("cross_check"):
+    from src import cross_check
+    if r.has("cross_check") and r.rule("cross_check", "block_rule") == cross_check.SIP_CONTRADICTION:
+        # version 2: only a contradiction of the sip bar blocks; a difference past the tolerance is a flag
+        parts.append(
+            f"<p>For up to {_e(_g(r.rule('cross_check', 'max_names')))} tickets (version "
+            f"{_e(_g(r.rule('cross_check', 'version')))}), the signal-day bar is read again from the "
+            f"<code>{_e(_text(r.rule('cross_check', 'feed')))}</code> feed. A ticket is blocked in the handoff only "
+            "where that bar contradicts the record's (block rule <code>sip_contradiction</code>): a price outside "
+            "the record's high-low range, or more volume than the record's whole tape, which carries every trade "
+            "that venue prints. A price more than "
+            f"{_e(_pct(r.rule('cross_check', 'price_pct')))} off the record's bar, or a volume reading more than "
+            f"{_e(_pct(r.rule('cross_check', 'volume_pct')))} apart (compared as "
+            f"<code>{_e(_text(r.rule('cross_check', 'volume_basis')))}</code>), is recorded as a flag and blocks "
+            "nothing; a name with no comparable bar is held for a person's review.</p>")
+    elif r.has("cross_check"):
         parts.append(
             f"<p>For up to {_e(_g(r.rule('cross_check', 'max_names')))} tickets (version "
             f"{_e(_g(r.rule('cross_check', 'version')))}), the signal-day bar is read again from the "

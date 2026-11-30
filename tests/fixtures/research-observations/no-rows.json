@@ -7,20 +7,20 @@
   "previous_observation_sha256": null,
   "dry_run": false,
   "publication": {
-    "data_sha256": "3bddae80de0f13fd81347aaf80f7c2e092dce1d1e2be6d2efad2a622646fc6b7",
-    "context_sha256": "5568bd1e1faef25c8557dec01de111d8168e8994bcfa892112081b827e143a62",
+    "data_sha256": "b0ca0a7bdb357bdf29d47ed05adcb8dbde284c24e7ed1f87af698ef53cd48f51",
+    "context_sha256": "2513eae70a7b397be9a19b0c4f04c7af31b25e415d36061d8c1f77f62c05f72d",
     "run_id": "synthetic-stop-research-red",
-    "rules_version": "243de2175a75",
+    "rules_version": "a51f054c9598",
     "measured_session": "2026-10-09",
     "applicable_session": "2026-10-12",
     "published_at": "2026-10-09T22:30:00+00:00",
     "reader_projection_version": 1,
-    "reader_sha256": "6f0596ebc9e9c30afe5bdc3d1030374cc78bfea5fb39ab6987b9be12ed1fae6f"
+    "reader_sha256": "5fa4079ecb8710b0ffa0370d5b98520423625c69701ee1bc0835a65160f7b052"
   },
   "cohort": {
-    "receipt_sha256": "1ba04737cff757584b1ef2817220e145ec0ccdf568d20d02436f7cb2a95fecfe",
-    "bundle_sha256": "89b8b73345018e4342374f2c86d63a2eb50a1761afdc6f8c35232d2566957855",
-    "bundle_path": "stop-research/89b8b73345018e4342374f2c86d63a2eb50a1761afdc6f8c35232d2566957855.json",
+    "receipt_sha256": "f38341e2033ba00527df100e1b27f8e85851bd26b9ab9c1e7f7a9c82255081a1",
+    "bundle_sha256": "086aa19ac0f1d18f850f7dbe18eef2c7a4ba8c3a60a56d1a1621f1c676a3ba1e",
+    "bundle_path": "stop-research/086aa19ac0f1d18f850f7dbe18eef2c7a4ba8c3a60a56d1a1621f1c676a3ba1e.json",
     "bundle_bytes": 8610,
     "policy_id": "anticipation_stop_width_4_to_5_v1",
     "generated_at": "2026-10-10T12:00:00+00:00",

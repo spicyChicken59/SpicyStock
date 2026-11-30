@@ -290,7 +290,11 @@ The first two matter most. Read them twice.
 ### 2.10 The inputs are one source, read once, and they move
 
 - All prices come from one provider (Alpaca), split-adjusted daily bars,
-  read once at the run. Nothing cross-checks a close, a volume or a split.
+  read once at the run. The cross-check reads each ticket's signal-day bar
+  again from the same provider's single-venue iex feed; from 29 November
+  2026 it blocks a ticket only where that bar contradicts the main one (a
+  price outside its high-low range, or more volume than its whole tape) and
+  records a smaller difference as a flag. Nothing cross-checks a split.
   A session's volume can be revised after the run reads it: on 15 October
   2026 nearly every volume was about 10% short at the read.
 - Every night a few stocks have no bar yet (13 to 27 since mid-October).

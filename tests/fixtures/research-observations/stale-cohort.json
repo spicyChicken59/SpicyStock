@@ -18,9 +18,9 @@
     "reader_sha256": "f9282e9017559c7f0124ff72f30f831f2b622684be16b872a0da4b81941e24b3"
   },
   "cohort": {
-    "receipt_sha256": "1ba04737cff757584b1ef2817220e145ec0ccdf568d20d02436f7cb2a95fecfe",
-    "bundle_sha256": "89b8b73345018e4342374f2c86d63a2eb50a1761afdc6f8c35232d2566957855",
-    "bundle_path": "stop-research/89b8b73345018e4342374f2c86d63a2eb50a1761afdc6f8c35232d2566957855.json",
+    "receipt_sha256": "f38341e2033ba00527df100e1b27f8e85851bd26b9ab9c1e7f7a9c82255081a1",
+    "bundle_sha256": "086aa19ac0f1d18f850f7dbe18eef2c7a4ba8c3a60a56d1a1621f1c676a3ba1e",
+    "bundle_path": "stop-research/086aa19ac0f1d18f850f7dbe18eef2c7a4ba8c3a60a56d1a1621f1c676a3ba1e.json",
     "bundle_bytes": 8610,
     "policy_id": "anticipation_stop_width_4_to_5_v1",
     "generated_at": "2026-10-10T12:00:00+00:00",

@@ -77,7 +77,8 @@ SEC_KEYS = {"state", "reason", "filings", "filings_count"}
 EARNINGS_KEYS = {"verdict", "reason", "error", "placement", "projection", "observed", "sentence"}
 ITEMS_KEYS = {"status", "reason", "material", "material_count", "codes", "count", "unread", "after_hold",
               "unretained_material"}
-CROSS_KEYS = {"result", "reason", "differences"}
+#: a name's cross-check part under each cross-check version (``rules.cross_check.version``)
+CROSS_KEYS_BY_VERSION = {1: {"result", "reason", "differences"}, 2: set(cross_check.ROW_FIELDS)}
 SOURCE_KEYS = {"sha256", "bytes", "retrieved_at"}
 REQUEST_KEYS = {"sec", "sec_reused", "iex"}
 NOT_CHECKED = "not_checked"
@@ -268,13 +269,11 @@ def read_iex(client, tickers, session: date) -> dict:
 def _cross(name: dict, iex, frames, session: date) -> dict:
     ticker = name["ticker"]
     if not isinstance(iex, dict) or ticker not in iex.get("requested", ()):
-        return {"result": cross_check.UNKNOWN, "reason": NOT_CHECKED, "differences": None}
+        return cross_check.unknown(NOT_CHECKED)
     if iex["exception"] is not None:
-        return {"result": cross_check.UNKNOWN, "reason": f"iex_unavailable ({type(iex['exception']).__name__})",
-                "differences": None}
+        return cross_check.unknown(f"iex_unavailable ({type(iex['exception']).__name__})")
     if ticker in iex["dropped"]:
-        return {"result": cross_check.UNKNOWN, "reason": f"iex_unavailable ({IexBatchFailed.__name__})",
-                "differences": None}
+        return cross_check.unknown(f"iex_unavailable ({IexBatchFailed.__name__})")
     return cross_check.compare((frames or {}).get(ticker), iex["frames"].get(ticker), session)
 
 
@@ -314,7 +313,9 @@ def _sec_part(sr: dict) -> dict:
 
 
 def _cross_part(cross: dict) -> dict:
-    return {"result": cross["result"], "reason": cross["reason"], "differences": cross["differences"]}
+    """A name's cross-check reading as the row keeps it: the fields its version writes (``cross_check.ROW_FIELDS``
+    from version 2 on; result, reason and differences under version 1)."""
+    return {k: cross[k] for k in cross_check.ROW_FIELDS if k in cross}
 
 
 def _lean(name: dict, er: dict, sr: dict, cross: dict) -> dict:
@@ -363,7 +364,7 @@ def _unread_sec(name: dict) -> dict:
 
 
 def _unread_cross() -> dict:
-    return {"result": cross_check.UNKNOWN, "reason": NOT_CHECKED, "differences": None}
+    return cross_check.unknown(NOT_CHECKED)
 
 
 def _row_of(name: dict, runs: dict, session: str, days, at, *, er=None, sr=None, cross=None) -> dict:
@@ -551,6 +552,20 @@ def _named(rows: list[dict]) -> str:
     return ", ".join(names) + (f" and {more} more" if more else "")
 
 
+def _cross_flags(rows: list[dict], data: dict) -> list[tuple[str, list[dict]]]:
+    """The sentence's cross-check clauses under the cross-check version the record archived: version 1 named
+    each reading that differed past a tolerance; version 2 names a contradiction of the sip bar apart from a
+    difference past the tolerance, which is a flag and blocks nothing."""
+    archived = _dict(_dict(data.get("rules")).get("cross_check"))
+    if cross_check.archived_version(archived) == 1:
+        return [("the iex feed's signal-day bar differs for",
+                 [r for r in rows if r["cross_check"]["result"] == cross_check.FAIL])]
+    return [("the iex feed's signal-day bar contradicts the sip bar for",
+             [r for r in rows if r["cross_check"]["result"] == cross_check.FAIL]),
+            ("the iex bar differs past the cross-check tolerance (a flag, no block) for",
+             [r for r in rows if r["cross_check"]["result"] == cross_check.PASS and r["cross_check"].get("flags")])]
+
+
 def sentence(block: dict, data: dict) -> str:
     """What the page's Method line and the mail print, verbatim: counts, and at
     most ``SENTENCE_NAMES`` names for each kind of flag."""
@@ -569,7 +584,7 @@ def sentence(block: dict, data: dict) -> str:
              ("a material 8-K item for", [r for r in rows if r["items"]["status"] == "material"]),
              ("earnings reported after the signal, estimated in or near the hold window, or overdue for",
               [r for r in rows if r["earnings"]["verdict"] in EARNINGS_FLAGS]),
-             ("the iex feed's signal-day bar differs for", [r for r in rows if r["cross_check"]["result"] == cross_check.FAIL])]
+             *_cross_flags(rows, data)]
     found = "; ".join(f"{what} {len(hit)} ({_named(hit)})" for what, hit in flags if hit)
     if found:
         words += f" {found[0].upper()}{found[1:]}."
@@ -683,7 +698,7 @@ def _row_faults(r, archived, days, since, flags_rules, cross_rules, runs) -> str
     sec, earn, items, cross = r["sec"], r["earnings"], r["items"], r["cross_check"]
     if not (isinstance(sec, dict) and set(sec) == SEC_KEYS and isinstance(earn, dict) and set(earn) == EARNINGS_KEYS
             and isinstance(items, dict) and set(items) == ITEMS_KEYS and isinstance(cross, dict)
-            and set(cross) == CROSS_KEYS):
+            and set(cross) == CROSS_KEYS_BY_VERSION.get(cross_check.archived_version(cross_rules))):
         return f"candidate_checks parts for {name}"
     # the SEC flags reading, held to the archived window, forms and items
     max_filings = archived.get("max_filings")
@@ -725,21 +740,20 @@ def _row_faults(r, archived, days, since, flags_rules, cross_rules, runs) -> str
         return f"candidate_checks SEC reading for {name} names no issuer"
     if earn["reason"] in earnings_risk.ASSESSED_REASONS and (r["cik"] is None or src is None):
         return f"candidate_checks earnings reading for {name} names no issuer or no source"
-    # the cross-check reading, its result and reason re-derived from its differences
+    # the cross-check reading, re-derived under the cross-check version the record archived
+    # (``cross_check.row_fault()``: version 1 from its differences, version 2 from the bars it keeps)
     if cross["result"] not in cross_check.RESULTS or (cross["result"] == cross_check.UNKNOWN) != (cross["differences"] is None):
         return f"candidate_checks cross-check for {name}"
     if cross["result"] != cross_check.UNKNOWN:
-        diffs = cross["differences"]
-        if not isinstance(diffs, dict) or not all(cross_check._finite(diffs.get(k)) for k in ("open", "high", "low", "close", "volume")):
-            return f"candidate_checks cross-check for {name} carries no finite differences"
         if not (cross_check._finite(cross_rules.get("price_pct")) and cross_check._finite(cross_rules.get("volume_pct"))):
             return "candidate_checks cross-check tolerances are not numbers"
-        over = cross_check.judge(diffs, cross_rules["price_pct"], cross_rules["volume_pct"])
-        if (cross_check.FAIL if over else cross_check.PASS) != cross["result"] or \
-                cross["reason"] != (("differ: " + ", ".join(over)) if over else None):
-            return f"candidate_checks cross-check for {name} is not what its differences give"
+        fault = cross_check.row_fault(cross, cross_rules)
+        if fault:
+            return f"candidate_checks cross-check for {name} {fault}"
     elif not isinstance(cross["reason"], str):
         return f"candidate_checks cross-check for {name} names no reason"
+    elif cross_check.row_fault(cross, cross_rules):
+        return f"candidate_checks cross-check for {name} {cross_check.row_fault(cross, cross_rules)}"
     # a name a run.* row stands behind carries that row's reading
     key = (r["stage"], name)
     er, sr, cr = runs["earnings"].get(key), runs["sec_flags"].get(key), runs["cross_check"].get(key)

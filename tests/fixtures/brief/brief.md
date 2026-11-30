@@ -10,10 +10,10 @@
 ## 1. Identity and binding
 
 - Measured session: 2026-09-10 (open); plans are for **2026-09-11**, entry window 2026-09-11T09:30:00-04:00 to 2026-09-11T10:00:00-04:00 (America/New_York), full session closes 2026-09-11T16:00:00-04:00.
-- Published 2026-09-10T22:30:00+00:00 (evening, FIXTURE full); rules version `7f5dfcf28442`.
-- Canonical record `data.json`: 354,623 bytes, SHA-256 `08fcc8d0c9e1396f5be04d2df78a2cfb0991d526183877da3ff1b812108293e5`.
-- `picks.json`: 43,332 bytes, SHA-256 `cf7547be63259d91a47c2a50f04f93adbda750c5fedbcb5dfff7f79ac4c50d45`.
-- This file renders `brief.json` (78,090 bytes, SHA-256 `09b4df6f9b3283aa80fed778287c9f1cde220215812d15e8f7ffc0dbd2f4ffe4`).
+- Published 2026-09-10T22:30:00+00:00 (evening, FIXTURE full); rules version `00b3b8e65077`.
+- Canonical record `data.json`: 356,711 bytes, SHA-256 `4bb628fcb23cabe6d67891e5ffb6460fef1f934aa253eee6834438631614ffa7`.
+- `picks.json`: 43,332 bytes, SHA-256 `724b524af3afbeb5067ac886c749123dbe565300275dc290eecebee719f54b80`.
+- This file renders `brief.json` (78,826 bytes, SHA-256 `5e6de1928929963f7ecf275e0dc90507f2bc8c94e1da6cad8cb348ac476ba17c`).
 - Page https://spicychicken59.github.io/SpicyStock/ · record https://spicychicken59.github.io/SpicyStock/data.json · brief https://spicychicken59.github.io/SpicyStock/brief.json and https://spicychicken59.github.io/SpicyStock/brief.md.
 
 ## 2. Service state
@@ -262,7 +262,7 @@ Open MODEL plans walked on daily (and retained minute) bars; not holdings.
 
 ## 12. Rules
 
-- Rules digest `7f5dfcf28442`; without the universe membership identity `63ff95fff12b` (membership identity `1b97e33400ee217a`): the record's digest nests the universe membership identity, so it moves on any night the selection's membership moves; `digest_without_membership` is the same digest with that identity removed, and moves only when an archived rule changes.
+- Rules digest `00b3b8e65077`; without the universe membership identity `68b9425552cc` (membership identity `1b97e33400ee217a`): the record's digest nests the universe membership identity, so it moves on any night the selection's membership moves; `digest_without_membership` is the same digest with that identity removed, and moves only when an archived rule changes.
 - pipeline: trade_grades ["A+", "A"], yellow_grades ["A+"], max_reads 12, reader_policy "accepted_required_v1", reader_refusal_fraction 0.25, reader_refusal_min 1, stale_tolerance_fraction 0.01, stale_sessions_max 5, min_coverage_fraction 0.5
 - plan: entry_below_pct 2.0, entry_above_pct 4.0, skip_gap_pct 8.0, entry_window_minutes 30, assumed_slippage_pct 1.0, limit_rule "stop_constrained", sizing_basis "order_limit", max_stop_pct 4.0, ideal_stop_pct 2.0, stop_risk_multiplier 0.5, gain_ceiling_pct 15.0, extension_hazard_pct 20.0, hazard_multiplier 0.5, sell_half_pct 8.0, abnormal_day_pct 10.0, gap_exit_pct 20.0, sell_half_day 3, no_progress_day 3, trail_from_day 3, final_exit_day 5, allocation_policy "combined_stages_reserved_principal_v1"
 - admission: version 1, policy "burst_route_or_dollar_expansion_v1"
