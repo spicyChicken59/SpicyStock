@@ -56,6 +56,7 @@ import { checkEarnings } from './earnings_cases.mjs';
 import { checkStockFinder } from './stock_finder_cases.mjs';
 import { checkAdmission } from './admission_cases.mjs';
 import { checkPageText } from './page_text_cases.mjs';
+import { checkStrategyPage } from './strategy_page_cases.mjs';
 import { checkReaderTransport } from './reader_cases.mjs';
 import { checkPublicationRecovery } from './publication_recovery_cases.mjs';
 import { checkObservations } from './observation_cases.mjs';
@@ -202,7 +203,7 @@ const TRADE_GRADES = ['A+', 'A'];   // the grades the run gives an order (pipeli
 const args = process.argv.slice(2);
 const shotsDir = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : null;
 // --only <name[,name]> runs just those suites (variant names, or lens/compare/
-// evidence/map/reach/mobile/modes/following/through/session/refresh/volume/mapscale/ticket/states/walkthrough/findings/funnel/stock-finder/earnings/admission/page-text). It is for
+// evidence/map/reach/mobile/modes/following/through/session/refresh/volume/mapscale/ticket/states/walkthrough/findings/funnel/stock-finder/earnings/admission/page-text/strategy). It is for
 // judging a mutant in a minute; CI and the milestone gate run everything.
 const only = args.includes('--only') ? String(args[args.indexOf('--only') + 1] || '').split(',').filter(Boolean) : null;
 const runs = (name) => !only || only.includes(name);
@@ -4753,6 +4754,7 @@ async function main() {
       if (runs('earnings')) await checkEarnings({ browser, base, open, check, eq, shotsDir });
       if (runs('stock-finder')) await checkStockFinder({ browser, base, open, check, eq, shotsDir });
       if (runs('admission')) await checkAdmission({ browser, base, open, check, eq, shotsDir });
+      if (runs('strategy')) await checkStrategyPage({ browser, base, check, eq, shotsDir });
       // --only page-text:veto (or :method, :market, :detail, :deals, :record) runs one part of it
       if (runs('page-text') || pageTextParts.length) await checkPageText({ browser, base, open, check, eq, shotsDir, parts: runs('page-text') ? null : pageTextParts });
     };

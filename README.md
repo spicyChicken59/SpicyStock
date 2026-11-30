@@ -1489,7 +1489,15 @@ archived, and a record from before the block is asked for none. The run:
   the entry stays listed and blocked; its next review is due 17 December. That
   finding is a summary of search results, not a source, and added none (the
   [25 November manifest](release-evidence/2026-11-25-event-review/manifest.json)
-  says how it was read). A review date says someone looked that day and how; it
+  says how it was read). ZIM's review falls due on 2 December 2026. A draft of
+  it, for the owner, is in
+  [the ZIM draft](release-evidence/2026-11-29-zim-review-draft/manifest.draft.json):
+  search results of 29 November say the deal is pending (shareholders approved
+  it on 30 April, a revised proposal is before the Israeli government, closing
+  is targeted for the first quarter of 2027), and it proposes keeping the entry
+  blocked with its next review on 17 December. It is not applied: the registry
+  and ZIM's review date are unchanged until the owner reviews it, and CI is red
+  from 3 December until then. A review date says someone looked that day and how; it
   does not establish that a deal is still pending today. The daily brief and
   the Method view state how old the review is. CI runs
   `tools/check_event_reviews.py` on the real New York date
@@ -2972,7 +2980,15 @@ a test holds; an archived key the page states nowhere is named on it. The
 module types no number of its own: no digit in its text, no number literal but
 an index and its unit, and no number word outside a list of phrases each held
 by the test that drives the code for it, which a test reads its source to say.
-The page states rules: it decides nothing and places nothing. CI runs
+Each table sits in its own named scroller, and on a phone a table wider
+than its column says so above it (`strategy_page.SCROLL_HINT`, "scroll → for
+the rest of this table"), its clipped right edge fading into the page until
+the reader reaches the end. A small script on the page measures each table on
+load, on a resize, once the fonts are in and on every scroll, and shows the
+hint while, and only while, that table is wider than its scroller: which
+tables overflow depends on the width and on the font the browser drew, so no
+list of tables is kept. The page smoke's `strategy` suite holds it at 320, 390
+and 1280 px in both themes. The page states rules: it decides nothing and places nothing. CI runs
 `tools/build_strategy_page.py --check`, so a change to any rule the page
 prints, a module's archived `RULES` among them, lands with the page
 regenerated; the check never raises, and names a record it cannot build from

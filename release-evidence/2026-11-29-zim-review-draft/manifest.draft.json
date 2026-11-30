@@ -1,0 +1,61 @@
+{
+  "purpose": "A DRAFT, for the owner to review: what a review of ZIM's entry in the manual event registry (knowledge/event-risk.json) would record. ZIM's review falls due on 2 December 2026, so tools/check_event_reviews.py fails CI from 3 December unless the entry is reviewed first. Nothing here is applied: the registry, its reviewed_on date and ZIM's entry are unchanged in this pull request. It is not news coverage, clears no stock and resolves no entry.",
+  "prepared_on": "2026-11-29",
+  "status": "draft_not_applied",
+  "registry_now": {
+    "reviewed_on": "2026-11-25",
+    "zim_reviewed_on": "2026-11-19",
+    "zim_review_due": "2026-12-02"
+  },
+  "how_read": "This draft was prepared in a sandbox that reaches neither sec.gov nor investors.zim.com: both were refused at the proxy on 29 November 2026 (HTTP status 000, no connection). Its findings are web-search result summaries, named as such below; no page bytes were captured and no source is proposed for the registry.",
+  "entries": [
+    {
+      "symbol": "ZIM",
+      "status_found": "pending; no closing and no termination found",
+      "basis": "read as web-search result summaries on 2026-11-29; page bytes not captured",
+      "findings": [
+        {
+          "summary": "ZIM's shareholders approved the merger agreement at a meeting on 30 April 2026, over 97% in favour, and ZIM's board later said the agreement remains binding.",
+          "pointers": [
+            "https://www.calcalistech.com/ctechnews/article/syyvvxgcwg",
+            "https://container-news.com/zim-reaffirms-binding-merger-agreement-with-hapag-lloyd/"
+          ]
+        },
+        {
+          "summary": "Hapag-Lloyd and FIMI submitted the key points of a revised proposal to the Israeli government on 24 September 2026, with full details to follow within 45 days; Israel's Finance Ministry said it should not approve the deal. The registry's own 30 September source already says the original application stopped being handled and a revised proposal was intended.",
+          "pointers": [
+            "https://www.timesofisrael.com/hapag-lloyd-revises-offer-as-sale-of-israeli-shipping-giant-zim-hangs-in-the-balance/",
+            "https://gcaptain.com/hapag-lloyd-urges-israel-to-review-improved-offer-for-shipping-services-company-zim/"
+          ]
+        },
+        {
+          "summary": "ZIM's third-quarter report targets closing in the first quarter of 2027, subject to regulatory approvals and the State of Israel's.",
+          "pointers": [
+            "https://finance.yahoo.com/markets/stocks/articles/zim-q3-earnings-revenues-beat-160500343.html"
+          ]
+        },
+        {
+          "summary": "A shareholder group holding more than 10% of ZIM's shares asked for another vote if the revised deal is materially different; the reporting does not establish that one is required.",
+          "pointers": [
+            "https://finance.yahoo.com/markets/stocks/articles/hapag-lloyd-zim-takeover-heads-130000734.html"
+          ]
+        }
+      ],
+      "not_found": "No ZIM shareholder meeting on or about 1 December 2026 was found in the search results, although the 25 November manifest set the 2 December due date as the day after one. No announcement that the deal closed or was terminated was found.",
+      "proposed_registry_action": "Keep the entry listed and blocked (active_until stays null; reason, sources and evidence_as_of unchanged). Set ZIM's reviewed_on, and the registry's reviewed_on, to the date the owner reviews it, and move review_due to 2026-12-17, with PRTH, ARX, BWIN, CCC and MG.",
+      "note": "A summary of search results is not a filing's own words and is not a source. The deal is pending by this reading. A closing or a termination found later needs a captured source to resolve the entry."
+    }
+  ],
+  "to_apply": [
+    "Read the findings and decide; nothing is applied until you say so.",
+    "In knowledge/event-risk.json set the registry's reviewed_on and ZIM's reviewed_on to the date you review it, and ZIM's review_due to 2026-12-17 (zim-entry.proposed.json is the entry with those two fields; YYYY-MM-DD is yours to fill).",
+    "The registry is archived in every record's rules, so the rules digest moves: regenerate the record-derived fixtures in the order CLAUDE.md gives (tools/make_fixture.py, then each tests/fixtures/*/generate.py, tools/recovery_rehearsal.py, tools/build_strategy_page.py, the first-trade backup and the parity corpus), then run every --check.",
+    "Write the dated manifest beside release-evidence/2026-11-25-event-review/ with the registry's digest before and after, as that one records it.",
+    "Or ask Claude to apply this draft on the date you choose; it does all of the above in one pull request."
+  ],
+  "limitations": [
+    "A review date says a person or agent looked on that day and how; it is not a source. Only the dated sources in the registry, each with the digest of captured bytes, are evidence the run prints.",
+    "A passed review date never clears an entry, and a current one does not establish that a deal is still pending today.",
+    "The registry is a manual list of known cash acquisitions. A stock that is not in it has not been cleared: nothing here reads company news."
+  ]
+}

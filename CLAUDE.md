@@ -376,7 +376,7 @@ reaches zero settles there, and `record.r_multiple()` weights by quantity.
 The page and the mail say "open model plans" and "model allocation over
 configured sizing assumptions", never what the reader holds.
 
-The suite now collects 9244 tests, the chart check remains separate, and the page smoke walks twelve fixtures. Historical measurement: 1107 tests, the chart check, and the page smoke
+The suite now collects 9247 tests, the chart check remains separate, and the page smoke walks twelve fixtures. Historical measurement: 1107 tests, the chart check, and the page smoke
 over eleven fixtures walked through every view, stock, lens, search, the
 chooser and what its lens hides, the comparison and the pins a lens no
 longer shows, the map's own Compare column, the recorded evidence, the
@@ -16868,3 +16868,73 @@ and dies; the control lives.
 
 **Not claimable:** a live night under version 2; how often a real
 contradiction occurs.
+
+## Checkpoint, 29 Nov 2026 -- the strategy page's wide tables on a phone, and ZIM's review drafted for the owner (PR C)
+
+**Revision.** Branch `claude/spicystock-gaps-audit-jrh8rl-cleanups`, stacked on
+PR B (`97e3d14c`), so the three PRs never conflict here. No rule moves; no
+published record, pick, history, evidence or ledger is edited; no run, mail,
+dispatch or provider call.
+
+**The tables.** At 320 px six of the strategy page's eighteen tables are wider
+than their column (measured here: 4 to 47 px over) and scroll inside their
+named scroller with nothing to say so; at 390 and 1280 px none does. The owner
+counted five; which tables overflow depends on the width and on the font the
+browser drew, so the page keeps no list. `strategy_page._table()` writes a
+hint above each scroller (`SCROLL_HINT`, "scroll → for the rest of this
+table"), hidden and never read aloud, and `SCROLL_SCRIPT`, the page's one
+script of its own, measures each scroller on load, on a resize, once the fonts
+are in and on every scroll: the hint shows while the table is wider than its
+scroller, and the design system's clipped-edge fade (`is-clipped`, which the
+sheet leaves to the consumer) stays until the reader reaches the right end. It
+fades into `--sc-bg`, the page's own background. The script reads no record,
+fetches nothing and writes no cell. The two tests that held the page to no
+script of its own hold it to that one now, naming it; the style test names the
+two new rules; and `text_of()` reads no script's text, as no reader sees it. The page's `VERSION` is 5. The page smoke's new
+`strategy` suite (`tools/strategy_page_cases.mjs`) holds the hint and the fade
+to the measurement at 320, 390 and 1280 px in both themes, scrolls a table to
+its end and back, and widens the window to see the hints follow.
+
+**ZIM.** Its review falls due on 2 December 2026, and CI's review check is red
+from 3 December until it is reviewed. The owner asked for the evidence and a
+draft entry to review, not a review. `release-evidence/2026-11-29-zim-review-draft/`
+holds `manifest.draft.json` (status `draft_not_applied`) and
+`zim-entry.proposed.json`, which moves only the two review dates, leaving
+`reviewed_on` for the owner to fill. sec.gov and investors.zim.com were refused
+at the proxy here (no connection), so the findings are web-search summaries,
+named as such, with no source proposed: shareholders approved the merger on 30
+April 2026, a revised proposal is before the Israeli government, closing is
+targeted for the first quarter of 2027, and no closing, termination or
+1 December meeting was found. The registry and ZIM's entry are unchanged, and
+`tests/test_event_risk.py` holds them so. Applying it moves the registry's
+digest, so the record-derived fixtures regenerate with it, in the order this
+file gives.
+
+**Measured** (this sandbox, Python 3.12.3, Node 22, Chromium through
+Playwright 1.56.1): the `strategy` suite 65/65; the touched test files 1,095
+passed; the docs and publication-gate tests 116; screenshots at 320, 390 and
+1280 in both themes looked at. The full suite and the full smoke are CI's,
+recorded on the PR.
+
+**Mutation pass**, each mutant in its own detached worktree outside the
+repository, a page mutant rebuilding `docs/strategy.html` there before the
+judges ran: 12 mutants and a control, all 12 killed, the control alive. The
+mutants: the hint never shown, always shown, read aloud, placed after its
+table, dropped, or with other words; no resize or scroll listener; the fade
+kept at the table's end or blended into the card's colour; ZIM marked reviewed;
+the draft called applied. Each hint and script mutant dies in the `strategy`
+suite and in one page test (`test_the_scroll_script_measures_and_never_reads_the_record`
+for the hint never shown); the fade colour, which the browser suite does not
+judge, dies in the style test and the hint test. **One kill was for the wrong rule:** marking ZIM
+reviewed alone broke `event_risk`'s date consistency (an entry's review cannot
+postdate the registry's), so the test module failed to load. Run again with
+the registry's review date moved too, it fails the draft test and the three
+review-manifest tests, which pin the registry's digest. The draft test also
+fails when ZIM's entry changes in any other field, because the proposed entry
+copies it and would be stale.
+
+**Owner's step.** Review the ZIM draft before 3 December, or say "apply the
+ZIM draft" with the date.
+
+**Not claimable:** the hint on a real phone's font; that the ZIM deal is
+pending today.
