@@ -1,25 +1,59 @@
 {
- "applicable_session": "2026-12-02",
- "cancel_all": false,
- "cancel_all_reason": null,
- "content_sha256": "353cc107ca37fe0f7002d71b89bfefed03bf9342e0ecb2f1b72a8a8fe355d767",
- "data_sha256": "e806f1db07aae0ffabdda1fd7dedd3763f5182764a27ccae9317c6180be1827d",
+ "applicable_session": "2026-12-03",
+ "cancel_all": true,
+ "cancel_all_reason": "morning_check_pending",
+ "content_sha256": "75d28b2512c432ed7219dc2ed48e2c45d90d08a9c2675b7905129103071cc316",
+ "data_sha256": "96c206f3ab36b7785d23d3460e96fb82844f719b10131ced7684880efbffc5f7",
  "kind": "orders_morning",
  "mode": "paper",
- "morning_bound": true,
- "morning_generated_at": "2026-12-02T14:23:12.134518+00:00",
- "morning_sha256": "55e9a2d0cc00dc74b2387701ef6e5cab4b311551a69e11cc6017036875243226",
- "morning_status": "no_tickets",
- "observation_run_id": "46901834320",
- "orders_sha256": "d6c066d2a1be813e29dfcff73e2df33dcc9f81d58f9833c1d8d4d7ee8d0f0cbc",
+ "morning_bound": false,
+ "morning_generated_at": null,
+ "morning_sha256": null,
+ "morning_status": null,
+ "observation_run_id": null,
+ "orders_sha256": "5013b5b24f2e207e68d375f0a340faeb51289cfe475b5ac8a9ab3457fd02bb05",
  "schema": "docs/operations/orders-schema.json#/$defs/orders_morning",
- "session": "2026-12-01",
- "status": "checked",
+ "session": "2026-12-02",
+ "status": "pending",
  "summary": {
-  "cancel": 0,
+  "cancel": 3,
   "go": 0,
-  "tickets": 0
+  "tickets": 3
  },
- "tickets": [],
+ "tickets": [
+  {
+   "decision": "cancel",
+   "observed": null,
+   "reasons": [
+    "morning_check_pending"
+   ],
+   "symbol": "ICE",
+   "ticket_id": "2026-12-02:anticipation:ICE",
+   "ticket_sha256": "317a3cc8b45af70d676e31308373c15eb58cd535a0e774c43875abad200c4d98",
+   "valid_until": "2026-12-03T10:00:00-05:00"
+  },
+  {
+   "decision": "cancel",
+   "observed": null,
+   "reasons": [
+    "morning_check_pending"
+   ],
+   "symbol": "SIGI",
+   "ticket_id": "2026-12-02:anticipation:SIGI",
+   "ticket_sha256": "f49716872da29522beff8dc39d82c9258af6ce2d882ca07588ad499d61140a2d",
+   "valid_until": "2026-12-03T10:00:00-05:00"
+  },
+  {
+   "decision": "cancel",
+   "observed": null,
+   "reasons": [
+    "morning_check_pending"
+   ],
+   "symbol": "SYNA",
+   "ticket_id": "2026-12-02:anticipation:SYNA",
+   "ticket_sha256": "cdc26399e2255927542f35548c29f7505bfbd033894a029ff88efced9dec53b4",
+   "valid_until": "2026-12-03T10:00:00-05:00"
+  }
+ ],
  "version": 6
 }

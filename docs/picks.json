@@ -1100,6 +1100,156 @@
    },
    "date": "2026-11-13",
    "regime": "yellow"
+  },
+  {
+   "evidence_ref": {
+    "version": 1,
+    "id": "ff73f2af463b9d4131f0b37d48e17de854e8be673035407946b65f0b82c4c772",
+    "context_sha256": "53e97e1e7c7dbf22ada2680339b812973998f28d532508e4b99eeedf7b1d5421",
+    "plan_sha256": "3a0d93cf176dcee6e3822bf030d228d5e44cd10412f7ced4370c9dbec5955451",
+    "pick_sha256": "4e544b3965ecaa44036a1b5a49d3da38b3bc2c408325dd07abae58c17eaea5c6"
+   },
+   "ticker": "ICE",
+   "kind": "anticipation",
+   "grade": "watch",
+   "score": 1.0863,
+   "entry_ref": 181.74,
+   "entry_low": null,
+   "entry_high": null,
+   "day2_spent_above": null,
+   "limit_basis": null,
+   "trigger": 181.74,
+   "limit": 183.56,
+   "stop": 177.07,
+   "shares": 5,
+   "targets": {
+    "low_pct": 8.0,
+    "high_pct": 20.0,
+    "low": 196.28,
+    "high": 218.09,
+    "note": "above $40 he measures the move in dollars: $5-25",
+    "dollar_low": 186.74,
+    "dollar_high": 206.74
+   },
+   "order_json": {
+    "symbol": "ICE",
+    "action": "buy",
+    "quantity": 5,
+    "order_type": "stop_limit",
+    "stop_price": 181.74,
+    "limit_price": 183.56,
+    "time_in_force": "day",
+    "conditional": "one_triggers_the_other",
+    "then": {
+     "action": "sell",
+     "quantity": 5,
+     "order_type": "stop",
+     "stop_price": 177.07,
+     "time_in_force": "gtc"
+    }
+   },
+   "date": "2026-12-02",
+   "regime": "yellow"
+  },
+  {
+   "evidence_ref": {
+    "version": 1,
+    "id": "e65181117ebfbcf78ed9fa168f8a2c9a1d61b30aa4ea7fbcd5c60fb47f86924e",
+    "context_sha256": "53e97e1e7c7dbf22ada2680339b812973998f28d532508e4b99eeedf7b1d5421",
+    "plan_sha256": "224b78f4e1c9c7cd807e626d702f9083cd90ed7ac4ee5dff01f291e8f6dc7546",
+    "pick_sha256": "0a2396ad19b8822752efebaf0de3e005828f78c78800d4f7023aa7ba57bd7225"
+   },
+   "ticker": "SIGI",
+   "kind": "anticipation",
+   "grade": "watch",
+   "score": 1.1101,
+   "entry_ref": 105.88,
+   "entry_low": null,
+   "entry_high": null,
+   "day2_spent_above": null,
+   "limit_basis": null,
+   "trigger": 105.88,
+   "limit": 106.94,
+   "stop": 102.86,
+   "shares": 9,
+   "targets": {
+    "low_pct": 8.0,
+    "high_pct": 20.0,
+    "low": 114.35,
+    "high": 127.06,
+    "note": "above $40 he measures the move in dollars: $5-25",
+    "dollar_low": 110.88,
+    "dollar_high": 130.88
+   },
+   "order_json": {
+    "symbol": "SIGI",
+    "action": "buy",
+    "quantity": 9,
+    "order_type": "stop_limit",
+    "stop_price": 105.88,
+    "limit_price": 106.94,
+    "time_in_force": "day",
+    "conditional": "one_triggers_the_other",
+    "then": {
+     "action": "sell",
+     "quantity": 9,
+     "order_type": "stop",
+     "stop_price": 102.86,
+     "time_in_force": "gtc"
+    }
+   },
+   "date": "2026-12-02",
+   "regime": "yellow"
+  },
+  {
+   "evidence_ref": {
+    "version": 1,
+    "id": "93a0e5ffffdc2c846404e210ba72aa09d2e36aa86ffc826a7f1b63aec7bd9bb3",
+    "context_sha256": "53e97e1e7c7dbf22ada2680339b812973998f28d532508e4b99eeedf7b1d5421",
+    "plan_sha256": "fc117114a0517f897820bd0eb3bcd11d3103f6aedde9b804c0745ba04f4a97a9",
+    "pick_sha256": "8d2501e350af127d4e49ede40558e9e40d0b0d178a8e5ff53996be047f75c8b1"
+   },
+   "ticker": "SYNA",
+   "kind": "anticipation",
+   "grade": "watch",
+   "score": 1.0543,
+   "entry_ref": 118.11,
+   "entry_low": null,
+   "entry_high": null,
+   "day2_spent_above": null,
+   "limit_basis": null,
+   "trigger": 118.11,
+   "limit": 119.29,
+   "stop": 115.95,
+   "shares": 11,
+   "targets": {
+    "low_pct": 8.0,
+    "high_pct": 20.0,
+    "low": 127.56,
+    "high": 141.73,
+    "note": "above $40 he measures the move in dollars: $5-25",
+    "dollar_low": 123.11,
+    "dollar_high": 143.11
+   },
+   "order_json": {
+    "symbol": "SYNA",
+    "action": "buy",
+    "quantity": 11,
+    "order_type": "stop_limit",
+    "stop_price": 118.11,
+    "limit_price": 119.29,
+    "time_in_force": "day",
+    "conditional": "one_triggers_the_other",
+    "then": {
+     "action": "sell",
+     "quantity": 11,
+     "order_type": "stop",
+     "stop_price": 115.95,
+     "time_in_force": "gtc"
+    }
+   },
+   "date": "2026-12-02",
+   "regime": "yellow"
   }
  ]
 }
