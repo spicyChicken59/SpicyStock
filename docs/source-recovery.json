@@ -1,59 +1,59 @@
 {
   "schema_version": 1,
-  "collection_started_at": "2026-12-02T04:55:33.111981+00:00",
-  "generated_at": "2026-12-02T04:55:35.285996+00:00",
-  "observation_run_id": "46813273226",
-  "previous_observation_sha256": "b7608d06b6bfbd0da8bca1041588ce1b81c3913a5083ea6a7bd6701323f7f732",
+  "collection_started_at": "2026-12-03T09:22:32.151712+00:00",
+  "generated_at": "2026-12-03T09:22:33.665657+00:00",
+  "observation_run_id": "47075279464",
+  "previous_observation_sha256": "325e18a2cb8bf2d7b1d0f8313ec11e62778a5402cab9ae340a222b091bab2e5c",
   "dry_run": false,
   "publication": {
-    "data_sha256": "e806f1db07aae0ffabdda1fd7dedd3763f5182764a27ccae9317c6180be1827d",
-    "context_sha256": "fb9b95de2ad402be405f7bdfc6da7c11b21dd140b2acd711615805f267e19672",
-    "run_id": "46768727780",
-    "rules_version": "aef306d5749b",
-    "measured_session": "2026-12-01",
-    "applicable_session": "2026-12-02",
-    "published_at": "2026-12-01T23:20:47.299524+00:00",
+    "data_sha256": "96c206f3ab36b7785d23d3460e96fb82844f719b10131ced7684880efbffc5f7",
+    "context_sha256": "53e97e1e7c7dbf22ada2680339b812973998f28d532508e4b99eeedf7b1d5421",
+    "run_id": "46993618870",
+    "rules_version": "ac70d92ab04b",
+    "measured_session": "2026-12-02",
+    "applicable_session": "2026-12-03",
+    "published_at": "2026-12-02T23:20:39.473046+00:00",
     "reader_projection_version": 1,
-    "reader_sha256": "12e97bd9223757127e1f57947d3da7080a04a62e6dd31d007998b8cae7c4a645"
+    "reader_sha256": "3fab13f827dea1d6746eae8717be2ad3f9f864584582edc1eebc55ad32640da9"
   },
   "frozen": {
-    "session": "2026-12-01",
-    "expected_session": "2026-12-01",
+    "session": "2026-12-02",
+    "expected_session": "2026-12-02",
     "feed": "sip",
     "adjustment": "split",
     "timeframe": "1Day",
     "lookback_days": 260,
     "stale_names_max": 100,
-    "universe_identity": "5b4dd3eaba5d5550",
-    "universe_snapshot_sha256": "a9ac9fe4ae2df17fec819089e63bb760b0fbd31324d617ee5ae3125c336b3e55",
-    "universe_size": 4752,
-    "intended_identity": "c7ef6abd045fcbdb",
-    "coverage_sha256": "f842670a5fc7cfd3aa0d41d06bbd1421722a62b78af9d6aef083b102e83f0236",
-    "rules_version": "aef306d5749b"
+    "universe_identity": "4a5d7588460b0e5d",
+    "universe_snapshot_sha256": "de7857d9b41cc0661d89ed45740025635b22ae66abdfea15830862ec778f0c71",
+    "universe_size": 4749,
+    "intended_identity": "79689b08c9d1b268",
+    "coverage_sha256": "56cc5aeb353f80e17153b7234a7a1a6c118ddbc1cc0cc205e67aa94eecb9c0a5",
+    "rules_version": "ac70d92ab04b"
   },
   "window": {
-    "next_session": "2026-12-02",
-    "next_open_at": "2026-12-02T09:30:00-05:00",
+    "next_session": "2026-12-03",
+    "next_open_at": "2026-12-03T09:30:00-05:00",
     "before_next_open": true
   },
   "original": {
     "acceptance_status": "degraded",
-    "intended_stocks": 4752,
-    "ready_stocks": 4740,
-    "fraction": 0.9974747474747475,
+    "intended_stocks": 4749,
+    "ready_stocks": 4739,
+    "fraction": 0.9978942935354812,
     "complete_intended": false,
     "capacity_excluded": 0,
-    "stale": 12,
-    "stale_stocks": 12,
+    "stale": 9,
+    "stale_stocks": 9,
     "tolerance_verdict": "tolerated",
     "tolerance_reasons": [],
     "gaps": {
-      "stale": 12,
+      "stale": 9,
       "no_bars": 0,
       "dropped": 0,
       "unfetched_budget": 0,
       "unfetched_failure": 0,
-      "gapped": 0,
+      "gapped": 1,
       "unreadable": 0
     },
     "run_status": "ok",
@@ -63,23 +63,20 @@
   "deficits": {
     "categories": {
       "stale": {
-        "count": 12,
-        "identity": "bea5eccc4d70ed33",
+        "count": 9,
+        "identity": "225cd817da5b34d6",
         "named": true,
         "source": "record",
         "names": [
+          "APLM",
+          "BEBE",
           "BGM",
-          "CUB",
-          "DSGR",
-          "GSIW",
+          "BMHL",
+          "INCR",
           "LEGO",
-          "MAYS",
-          "MDRR",
-          "PFX",
-          "PHOE",
-          "PSNL",
-          "TOVX",
-          "UTSI"
+          "MBBC",
+          "TECH",
+          "TRAD"
         ],
         "benchmark_in_population": false
       },
@@ -116,11 +113,13 @@
         "benchmark_in_population": false
       },
       "gapped": {
-        "count": 0,
-        "identity": "e3b0c44298fc1c14",
+        "count": 1,
+        "identity": "a6767794b367bf56",
         "named": true,
-        "source": null,
-        "names": [],
+        "source": "ledger",
+        "names": [
+          "NLST"
+        ],
         "benchmark_in_population": false
       },
       "unreadable": {
@@ -132,12 +131,12 @@
         "benchmark_in_population": false
       }
     },
-    "named_stocks": 12,
+    "named_stocks": 10,
     "unnamed_frames": 0,
     "ledger": {
-      "path": "quality-ledger/v1/e806f1db07aae0ffabdda1fd7dedd3763f5182764a27ccae9317c6180be1827d.json.gz",
-      "sha256": "8b9c4da8c40d791c20e8c6f089370c7635dcb657c45360cf3ffcb5e136847550",
-      "used": false
+      "path": "quality-ledger/v1/96c206f3ab36b7785d23d3460e96fb82844f719b10131ced7684880efbffc5f7.json.gz",
+      "sha256": "5a69182b3bd26ae1de0dc4502454b602ee222af15cb731d751843d6a345fbbfd",
+      "used": true
     }
   },
   "policy": {
@@ -162,21 +161,19 @@
     "benchmark_requested": false,
     "basis": "the publication's own feed, adjustment, session and lookback"
   },
-  "status": "nothing_recovered",
+  "status": "partial",
   "reason": null,
   "requested": [
+    "APLM",
+    "BEBE",
     "BGM",
-    "CUB",
-    "DSGR",
-    "GSIW",
+    "BMHL",
+    "INCR",
     "LEGO",
-    "MAYS",
-    "MDRR",
-    "PFX",
-    "PHOE",
-    "PSNL",
-    "TOVX",
-    "UTSI"
+    "MBBC",
+    "NLST",
+    "TECH",
+    "TRAD"
   ],
   "source": {
     "provider": "Alpaca",
@@ -185,147 +182,127 @@
     "timeframe": "1Day",
     "status": "ok",
     "error_kind": null,
-    "checked_at": "2026-12-02T04:55:35.280444+00:00",
+    "checked_at": "2026-12-03T09:22:33.651571+00:00",
     "batch_attempts": 1,
-    "symbols_requested": 12,
+    "symbols_requested": 10,
     "window": {
       "basis": "reconstructed_from_application_arguments_not_observed_wire_request",
-      "start": "2025-10-11T00:00:00+00:00",
-      "end": "2026-12-01T23:59:59+00:00"
+      "start": "2025-10-12T00:00:00+00:00",
+      "end": "2026-12-02T23:59:59+00:00"
     }
   },
   "rows": [
     {
+      "ticker": "APLM",
+      "category": "stale",
+      "original_ending": "2026-12-01",
+      "outcome": "recovered",
+      "ending": "2026-12-02",
+      "ready_fault": null,
+      "volume": 0,
+      "flat": true
+    },
+    {
+      "ticker": "BEBE",
+      "category": "stale",
+      "original_ending": "2026-12-01",
+      "outcome": "recovered",
+      "ending": "2026-12-02",
+      "ready_fault": null,
+      "volume": 0,
+      "flat": true
+    },
+    {
       "ticker": "BGM",
       "category": "stale",
-      "original_ending": "2026-11-30",
-      "outcome": "still_stale",
-      "ending": "2026-11-30",
+      "original_ending": "2026-12-01",
+      "outcome": "recovered",
+      "ending": "2026-12-02",
       "ready_fault": null,
-      "volume": null,
-      "flat": null
+      "volume": 0,
+      "flat": true
     },
     {
-      "ticker": "CUB",
+      "ticker": "BMHL",
       "category": "stale",
-      "original_ending": "2026-11-30",
-      "outcome": "still_stale",
-      "ending": "2026-11-30",
+      "original_ending": "2026-12-01",
+      "outcome": "recovered",
+      "ending": "2026-12-02",
       "ready_fault": null,
-      "volume": null,
-      "flat": null
+      "volume": 0,
+      "flat": true
     },
     {
-      "ticker": "DSGR",
+      "ticker": "INCR",
       "category": "stale",
-      "original_ending": "2026-11-30",
-      "outcome": "still_stale",
-      "ending": "2026-11-30",
+      "original_ending": "2026-12-01",
+      "outcome": "recovered",
+      "ending": "2026-12-02",
       "ready_fault": null,
-      "volume": null,
-      "flat": null
-    },
-    {
-      "ticker": "GSIW",
-      "category": "stale",
-      "original_ending": "2026-11-30",
-      "outcome": "still_stale",
-      "ending": "2026-11-30",
-      "ready_fault": null,
-      "volume": null,
-      "flat": null
+      "volume": 0,
+      "flat": true
     },
     {
       "ticker": "LEGO",
       "category": "stale",
-      "original_ending": "2026-11-30",
-      "outcome": "still_stale",
-      "ending": "2026-11-30",
+      "original_ending": "2026-12-01",
+      "outcome": "recovered",
+      "ending": "2026-12-02",
       "ready_fault": null,
-      "volume": null,
-      "flat": null
+      "volume": 0,
+      "flat": true
     },
     {
-      "ticker": "MAYS",
+      "ticker": "MBBC",
       "category": "stale",
-      "original_ending": "2026-11-30",
-      "outcome": "still_stale",
-      "ending": "2026-11-30",
+      "original_ending": "2026-12-01",
+      "outcome": "recovered",
+      "ending": "2026-12-02",
       "ready_fault": null,
-      "volume": null,
-      "flat": null
+      "volume": 0,
+      "flat": true
     },
     {
-      "ticker": "MDRR",
-      "category": "stale",
-      "original_ending": "2026-11-30",
-      "outcome": "still_stale",
-      "ending": "2026-11-30",
-      "ready_fault": null,
-      "volume": null,
-      "flat": null
+      "ticker": "NLST",
+      "category": "gapped",
+      "original_ending": null,
+      "outcome": "arrived_not_ready",
+      "ending": "2026-12-02",
+      "ready_fault": "gapped",
+      "volume": 2467634,
+      "flat": false
     },
     {
-      "ticker": "PFX",
+      "ticker": "TECH",
       "category": "stale",
-      "original_ending": "2026-11-30",
-      "outcome": "still_stale",
-      "ending": "2026-11-30",
+      "original_ending": "2026-12-01",
+      "outcome": "recovered",
+      "ending": "2026-12-02",
       "ready_fault": null,
-      "volume": null,
-      "flat": null
+      "volume": 0,
+      "flat": true
     },
     {
-      "ticker": "PHOE",
+      "ticker": "TRAD",
       "category": "stale",
-      "original_ending": "2026-11-30",
-      "outcome": "still_stale",
-      "ending": "2026-11-30",
+      "original_ending": "2026-12-01",
+      "outcome": "recovered",
+      "ending": "2026-12-02",
       "ready_fault": null,
-      "volume": null,
-      "flat": null
-    },
-    {
-      "ticker": "PSNL",
-      "category": "stale",
-      "original_ending": "2026-11-30",
-      "outcome": "still_stale",
-      "ending": "2026-11-30",
-      "ready_fault": null,
-      "volume": null,
-      "flat": null
-    },
-    {
-      "ticker": "TOVX",
-      "category": "stale",
-      "original_ending": "2026-11-30",
-      "outcome": "still_stale",
-      "ending": "2026-11-30",
-      "ready_fault": null,
-      "volume": null,
-      "flat": null
-    },
-    {
-      "ticker": "UTSI",
-      "category": "stale",
-      "original_ending": "2026-11-30",
-      "outcome": "still_stale",
-      "ending": "2026-11-30",
-      "ready_fault": null,
-      "volume": null,
-      "flat": null
+      "volume": 0,
+      "flat": true
     }
   ],
   "recovered": {
-    "requested": 12,
-    "arrived": 0,
-    "session_ready": 0,
-    "arrived_not_ready": 0,
-    "still_stale": 12,
+    "requested": 10,
+    "arrived": 10,
+    "session_ready": 9,
+    "arrived_not_ready": 1,
+    "still_stale": 0,
     "still_missing": 0,
     "not_returned": 0,
-    "zero_volume": 0,
-    "flat": 0
+    "zero_volume": 9,
+    "flat": 9
   },
   "coverage": {
     "scan": "not_run",
@@ -347,5 +324,5 @@
     "scheduled_dispatch_is_best_effort",
     "prior_session_followup_is_separate"
   ],
-  "sentence": "Source recovery for the 2026-12-01 publication: its 12 stocks without a usable 2026-12-01 bar, named in full, were asked for again at 11:55 PM ET on Tue 1 Dec, before the 2026-12-02 open, in 1 call to the bars endpoint; 0 now carry a 2026-12-01 bar that passes the session rules; 12 still end before it (BGM, CUB, DSGR and 9 more). The publication stays 4740 of 4752 intended stocks ready; its measurements, grades, plans and tickets are unchanged, and why a bar was absent is not established."
+  "sentence": "Source recovery for the 2026-12-02 publication: its 10 stocks without a usable 2026-12-02 bar, named in full, were asked for again at 4:22 AM ET on Thu 3 Dec, before the 2026-12-03 open, in 1 call to the bars endpoint; 9 now carry a 2026-12-02 bar that passes the session rules (9 with zero volume); 1 carries it but not the session before (NLST). The publication stays 4739 of 4749 intended stocks ready; its measurements, grades, plans and tickets are unchanged, and why a bar was absent is not established."
 }
