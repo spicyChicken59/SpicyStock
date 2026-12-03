@@ -1250,6 +1250,56 @@
    },
    "date": "2026-12-02",
    "regime": "yellow"
+  },
+  {
+   "evidence_ref": {
+    "version": 1,
+    "id": "0ddb553a52420a79668b7062d01a1d6260ad94768bb1e32f9bea2652c14067ef",
+    "context_sha256": "4ca3af9ef8946b5a872fd205877c9412b1d7767b1ede412fd4e6168c9ab4ca48",
+    "plan_sha256": "09f2df8122c5ad9ffc0919c36bfd2702b2e37b98f7d589d7dc1a0974bd31df91",
+    "pick_sha256": "f9f98b20fdafca757c7427d4bee9dc49659534491f4d53612c4052174da08644"
+   },
+   "ticker": "MDLZ",
+   "kind": "anticipation",
+   "grade": "watch",
+   "score": 1.0581,
+   "entry_ref": 67.61,
+   "entry_low": null,
+   "entry_high": null,
+   "day2_spent_above": null,
+   "limit_basis": null,
+   "trigger": 67.61,
+   "limit": 68.29,
+   "stop": 66.03,
+   "shares": 16,
+   "targets": {
+    "low_pct": 8.0,
+    "high_pct": 20.0,
+    "low": 73.02,
+    "high": 81.13,
+    "note": "above $40 he measures the move in dollars: $5-25",
+    "dollar_low": 72.61,
+    "dollar_high": 92.61
+   },
+   "order_json": {
+    "symbol": "MDLZ",
+    "action": "buy",
+    "quantity": 16,
+    "order_type": "stop_limit",
+    "stop_price": 67.61,
+    "limit_price": 68.29,
+    "time_in_force": "day",
+    "conditional": "one_triggers_the_other",
+    "then": {
+     "action": "sell",
+     "quantity": 16,
+     "order_type": "stop",
+     "stop_price": 66.03,
+     "time_in_force": "gtc"
+    }
+   },
+   "date": "2026-12-03",
+   "regime": "yellow"
   }
  ]
 }

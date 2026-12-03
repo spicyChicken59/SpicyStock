@@ -1,9 +1,9 @@
 {
- "applicable_session": "2026-12-03",
- "content_sha256": "b40fea4a37fb684db7aebbdb1bd3c336e7baf3edee376f1e3f337170b56f42d9",
+ "applicable_session": "2026-12-04",
+ "content_sha256": "483204b507a265a62ed5461075be90caacd07891a198bc4ae76ecfa759537084",
  "kind": "positions",
  "mode": "paper",
- "orders_sha256": "5013b5b24f2e207e68d375f0a340faeb51289cfe475b5ac8a9ab3457fd02bb05",
+ "orders_sha256": "a6408d689fa03fa1ffb39094f13ec0c55dd8de8d48ed9300347d3f8cde837a82",
  "positions": [
   {
    "broker": {
@@ -17,69 +17,21 @@
    "fills": [],
    "notes": null,
    "planned": {
-    "limit_price": 183.56,
-    "protective_stop": 177.07,
-    "shares": 5,
-    "stop_price": 181.74
+    "limit_price": 68.29,
+    "protective_stop": 66.03,
+    "shares": 16,
+    "stop_price": 67.61
    },
    "status": "not_submitted",
    "submitted_at": null,
    "submitted_shares": null,
-   "symbol": "ICE",
-   "ticket_id": "2026-12-02:anticipation:ICE",
-   "ticket_sha256": "317a3cc8b45af70d676e31308373c15eb58cd535a0e774c43875abad200c4d98"
-  },
-  {
-   "broker": {
-    "account_label": null,
-    "entry_order_id": null,
-    "stop_order_id": null
-   },
-   "cancelled_shares": null,
-   "exits": [],
-   "fees_usd": null,
-   "fills": [],
-   "notes": null,
-   "planned": {
-    "limit_price": 106.94,
-    "protective_stop": 102.86,
-    "shares": 9,
-    "stop_price": 105.88
-   },
-   "status": "not_submitted",
-   "submitted_at": null,
-   "submitted_shares": null,
-   "symbol": "SIGI",
-   "ticket_id": "2026-12-02:anticipation:SIGI",
-   "ticket_sha256": "f49716872da29522beff8dc39d82c9258af6ce2d882ca07588ad499d61140a2d"
-  },
-  {
-   "broker": {
-    "account_label": null,
-    "entry_order_id": null,
-    "stop_order_id": null
-   },
-   "cancelled_shares": null,
-   "exits": [],
-   "fees_usd": null,
-   "fills": [],
-   "notes": null,
-   "planned": {
-    "limit_price": 119.29,
-    "protective_stop": 115.95,
-    "shares": 11,
-    "stop_price": 118.11
-   },
-   "status": "not_submitted",
-   "submitted_at": null,
-   "submitted_shares": null,
-   "symbol": "SYNA",
-   "ticket_id": "2026-12-02:anticipation:SYNA",
-   "ticket_sha256": "cdc26399e2255927542f35548c29f7505bfbd033894a029ff88efced9dec53b4"
+   "symbol": "MDLZ",
+   "ticket_id": "2026-12-03:anticipation:MDLZ",
+   "ticket_sha256": "60a28b57a03d7a228556807a70292545535c0c23d539ddbbcba652bd0a0b6dbc"
   }
  ],
  "privacy": "a filled copy holds the owner's real orders and fills: keep it private and never commit it to the public repository",
  "schema": "docs/operations/orders-schema.json#/$defs/positions",
- "session": "2026-12-02",
+ "session": "2026-12-03",
  "version": 6
 }
