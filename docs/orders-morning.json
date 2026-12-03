@@ -1,20 +1,20 @@
 {
  "applicable_session": "2026-12-03",
- "cancel_all": true,
- "cancel_all_reason": "morning_check_pending",
- "content_sha256": "75d28b2512c432ed7219dc2ed48e2c45d90d08a9c2675b7905129103071cc316",
+ "cancel_all": false,
+ "cancel_all_reason": null,
+ "content_sha256": "ae7e0f74f60805dd3e5cb906a01aaf28b711cf40daf2fd3c1c288ba1d3979f21",
  "data_sha256": "96c206f3ab36b7785d23d3460e96fb82844f719b10131ced7684880efbffc5f7",
  "kind": "orders_morning",
  "mode": "paper",
- "morning_bound": false,
- "morning_generated_at": null,
- "morning_sha256": null,
- "morning_status": null,
- "observation_run_id": null,
+ "morning_bound": true,
+ "morning_generated_at": "2026-12-03T14:20:45.306767+00:00",
+ "morning_sha256": "ae5c933ba51a35f60ff87eec7005aacfa38e2ad7f94dec21fb7ae7c4a39784d0",
+ "morning_status": "partial",
+ "observation_run_id": "47125448075",
  "orders_sha256": "5013b5b24f2e207e68d375f0a340faeb51289cfe475b5ac8a9ab3457fd02bb05",
  "schema": "docs/operations/orders-schema.json#/$defs/orders_morning",
  "session": "2026-12-02",
- "status": "pending",
+ "status": "checked",
  "summary": {
   "cancel": 3,
   "go": 0,
@@ -23,9 +23,21 @@
  "tickets": [
   {
    "decision": "cancel",
-   "observed": null,
+   "observed": {
+    "ask": null,
+    "bid": 168.56,
+    "price_checks": {
+     "ask": "unknown",
+     "trade": "unknown"
+    },
+    "quote_at": "2026-12-02T21:00:02.245083+00:00",
+    "quote_status": "invalid",
+    "trade_at": "2026-12-02T20:59:50.202373+00:00",
+    "trade_price": 179.87,
+    "trade_status": "stale"
+   },
    "reasons": [
-    "morning_check_pending"
+    "stale_data"
    ],
    "symbol": "ICE",
    "ticket_id": "2026-12-02:anticipation:ICE",
@@ -34,9 +46,21 @@
   },
   {
    "decision": "cancel",
-   "observed": null,
+   "observed": {
+    "ask": null,
+    "bid": 88.15,
+    "price_checks": {
+     "ask": "unknown",
+     "trade": "unknown"
+    },
+    "quote_at": "2026-12-02T21:00:04.809838+00:00",
+    "quote_status": "invalid",
+    "trade_at": "2026-12-02T20:59:50.678393+00:00",
+    "trade_price": 103.95,
+    "trade_status": "stale"
+   },
    "reasons": [
-    "morning_check_pending"
+    "stale_data"
    ],
    "symbol": "SIGI",
    "ticket_id": "2026-12-02:anticipation:SIGI",
@@ -45,9 +69,21 @@
   },
   {
    "decision": "cancel",
-   "observed": null,
+   "observed": {
+    "ask": 133.16,
+    "bid": 100.28,
+    "price_checks": {
+     "ask": "unknown",
+     "trade": "unknown"
+    },
+    "quote_at": "2026-12-02T21:00:00.054639+00:00",
+    "quote_status": "stale",
+    "trade_at": "2026-12-02T20:59:53.206547+00:00",
+    "trade_price": 116.46,
+    "trade_status": "stale"
+   },
    "reasons": [
-    "morning_check_pending"
+    "stale_data"
    ],
    "symbol": "SYNA",
    "ticket_id": "2026-12-02:anticipation:SYNA",
