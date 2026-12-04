@@ -1,20 +1,20 @@
 {
  "applicable_session": "2026-12-04",
- "cancel_all": true,
- "cancel_all_reason": "morning_check_pending",
- "content_sha256": "31c8b00b40091a984d9d2249640b6f72e30b0eb2b202060a09d29835648221e0",
+ "cancel_all": false,
+ "cancel_all_reason": null,
+ "content_sha256": "f08c3068e966a367b47e77ce916deedd77908653f1044923c4dda5774246f0f1",
  "data_sha256": "f4f51a4f2ec38962cd83c739442da78e8242c2312d2f938ffac08ec560856596",
  "kind": "orders_morning",
  "mode": "paper",
- "morning_bound": false,
- "morning_generated_at": null,
- "morning_sha256": null,
- "morning_status": null,
- "observation_run_id": null,
+ "morning_bound": true,
+ "morning_generated_at": "2026-12-04T14:20:53.817032+00:00",
+ "morning_sha256": "3bbe5db91f8d9dc7136df5244d041579d6c1f6079a64379ccb4433c0c77d15b1",
+ "morning_status": "partial",
+ "observation_run_id": "47352800094",
  "orders_sha256": "a6408d689fa03fa1ffb39094f13ec0c55dd8de8d48ed9300347d3f8cde837a82",
  "schema": "docs/operations/orders-schema.json#/$defs/orders_morning",
  "session": "2026-12-03",
- "status": "pending",
+ "status": "checked",
  "summary": {
   "cancel": 1,
   "go": 0,
@@ -23,9 +23,21 @@
  "tickets": [
   {
    "decision": "cancel",
-   "observed": null,
+   "observed": {
+    "ask": 70.65,
+    "bid": 63.3,
+    "price_checks": {
+     "ask": "above_limit",
+     "trade": "unknown"
+    },
+    "quote_at": "2026-12-04T14:19:58.037890+00:00",
+    "quote_status": "recent",
+    "trade_at": "2026-12-03T20:59:57.802913+00:00",
+    "trade_price": 66.46,
+    "trade_status": "stale"
+   },
    "reasons": [
-    "morning_check_pending"
+    "gap_above_limit"
    ],
    "symbol": "MDLZ",
    "ticket_id": "2026-12-03:anticipation:MDLZ",
