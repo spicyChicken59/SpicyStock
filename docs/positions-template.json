@@ -1,9 +1,9 @@
 {
- "applicable_session": "2026-12-04",
- "content_sha256": "483204b507a265a62ed5461075be90caacd07891a198bc4ae76ecfa759537084",
+ "applicable_session": "2026-12-07",
+ "content_sha256": "7400c7f5c6ba76c6a33c66eb214ae9762f1088ea1a176e5e408cfc0941624be0",
  "kind": "positions",
  "mode": "paper",
- "orders_sha256": "a6408d689fa03fa1ffb39094f13ec0c55dd8de8d48ed9300347d3f8cde837a82",
+ "orders_sha256": "82753e43532d4f6aa1f1551bca1f72769e2a0e2b7577c354b9ac9134bf11e5ed",
  "positions": [
   {
    "broker": {
@@ -17,21 +17,69 @@
    "fills": [],
    "notes": null,
    "planned": {
-    "limit_price": 68.29,
-    "protective_stop": 66.03,
-    "shares": 16,
-    "stop_price": 67.61
+    "limit_price": 11.48,
+    "protective_stop": 11.18,
+    "shares": 125,
+    "stop_price": 11.37
    },
    "status": "not_submitted",
    "submitted_at": null,
    "submitted_shares": null,
-   "symbol": "MDLZ",
-   "ticket_id": "2026-12-03:anticipation:MDLZ",
-   "ticket_sha256": "60a28b57a03d7a228556807a70292545535c0c23d539ddbbcba652bd0a0b6dbc"
+   "symbol": "PERI",
+   "ticket_id": "2026-12-04:anticipation:PERI",
+   "ticket_sha256": "9851ae7ba8704ad2a39576e204edac0c45823d598d2ceadb3ba25b66741f36e7"
+  },
+  {
+   "broker": {
+    "account_label": null,
+    "entry_order_id": null,
+    "stop_order_id": null
+   },
+   "cancelled_shares": null,
+   "exits": [],
+   "fees_usd": null,
+   "fills": [],
+   "notes": null,
+   "planned": {
+    "limit_price": 26.97,
+    "protective_stop": 25.89,
+    "shares": 34,
+    "stop_price": 26.7
+   },
+   "status": "not_submitted",
+   "submitted_at": null,
+   "submitted_shares": null,
+   "symbol": "ALH",
+   "ticket_id": "2026-12-04:anticipation:ALH",
+   "ticket_sha256": "bbc674b65b4b28d4135aa43ffe9073b7db3e3aa8a2a1a9b2b61b7a4b5aa2c620"
+  },
+  {
+   "broker": {
+    "account_label": null,
+    "entry_order_id": null,
+    "stop_order_id": null
+   },
+   "cancelled_shares": null,
+   "exits": [],
+   "fees_usd": null,
+   "fills": [],
+   "notes": null,
+   "planned": {
+    "limit_price": 249.54,
+    "protective_stop": 239.58,
+    "shares": 3,
+    "stop_price": 247.07
+   },
+   "status": "not_submitted",
+   "submitted_at": null,
+   "submitted_shares": null,
+   "symbol": "DRI",
+   "ticket_id": "2026-12-04:anticipation:DRI",
+   "ticket_sha256": "17549c3e3657d2142e25607216785cfc17eb67fc1de54b79fe287d0d6f2f342c"
   }
  ],
  "privacy": "a filled copy holds the owner's real orders and fills: keep it private and never commit it to the public repository",
  "schema": "docs/operations/orders-schema.json#/$defs/positions",
- "session": "2026-12-03",
+ "session": "2026-12-04",
  "version": 6
 }

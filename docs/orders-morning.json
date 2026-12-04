@@ -1,48 +1,58 @@
 {
- "applicable_session": "2026-12-04",
- "cancel_all": false,
- "cancel_all_reason": null,
- "content_sha256": "f08c3068e966a367b47e77ce916deedd77908653f1044923c4dda5774246f0f1",
- "data_sha256": "f4f51a4f2ec38962cd83c739442da78e8242c2312d2f938ffac08ec560856596",
+ "applicable_session": "2026-12-07",
+ "cancel_all": true,
+ "cancel_all_reason": "morning_check_pending",
+ "content_sha256": "394ed43b216e78feb7d496ea0704cdafe906395bedef641ee42948183a711a67",
+ "data_sha256": "9527392c7ce3fc564e8069558cf4ccaa4a84d8379f0560b4c7b0728ce180de0a",
  "kind": "orders_morning",
  "mode": "paper",
- "morning_bound": true,
- "morning_generated_at": "2026-12-04T14:20:53.817032+00:00",
- "morning_sha256": "3bbe5db91f8d9dc7136df5244d041579d6c1f6079a64379ccb4433c0c77d15b1",
- "morning_status": "partial",
- "observation_run_id": "47352800094",
- "orders_sha256": "a6408d689fa03fa1ffb39094f13ec0c55dd8de8d48ed9300347d3f8cde837a82",
+ "morning_bound": false,
+ "morning_generated_at": null,
+ "morning_sha256": null,
+ "morning_status": null,
+ "observation_run_id": null,
+ "orders_sha256": "82753e43532d4f6aa1f1551bca1f72769e2a0e2b7577c354b9ac9134bf11e5ed",
  "schema": "docs/operations/orders-schema.json#/$defs/orders_morning",
- "session": "2026-12-03",
- "status": "checked",
+ "session": "2026-12-04",
+ "status": "pending",
  "summary": {
-  "cancel": 1,
+  "cancel": 3,
   "go": 0,
-  "tickets": 1
+  "tickets": 3
  },
  "tickets": [
   {
    "decision": "cancel",
-   "observed": {
-    "ask": 70.65,
-    "bid": 63.3,
-    "price_checks": {
-     "ask": "above_limit",
-     "trade": "unknown"
-    },
-    "quote_at": "2026-12-04T14:19:58.037890+00:00",
-    "quote_status": "recent",
-    "trade_at": "2026-12-03T20:59:57.802913+00:00",
-    "trade_price": 66.46,
-    "trade_status": "stale"
-   },
+   "observed": null,
    "reasons": [
-    "gap_above_limit"
+    "morning_check_pending"
    ],
-   "symbol": "MDLZ",
-   "ticket_id": "2026-12-03:anticipation:MDLZ",
-   "ticket_sha256": "60a28b57a03d7a228556807a70292545535c0c23d539ddbbcba652bd0a0b6dbc",
-   "valid_until": "2026-12-04T10:00:00-05:00"
+   "symbol": "PERI",
+   "ticket_id": "2026-12-04:anticipation:PERI",
+   "ticket_sha256": "9851ae7ba8704ad2a39576e204edac0c45823d598d2ceadb3ba25b66741f36e7",
+   "valid_until": "2026-12-07T10:00:00-05:00"
+  },
+  {
+   "decision": "cancel",
+   "observed": null,
+   "reasons": [
+    "morning_check_pending"
+   ],
+   "symbol": "ALH",
+   "ticket_id": "2026-12-04:anticipation:ALH",
+   "ticket_sha256": "bbc674b65b4b28d4135aa43ffe9073b7db3e3aa8a2a1a9b2b61b7a4b5aa2c620",
+   "valid_until": "2026-12-07T10:00:00-05:00"
+  },
+  {
+   "decision": "cancel",
+   "observed": null,
+   "reasons": [
+    "morning_check_pending"
+   ],
+   "symbol": "DRI",
+   "ticket_id": "2026-12-04:anticipation:DRI",
+   "ticket_sha256": "17549c3e3657d2142e25607216785cfc17eb67fc1de54b79fe287d0d6f2f342c",
+   "valid_until": "2026-12-07T10:00:00-05:00"
   }
  ],
  "version": 6

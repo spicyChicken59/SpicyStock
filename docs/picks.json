@@ -1300,6 +1300,156 @@
    },
    "date": "2026-12-03",
    "regime": "yellow"
+  },
+  {
+   "evidence_ref": {
+    "version": 1,
+    "id": "568d0dbefa0a0e9cbe22e145b1ba8714431b3aba34c5f40c7b025e2d04fdbd8e",
+    "context_sha256": "7c9a66a592d154c88a7cef4fb00fb047f9f4e017d7ca96adfd6110678562925e",
+    "plan_sha256": "3d63e48953a6dcc4575c5f166a0386c7ec1ca0210f46a402d71e9ee96ccd1242",
+    "pick_sha256": "5dcf79504030e8494a79b8ddcd456eb5cbed0d27695b5390b4a1d9f604128d30"
+   },
+   "ticker": "ALH",
+   "kind": "anticipation",
+   "grade": "watch",
+   "score": 1.1545,
+   "entry_ref": 26.7,
+   "entry_low": null,
+   "entry_high": null,
+   "day2_spent_above": null,
+   "limit_basis": null,
+   "trigger": 26.7,
+   "limit": 26.97,
+   "stop": 25.89,
+   "shares": 34,
+   "targets": {
+    "low_pct": 8.0,
+    "high_pct": 20.0,
+    "low": 28.84,
+    "high": 32.04,
+    "note": null,
+    "dollar_low": null,
+    "dollar_high": null
+   },
+   "order_json": {
+    "symbol": "ALH",
+    "action": "buy",
+    "quantity": 34,
+    "order_type": "stop_limit",
+    "stop_price": 26.7,
+    "limit_price": 26.97,
+    "time_in_force": "day",
+    "conditional": "one_triggers_the_other",
+    "then": {
+     "action": "sell",
+     "quantity": 34,
+     "order_type": "stop",
+     "stop_price": 25.89,
+     "time_in_force": "gtc"
+    }
+   },
+   "date": "2026-12-04",
+   "regime": "yellow"
+  },
+  {
+   "evidence_ref": {
+    "version": 1,
+    "id": "03a43d2d52c8608629e90cc2788063ecc96944d071e941796c669c0906af7368",
+    "context_sha256": "7c9a66a592d154c88a7cef4fb00fb047f9f4e017d7ca96adfd6110678562925e",
+    "plan_sha256": "2e16d77fd3c6ba91d4193532b47bc26e954dd6251cda5befb5987a724618f0d6",
+    "pick_sha256": "cd6ebff30f644099d94bfa799c3d0741f67a3b527a2338804d7758059fc976f5"
+   },
+   "ticker": "DRI",
+   "kind": "anticipation",
+   "grade": "watch",
+   "score": 1.1163,
+   "entry_ref": 247.07,
+   "entry_low": null,
+   "entry_high": null,
+   "day2_spent_above": null,
+   "limit_basis": null,
+   "trigger": 247.07,
+   "limit": 249.54,
+   "stop": 239.58,
+   "shares": 3,
+   "targets": {
+    "low_pct": 8.0,
+    "high_pct": 20.0,
+    "low": 266.84,
+    "high": 296.48,
+    "note": "above $40 he measures the move in dollars: $5-25",
+    "dollar_low": 252.07,
+    "dollar_high": 272.07
+   },
+   "order_json": {
+    "symbol": "DRI",
+    "action": "buy",
+    "quantity": 3,
+    "order_type": "stop_limit",
+    "stop_price": 247.07,
+    "limit_price": 249.54,
+    "time_in_force": "day",
+    "conditional": "one_triggers_the_other",
+    "then": {
+     "action": "sell",
+     "quantity": 3,
+     "order_type": "stop",
+     "stop_price": 239.58,
+     "time_in_force": "gtc"
+    }
+   },
+   "date": "2026-12-04",
+   "regime": "yellow"
+  },
+  {
+   "evidence_ref": {
+    "version": 1,
+    "id": "ff7a800da833ef770b5c3373ab82e424cb6a1cb70a6ec6dcb43a7511a3a948db",
+    "context_sha256": "7c9a66a592d154c88a7cef4fb00fb047f9f4e017d7ca96adfd6110678562925e",
+    "plan_sha256": "0265ac51c1cc08173f2b025f7a603fec43594337f3b8f91cdfd6ff60b25e49ec",
+    "pick_sha256": "d6afbaeb827744fc78b02c57c52386a02576950698acb6e7301728e5ea022f00"
+   },
+   "ticker": "PERI",
+   "kind": "anticipation",
+   "grade": "watch",
+   "score": 1.159,
+   "entry_ref": 11.37,
+   "entry_low": null,
+   "entry_high": null,
+   "day2_spent_above": null,
+   "limit_basis": null,
+   "trigger": 11.37,
+   "limit": 11.48,
+   "stop": 11.18,
+   "shares": 125,
+   "targets": {
+    "low_pct": 8.0,
+    "high_pct": 20.0,
+    "low": 12.28,
+    "high": 13.64,
+    "note": null,
+    "dollar_low": null,
+    "dollar_high": null
+   },
+   "order_json": {
+    "symbol": "PERI",
+    "action": "buy",
+    "quantity": 125,
+    "order_type": "stop_limit",
+    "stop_price": 11.37,
+    "limit_price": 11.48,
+    "time_in_force": "day",
+    "conditional": "one_triggers_the_other",
+    "then": {
+     "action": "sell",
+     "quantity": 125,
+     "order_type": "stop",
+     "stop_price": 11.18,
+     "time_in_force": "gtc"
+    }
+   },
+   "date": "2026-12-04",
+   "regime": "yellow"
   }
  ]
 }
