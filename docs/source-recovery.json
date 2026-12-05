@@ -1,54 +1,54 @@
 {
   "schema_version": 1,
-  "collection_started_at": "2026-12-04T16:21:22.959246+00:00",
-  "generated_at": "2026-12-04T16:21:25.346267+00:00",
-  "observation_run_id": "47374868524",
-  "previous_observation_sha256": "e06aedbe74f4df0f0d6c4d6a71fdbc1c4cf0ef4e5b98a57ad77a2727ed56331f",
+  "collection_started_at": "2026-12-05T16:32:34.223470+00:00",
+  "generated_at": "2026-12-05T16:32:36.007854+00:00",
+  "observation_run_id": "47542563609",
+  "previous_observation_sha256": "3058faf9cbb1d99c8f56147e507fc6e564c206e58d4276587b837ba017234610",
   "dry_run": false,
   "publication": {
-    "data_sha256": "f4f51a4f2ec38962cd83c739442da78e8242c2312d2f938ffac08ec560856596",
-    "context_sha256": "4ca3af9ef8946b5a872fd205877c9412b1d7767b1ede412fd4e6168c9ab4ca48",
-    "run_id": "47226318385",
-    "rules_version": "a561d37097f9",
-    "measured_session": "2026-12-03",
-    "applicable_session": "2026-12-04",
-    "published_at": "2026-12-03T23:20:39.446362+00:00",
+    "data_sha256": "9527392c7ce3fc564e8069558cf4ccaa4a84d8379f0560b4c7b0728ce180de0a",
+    "context_sha256": "7c9a66a592d154c88a7cef4fb00fb047f9f4e017d7ca96adfd6110678562925e",
+    "run_id": "47445859437",
+    "rules_version": "9ec4fca58d21",
+    "measured_session": "2026-12-04",
+    "applicable_session": "2026-12-07",
+    "published_at": "2026-12-04T23:20:37.655891+00:00",
     "reader_projection_version": 1,
-    "reader_sha256": "9a27f5970ac1075076fbce955ed63bc2a35e932e600a1c7a681e9611172638ae"
+    "reader_sha256": "bc982f870ee3dc1e8bc4600f9b09bcfb1b06c6c2a85741d99eff9afd56124827"
   },
   "frozen": {
-    "session": "2026-12-03",
-    "expected_session": "2026-12-03",
+    "session": "2026-12-04",
+    "expected_session": "2026-12-04",
     "feed": "sip",
     "adjustment": "split",
     "timeframe": "1Day",
     "lookback_days": 260,
     "stale_names_max": 100,
-    "universe_identity": "1837b2b75ac2df20",
-    "universe_snapshot_sha256": "e9770fae6a6b7cacd6e31d9f4d7a204fec4be51bbba864a1edd833fc48f1b77e",
-    "universe_size": 4747,
-    "intended_identity": "eb50cdc7576eddde",
-    "coverage_sha256": "82d06dadda1ac4c62da272fbae680d19dc1bc169f64b2dbacf6258d4d90f225a",
-    "rules_version": "a561d37097f9"
+    "universe_identity": "4f3565551439124c",
+    "universe_snapshot_sha256": "9cca05f2749661d71c1e5b4fdc77ce17bafadde7a1de2abe0f000a48f4b79931",
+    "universe_size": 4746,
+    "intended_identity": "5af2b348461d10e3",
+    "coverage_sha256": "29929f7e5ea7da0c130cc7926b366c78f97980e10d84e50eb8d9526245bdf64f",
+    "rules_version": "9ec4fca58d21"
   },
   "window": {
-    "next_session": "2026-12-04",
-    "next_open_at": "2026-12-04T09:30:00-05:00",
-    "before_next_open": false
+    "next_session": "2026-12-07",
+    "next_open_at": "2026-12-07T09:30:00-05:00",
+    "before_next_open": true
   },
   "original": {
     "acceptance_status": "degraded",
-    "intended_stocks": 4747,
-    "ready_stocks": 4735,
-    "fraction": 0.9974720876342953,
+    "intended_stocks": 4746,
+    "ready_stocks": 4733,
+    "fraction": 0.9972608512431521,
     "complete_intended": false,
     "capacity_excluded": 0,
-    "stale": 12,
-    "stale_stocks": 12,
+    "stale": 13,
+    "stale_stocks": 13,
     "tolerance_verdict": "tolerated",
     "tolerance_reasons": [],
     "gaps": {
-      "stale": 12,
+      "stale": 13,
       "no_bars": 0,
       "dropped": 0,
       "unfetched_budget": 0,
@@ -63,23 +63,24 @@
   "deficits": {
     "categories": {
       "stale": {
-        "count": 12,
-        "identity": "a55a8b0071edac31",
+        "count": 13,
+        "identity": "c308d9ad85398778",
         "named": true,
         "source": "record",
         "names": [
           "APLM",
-          "ATGL",
+          "BEBE",
           "BGM",
-          "DIT",
-          "GSIW",
-          "HBNB",
-          "KELYB",
+          "BMHL",
+          "IOR",
           "LEGO",
           "MAYS",
+          "MDRR",
+          "MFI",
+          "MGIH",
+          "NCEW",
           "OPTT",
-          "PMA",
-          "RDIB"
+          "PMA"
         ],
         "benchmark_in_population": false
       },
@@ -132,11 +133,11 @@
         "benchmark_in_population": false
       }
     },
-    "named_stocks": 12,
+    "named_stocks": 13,
     "unnamed_frames": 0,
     "ledger": {
-      "path": "quality-ledger/v1/f4f51a4f2ec38962cd83c739442da78e8242c2312d2f938ffac08ec560856596.json.gz",
-      "sha256": "7b68ecbb12a8269c6fd1eeace4ded1b96b0cdcd209f16d685a37136304500d1b",
+      "path": "quality-ledger/v1/9527392c7ce3fc564e8069558cf4ccaa4a84d8379f0560b4c7b0728ce180de0a.json.gz",
+      "sha256": "1e8adf7516e56dd14457eaa152f62088df8cccf0d1f2610d679dd68de9b9df36",
       "used": false
     }
   },
@@ -162,32 +163,181 @@
     "benchmark_requested": false,
     "basis": "the publication's own feed, adjustment, session and lookback"
   },
-  "status": "inapplicable",
-  "reason": "recovery_window_ended",
-  "requested": [],
+  "status": "recovered",
+  "reason": null,
+  "requested": [
+    "APLM",
+    "BEBE",
+    "BGM",
+    "BMHL",
+    "IOR",
+    "LEGO",
+    "MAYS",
+    "MDRR",
+    "MFI",
+    "MGIH",
+    "NCEW",
+    "OPTT",
+    "PMA"
+  ],
   "source": {
     "provider": "Alpaca",
     "feed": "sip",
     "adjustment": "split",
     "timeframe": "1Day",
-    "status": "not_requested",
+    "status": "ok",
     "error_kind": null,
-    "checked_at": null,
-    "batch_attempts": 0,
-    "symbols_requested": 0,
-    "window": null
+    "checked_at": "2026-12-05T16:32:35.972246+00:00",
+    "batch_attempts": 1,
+    "symbols_requested": 13,
+    "window": {
+      "basis": "reconstructed_from_application_arguments_not_observed_wire_request",
+      "start": "2025-10-14T00:00:00+00:00",
+      "end": "2026-12-04T23:59:59+00:00"
+    }
   },
-  "rows": [],
+  "rows": [
+    {
+      "ticker": "APLM",
+      "category": "stale",
+      "original_ending": "2026-12-03",
+      "outcome": "recovered",
+      "ending": "2026-12-04",
+      "ready_fault": null,
+      "volume": 0,
+      "flat": true
+    },
+    {
+      "ticker": "BEBE",
+      "category": "stale",
+      "original_ending": "2026-12-03",
+      "outcome": "recovered",
+      "ending": "2026-12-04",
+      "ready_fault": null,
+      "volume": 0,
+      "flat": true
+    },
+    {
+      "ticker": "BGM",
+      "category": "stale",
+      "original_ending": "2026-12-03",
+      "outcome": "recovered",
+      "ending": "2026-12-04",
+      "ready_fault": null,
+      "volume": 0,
+      "flat": true
+    },
+    {
+      "ticker": "BMHL",
+      "category": "stale",
+      "original_ending": "2026-12-03",
+      "outcome": "recovered",
+      "ending": "2026-12-04",
+      "ready_fault": null,
+      "volume": 0,
+      "flat": true
+    },
+    {
+      "ticker": "IOR",
+      "category": "stale",
+      "original_ending": "2026-12-03",
+      "outcome": "recovered",
+      "ending": "2026-12-04",
+      "ready_fault": null,
+      "volume": 0,
+      "flat": true
+    },
+    {
+      "ticker": "LEGO",
+      "category": "stale",
+      "original_ending": "2026-12-03",
+      "outcome": "recovered",
+      "ending": "2026-12-04",
+      "ready_fault": null,
+      "volume": 0,
+      "flat": true
+    },
+    {
+      "ticker": "MAYS",
+      "category": "stale",
+      "original_ending": "2026-12-03",
+      "outcome": "recovered",
+      "ending": "2026-12-04",
+      "ready_fault": null,
+      "volume": 0,
+      "flat": true
+    },
+    {
+      "ticker": "MDRR",
+      "category": "stale",
+      "original_ending": "2026-12-03",
+      "outcome": "recovered",
+      "ending": "2026-12-04",
+      "ready_fault": null,
+      "volume": 0,
+      "flat": true
+    },
+    {
+      "ticker": "MFI",
+      "category": "stale",
+      "original_ending": "2026-12-03",
+      "outcome": "recovered",
+      "ending": "2026-12-04",
+      "ready_fault": null,
+      "volume": 0,
+      "flat": true
+    },
+    {
+      "ticker": "MGIH",
+      "category": "stale",
+      "original_ending": "2026-12-03",
+      "outcome": "recovered",
+      "ending": "2026-12-04",
+      "ready_fault": null,
+      "volume": 0,
+      "flat": true
+    },
+    {
+      "ticker": "NCEW",
+      "category": "stale",
+      "original_ending": "2026-12-03",
+      "outcome": "recovered",
+      "ending": "2026-12-04",
+      "ready_fault": null,
+      "volume": 0,
+      "flat": true
+    },
+    {
+      "ticker": "OPTT",
+      "category": "stale",
+      "original_ending": "2026-12-03",
+      "outcome": "recovered",
+      "ending": "2026-12-04",
+      "ready_fault": null,
+      "volume": 0,
+      "flat": true
+    },
+    {
+      "ticker": "PMA",
+      "category": "stale",
+      "original_ending": "2026-12-03",
+      "outcome": "recovered",
+      "ending": "2026-12-04",
+      "ready_fault": null,
+      "volume": 0,
+      "flat": true
+    }
+  ],
   "recovered": {
-    "requested": 0,
-    "arrived": 0,
-    "session_ready": 0,
+    "requested": 13,
+    "arrived": 13,
+    "session_ready": 13,
     "arrived_not_ready": 0,
     "still_stale": 0,
     "still_missing": 0,
     "not_returned": 0,
-    "zero_volume": 0,
-    "flat": 0
+    "zero_volume": 13,
+    "flat": 13
   },
   "coverage": {
     "scan": "not_run",
@@ -209,5 +359,5 @@
     "scheduled_dispatch_is_best_effort",
     "prior_session_followup_is_separate"
   ],
-  "sentence": "No source recovery for the 2026-12-03 publication at 11:21 AM ET on Fri 4 Dec: the next session opened before this check ran; nothing was fetched."
+  "sentence": "Source recovery for the 2026-12-04 publication: its 13 stocks without a usable 2026-12-04 bar, named in full, were asked for again at 11:32 AM ET on Sat 5 Dec, before the 2026-12-07 open, in 1 call to the bars endpoint; 13 now carry a 2026-12-04 bar that passes the session rules (13 with zero volume). The publication stays 4733 of 4746 intended stocks ready; its measurements, grades, plans and tickets are unchanged, and why a bar was absent is not established."
 }
