@@ -1,9 +1,9 @@
 {
- "applicable_session": "2026-12-07",
- "content_sha256": "7400c7f5c6ba76c6a33c66eb214ae9762f1088ea1a176e5e408cfc0941624be0",
+ "applicable_session": "2026-12-08",
+ "content_sha256": "d2e6dd36742a533861d58d2c3b54c75582496f194ca1f7c794faa1cc585ed709",
  "kind": "positions",
  "mode": "paper",
- "orders_sha256": "82753e43532d4f6aa1f1551bca1f72769e2a0e2b7577c354b9ac9134bf11e5ed",
+ "orders_sha256": "b8fd85cb928226d65520ac41a9dda6674fb64f54ea358a45938a3884a4dd15d2",
  "positions": [
   {
    "broker": {
@@ -17,69 +17,21 @@
    "fills": [],
    "notes": null,
    "planned": {
-    "limit_price": 11.48,
-    "protective_stop": 11.18,
-    "shares": 125,
-    "stop_price": 11.37
-   },
-   "status": "not_submitted",
-   "submitted_at": null,
-   "submitted_shares": null,
-   "symbol": "PERI",
-   "ticket_id": "2026-12-04:anticipation:PERI",
-   "ticket_sha256": "9851ae7ba8704ad2a39576e204edac0c45823d598d2ceadb3ba25b66741f36e7"
-  },
-  {
-   "broker": {
-    "account_label": null,
-    "entry_order_id": null,
-    "stop_order_id": null
-   },
-   "cancelled_shares": null,
-   "exits": [],
-   "fees_usd": null,
-   "fills": [],
-   "notes": null,
-   "planned": {
-    "limit_price": 26.97,
-    "protective_stop": 25.89,
-    "shares": 34,
-    "stop_price": 26.7
-   },
-   "status": "not_submitted",
-   "submitted_at": null,
-   "submitted_shares": null,
-   "symbol": "ALH",
-   "ticket_id": "2026-12-04:anticipation:ALH",
-   "ticket_sha256": "bbc674b65b4b28d4135aa43ffe9073b7db3e3aa8a2a1a9b2b61b7a4b5aa2c620"
-  },
-  {
-   "broker": {
-    "account_label": null,
-    "entry_order_id": null,
-    "stop_order_id": null
-   },
-   "cancelled_shares": null,
-   "exits": [],
-   "fees_usd": null,
-   "fills": [],
-   "notes": null,
-   "planned": {
-    "limit_price": 249.54,
-    "protective_stop": 239.58,
+    "limit_price": 434.12,
+    "protective_stop": 422.08,
     "shares": 3,
-    "stop_price": 247.07
+    "stop_price": 429.82
    },
    "status": "not_submitted",
    "submitted_at": null,
    "submitted_shares": null,
-   "symbol": "DRI",
-   "ticket_id": "2026-12-04:anticipation:DRI",
-   "ticket_sha256": "17549c3e3657d2142e25607216785cfc17eb67fc1de54b79fe287d0d6f2f342c"
+   "symbol": "MAR",
+   "ticket_id": "2026-12-07:anticipation:MAR",
+   "ticket_sha256": "493bd612a45a30f9f7f65d023e76887058ef1157497723e3cef0f96103a67157"
   }
  ],
  "privacy": "a filled copy holds the owner's real orders and fills: keep it private and never commit it to the public repository",
  "schema": "docs/operations/orders-schema.json#/$defs/positions",
- "session": "2026-12-04",
+ "session": "2026-12-07",
  "version": 6
 }

@@ -1450,6 +1450,56 @@
    },
    "date": "2026-12-04",
    "regime": "yellow"
+  },
+  {
+   "evidence_ref": {
+    "version": 1,
+    "id": "7524501701d2373810dcf5fe6978c7f44f6320f76002ca90e5c677f66922d2fd",
+    "context_sha256": "cabbbae1c387f14d1f58ee9f126bd70106b3b82eca52f0d8bdb837ddb30c1ac2",
+    "plan_sha256": "2011994cdda5a4eb433133bdc888633c565b308fff09146753417930c076dcca",
+    "pick_sha256": "2338dad119005dc24fe82c94bbdd21add38ac40a5de4609f939301ae26be151e"
+   },
+   "ticker": "MAR",
+   "kind": "anticipation",
+   "grade": "watch",
+   "score": 1.1007,
+   "entry_ref": 429.82,
+   "entry_low": null,
+   "entry_high": null,
+   "day2_spent_above": null,
+   "limit_basis": null,
+   "trigger": 429.82,
+   "limit": 434.12,
+   "stop": 422.08,
+   "shares": 3,
+   "targets": {
+    "low_pct": 8.0,
+    "high_pct": 20.0,
+    "low": 464.21,
+    "high": 515.78,
+    "note": "above $40 he measures the move in dollars: $5-25",
+    "dollar_low": 434.82,
+    "dollar_high": 454.82
+   },
+   "order_json": {
+    "symbol": "MAR",
+    "action": "buy",
+    "quantity": 3,
+    "order_type": "stop_limit",
+    "stop_price": 429.82,
+    "limit_price": 434.12,
+    "time_in_force": "day",
+    "conditional": "one_triggers_the_other",
+    "then": {
+     "action": "sell",
+     "quantity": 3,
+     "order_type": "stop",
+     "stop_price": 422.08,
+     "time_in_force": "gtc"
+    }
+   },
+   "date": "2026-12-07",
+   "regime": "yellow"
   }
  ]
 }
