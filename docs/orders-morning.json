@@ -1,20 +1,20 @@
 {
  "applicable_session": "2026-12-07",
- "cancel_all": true,
- "cancel_all_reason": "morning_check_pending",
- "content_sha256": "394ed43b216e78feb7d496ea0704cdafe906395bedef641ee42948183a711a67",
+ "cancel_all": false,
+ "cancel_all_reason": null,
+ "content_sha256": "95bc1bdde4fed95b135f24d6fd3575c5d4da1a5071e3e6c1344435f259621f8a",
  "data_sha256": "9527392c7ce3fc564e8069558cf4ccaa4a84d8379f0560b4c7b0728ce180de0a",
  "kind": "orders_morning",
  "mode": "paper",
- "morning_bound": false,
- "morning_generated_at": null,
- "morning_sha256": null,
- "morning_status": null,
- "observation_run_id": null,
+ "morning_bound": true,
+ "morning_generated_at": "2026-12-07T14:20:40.627744+00:00",
+ "morning_sha256": "32f2c4c8439634ff512e3c2d537ac0c11b22899c73f6b9fcdc59519add9f7ae3",
+ "morning_status": "partial",
+ "observation_run_id": "47840604316",
  "orders_sha256": "82753e43532d4f6aa1f1551bca1f72769e2a0e2b7577c354b9ac9134bf11e5ed",
  "schema": "docs/operations/orders-schema.json#/$defs/orders_morning",
  "session": "2026-12-04",
- "status": "pending",
+ "status": "checked",
  "summary": {
   "cancel": 3,
   "go": 0,
@@ -23,9 +23,21 @@
  "tickets": [
   {
    "decision": "cancel",
-   "observed": null,
+   "observed": {
+    "ask": 12.86,
+    "bid": 9.6,
+    "price_checks": {
+     "ask": "unknown",
+     "trade": "unknown"
+    },
+    "quote_at": "2026-12-04T21:00:00.016407+00:00",
+    "quote_status": "stale",
+    "trade_at": "2026-12-04T20:59:49.895379+00:00",
+    "trade_price": 11.25,
+    "trade_status": "stale"
+   },
    "reasons": [
-    "morning_check_pending"
+    "stale_data"
    ],
    "symbol": "PERI",
    "ticket_id": "2026-12-04:anticipation:PERI",
@@ -34,9 +46,21 @@
   },
   {
    "decision": "cancel",
-   "observed": null,
+   "observed": {
+    "ask": 31.77,
+    "bid": 18.92,
+    "price_checks": {
+     "ask": "unknown",
+     "trade": "unknown"
+    },
+    "quote_at": "2026-12-04T21:00:00.913886+00:00",
+    "quote_status": "stale",
+    "trade_at": "2026-12-04T20:59:59.987445+00:00",
+    "trade_price": 26.215,
+    "trade_status": "stale"
+   },
    "reasons": [
-    "morning_check_pending"
+    "stale_data"
    ],
    "symbol": "ALH",
    "ticket_id": "2026-12-04:anticipation:ALH",
@@ -45,9 +69,21 @@
   },
   {
    "decision": "cancel",
-   "observed": null,
+   "observed": {
+    "ask": null,
+    "bid": 227.1,
+    "price_checks": {
+     "ask": "unknown",
+     "trade": "unknown"
+    },
+    "quote_at": "2026-12-04T21:00:03.560159+00:00",
+    "quote_status": "invalid",
+    "trade_at": "2026-12-04T20:59:53.984565+00:00",
+    "trade_price": 243.15,
+    "trade_status": "stale"
+   },
    "reasons": [
-    "morning_check_pending"
+    "stale_data"
    ],
    "symbol": "DRI",
    "ticket_id": "2026-12-04:anticipation:DRI",
