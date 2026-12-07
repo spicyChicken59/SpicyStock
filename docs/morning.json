@@ -1,21 +1,21 @@
 {
   "schema_version": 1,
-  "collection_started_at": "2026-12-04T14:20:51.205943+00:00",
-  "generated_at": "2026-12-04T14:20:53.817032+00:00",
-  "expires_at": "2026-12-04T14:25:53.817032+00:00",
-  "observation_run_id": "47352800094",
-  "previous_observation_sha256": "ae5c933ba51a35f60ff87eec7005aacfa38e2ad7f94dec21fb7ae7c4a39784d0",
+  "collection_started_at": "2026-12-07T14:20:38.594264+00:00",
+  "generated_at": "2026-12-07T14:20:40.627744+00:00",
+  "expires_at": "2026-12-07T14:25:40.627744+00:00",
+  "observation_run_id": "47840604316",
+  "previous_observation_sha256": "3bbe5db91f8d9dc7136df5244d041579d6c1f6079a64379ccb4433c0c77d15b1",
   "dry_run": false,
   "publication": {
-    "data_sha256": "f4f51a4f2ec38962cd83c739442da78e8242c2312d2f938ffac08ec560856596",
-    "context_sha256": "4ca3af9ef8946b5a872fd205877c9412b1d7767b1ede412fd4e6168c9ab4ca48",
-    "run_id": "47226318385",
-    "rules_version": "a561d37097f9",
-    "measured_session": "2026-12-03",
-    "applicable_session": "2026-12-04",
-    "published_at": "2026-12-03T23:20:39.446362+00:00",
+    "data_sha256": "9527392c7ce3fc564e8069558cf4ccaa4a84d8379f0560b4c7b0728ce180de0a",
+    "context_sha256": "7c9a66a592d154c88a7cef4fb00fb047f9f4e017d7ca96adfd6110678562925e",
+    "run_id": "47445859437",
+    "rules_version": "9ec4fca58d21",
+    "measured_session": "2026-12-04",
+    "applicable_session": "2026-12-07",
+    "published_at": "2026-12-04T23:20:37.655891+00:00",
     "reader_projection_version": 1,
-    "reader_sha256": "9a27f5970ac1075076fbce955ed63bc2a35e932e600a1c7a681e9611172638ae"
+    "reader_sha256": "bc982f870ee3dc1e8bc4600f9b09bcfb1b06c6c2a85741d99eff9afd56124827"
   },
   "policy": {
     "version": 1,
@@ -89,7 +89,7 @@
       "feed": "iex",
       "scope": "single_venue",
       "entitlement": "request_succeeded",
-      "checked_at": "2026-12-04T14:20:53.436707+00:00",
+      "checked_at": "2026-12-07T14:20:39.961935+00:00",
       "error_kind": null,
       "minimum_delay_seconds": 0
     },
@@ -98,7 +98,7 @@
       "feed": "delayed_sip",
       "scope": "consolidated_delayed",
       "entitlement": "request_succeeded",
-      "checked_at": "2026-12-04T14:20:53.540594+00:00",
+      "checked_at": "2026-12-07T14:20:40.025894+00:00",
       "error_kind": null,
       "minimum_delay_seconds": 900
     }
@@ -109,15 +109,15 @@
       "source_url": "https://www.nasdaqtrader.com/rss.aspx?feed=tradehalts",
       "scope": "Nasdaq and other exchange-listed securities reported in this RSS snapshot; absence is not clearance.",
       "status": "fresh",
-      "checked_at": "2026-12-04T14:20:53.803779Z",
-      "fetched_at": "2026-12-04T14:20:53.803686Z",
-      "source_published_at": "2026-12-04T14:20:07Z",
-      "expires_at": "2026-12-04T14:23:07Z",
-      "source_sha256": "e8bfe8f3f09e8f31285d72b17c7c13e33970da364a814af8a01ccb8a2fbcad9b",
-      "http_date": "Fri, 04 Dec 2026 14:20:52 GMT",
-      "item_count": 22,
-      "source_age_seconds": 46.803779,
-      "receipt_age_seconds": 9.3e-05,
+      "checked_at": "2026-12-07T14:20:40.623131Z",
+      "fetched_at": "2026-12-07T14:20:40.623068Z",
+      "source_published_at": "2026-12-07T14:20:39Z",
+      "expires_at": "2026-12-07T14:23:39Z",
+      "source_sha256": "778b6f9f11b4027416e9ac02e7ca1511b7c85f0103477fa7e4eed2932df277e0",
+      "http_date": "Mon, 07 Dec 2026 14:20:40 GMT",
+      "item_count": 18,
+      "source_age_seconds": 1.623131,
+      "receipt_age_seconds": 6.3e-05,
       "reason": "Snapshot retrieved; unmatched names are not cleared."
     },
     "issuer_news": {
@@ -134,33 +134,33 @@
   "corporate_resolutions": [],
   "rows": [
     {
-      "ticker": "MDLZ",
+      "ticker": "PERI",
       "kind": "anticipation",
-      "evidence_id": "0ddb553a52420a79668b7062d01a1d6260ad94768bb1e32f9bea2652c14067ef",
-      "plan_sha256": "09f2df8122c5ad9ffc0919c36bfd2702b2e37b98f7d589d7dc1a0974bd31df91",
+      "evidence_id": "ff7a800da833ef770b5c3373ab82e424cb6a1cb70a6ec6dcb43a7511a3a948db",
+      "plan_sha256": "0265ac51c1cc08173f2b025f7a603fec43594337f3b8f91cdfd6ff60b25e49ec",
       "levels": {
-        "trigger": 67.61,
-        "limit": 68.29,
-        "stop": 66.03,
-        "entry_low": 67.61,
+        "trigger": 11.37,
+        "limit": 11.48,
+        "stop": 11.18,
+        "entry_low": 11.37,
         "day2_spent_above": null
       },
       "trade": {
         "status": "stale",
-        "timestamp": "2026-12-03T20:59:57.802913+00:00",
-        "age_seconds": 62456.014119,
-        "price": 66.46,
+        "timestamp": "2026-12-04T20:59:49.895379+00:00",
+        "age_seconds": 235250.732365,
+        "price": 11.25,
         "exchange": "V",
         "conditions": [
           "@"
         ]
       },
       "quote": {
-        "status": "recent",
-        "timestamp": "2026-12-04T14:19:58.037890+00:00",
-        "age_seconds": 55.779142,
-        "bid": 63.3,
-        "ask": 70.65,
+        "status": "stale",
+        "timestamp": "2026-12-04T21:00:00.016407+00:00",
+        "age_seconds": 235240.611337,
+        "bid": 9.6,
+        "ask": 12.86,
         "bid_size": 100.0,
         "ask_size": 100.0,
         "bid_exchange": "V",
@@ -168,21 +168,21 @@
         "conditions": [
           "R"
         ],
-        "spread_usd": 7.35,
-        "spread_pct": 10.97424412
+        "spread_usd": 3.26,
+        "spread_pct": 29.02938557
       },
       "price_checks": {
         "trade": "unknown",
-        "ask": "above_limit"
+        "ask": "unknown"
       },
       "delayed_volume": {
         "status": "prior_session",
-        "daily_timestamp": "2026-12-03T05:00:00+00:00",
-        "previous_timestamp": "2026-12-02T05:00:00+00:00",
-        "latest_trade_timestamp": "2026-12-04T13:36:41.029442+00:00",
-        "session": "2026-12-03",
-        "partial_volume": 8166319.0,
-        "previous_volume": 5151747.0,
+        "daily_timestamp": "2026-12-04T05:00:00+00:00",
+        "previous_timestamp": "2026-12-03T05:00:00+00:00",
+        "latest_trade_timestamp": "2026-12-07T12:44:05.186350+00:00",
+        "session": "2026-12-04",
+        "partial_volume": 289530.0,
+        "previous_volume": 229386.0,
         "comparison": "unknown",
         "data_through": null
       },
@@ -201,8 +201,164 @@
           "coverage": "manual_known_events_only",
           "registry_sha256": "66926faa7715277d1103c79a8225e1ec8fcc0e643b9b7c5da7f890cc949a0660",
           "registry_reviewed_on": "2026-11-25",
-          "session": "2026-12-04",
-          "symbol": "MDLZ",
+          "session": "2026-12-07",
+          "symbol": "PERI",
+          "blocked": false,
+          "status": "not_in_registry",
+          "reason": "No applicable entry in the manual event registry; live news and other corporate events have not been cleared.",
+          "matches": []
+        },
+        "retained_corporate_actions": []
+      }
+    },
+    {
+      "ticker": "ALH",
+      "kind": "anticipation",
+      "evidence_id": "568d0dbefa0a0e9cbe22e145b1ba8714431b3aba34c5f40c7b025e2d04fdbd8e",
+      "plan_sha256": "3d63e48953a6dcc4575c5f166a0386c7ec1ca0210f46a402d71e9ee96ccd1242",
+      "levels": {
+        "trigger": 26.7,
+        "limit": 26.97,
+        "stop": 25.89,
+        "entry_low": 26.7,
+        "day2_spent_above": null
+      },
+      "trade": {
+        "status": "stale",
+        "timestamp": "2026-12-04T20:59:59.987445+00:00",
+        "age_seconds": 235240.640299,
+        "price": 26.215,
+        "exchange": "V",
+        "conditions": [
+          " "
+        ]
+      },
+      "quote": {
+        "status": "stale",
+        "timestamp": "2026-12-04T21:00:00.913886+00:00",
+        "age_seconds": 235239.713858,
+        "bid": 18.92,
+        "ask": 31.77,
+        "bid_size": 100.0,
+        "ask_size": 100.0,
+        "bid_exchange": "V",
+        "ask_exchange": "V",
+        "conditions": [
+          "R"
+        ],
+        "spread_usd": 12.85,
+        "spread_pct": 50.70033537
+      },
+      "price_checks": {
+        "trade": "unknown",
+        "ask": "unknown"
+      },
+      "delayed_volume": {
+        "status": "prior_session",
+        "daily_timestamp": "2026-12-04T05:00:00+00:00",
+        "previous_timestamp": "2026-12-03T05:00:00+00:00",
+        "latest_trade_timestamp": "2026-12-05T00:00:00.002678+00:00",
+        "session": "2026-12-04",
+        "partial_volume": 1122673.0,
+        "previous_volume": 1352538.0,
+        "comparison": "unknown",
+        "data_through": null
+      },
+      "events": {
+        "halt": {
+          "status": "not_listed",
+          "blocks_entry": null,
+          "reason": "No matching halt in this snapshot; absence is not trading clearance.",
+          "events": [],
+          "event_count": 0,
+          "source_url": "https://www.nasdaqtrader.com/rss.aspx?feed=tradehalts",
+          "retained_source": null
+        },
+        "corporate_action": {
+          "version": 1,
+          "coverage": "manual_known_events_only",
+          "registry_sha256": "66926faa7715277d1103c79a8225e1ec8fcc0e643b9b7c5da7f890cc949a0660",
+          "registry_reviewed_on": "2026-11-25",
+          "session": "2026-12-07",
+          "symbol": "ALH",
+          "blocked": false,
+          "status": "not_in_registry",
+          "reason": "No applicable entry in the manual event registry; live news and other corporate events have not been cleared.",
+          "matches": []
+        },
+        "retained_corporate_actions": []
+      }
+    },
+    {
+      "ticker": "DRI",
+      "kind": "anticipation",
+      "evidence_id": "03a43d2d52c8608629e90cc2788063ecc96944d071e941796c669c0906af7368",
+      "plan_sha256": "2e16d77fd3c6ba91d4193532b47bc26e954dd6251cda5befb5987a724618f0d6",
+      "levels": {
+        "trigger": 247.07,
+        "limit": 249.54,
+        "stop": 239.58,
+        "entry_low": 247.07,
+        "day2_spent_above": null
+      },
+      "trade": {
+        "status": "stale",
+        "timestamp": "2026-12-04T20:59:53.984565+00:00",
+        "age_seconds": 235246.643179,
+        "price": 243.15,
+        "exchange": "V",
+        "conditions": [
+          " "
+        ]
+      },
+      "quote": {
+        "status": "invalid",
+        "timestamp": "2026-12-04T21:00:03.560159+00:00",
+        "age_seconds": 235237.067585,
+        "bid": 227.1,
+        "ask": null,
+        "bid_size": 100.0,
+        "ask_size": null,
+        "bid_exchange": "V",
+        "ask_exchange": " ",
+        "conditions": [
+          "R"
+        ],
+        "spread_usd": null,
+        "spread_pct": null
+      },
+      "price_checks": {
+        "trade": "unknown",
+        "ask": "unknown"
+      },
+      "delayed_volume": {
+        "status": "prior_session",
+        "daily_timestamp": "2026-12-04T05:00:00+00:00",
+        "previous_timestamp": "2026-12-03T05:00:00+00:00",
+        "latest_trade_timestamp": "2026-12-05T00:00:00.002507+00:00",
+        "session": "2026-12-04",
+        "partial_volume": 1039402.0,
+        "previous_volume": 762718.0,
+        "comparison": "unknown",
+        "data_through": null
+      },
+      "events": {
+        "halt": {
+          "status": "not_listed",
+          "blocks_entry": null,
+          "reason": "No matching halt in this snapshot; absence is not trading clearance.",
+          "events": [],
+          "event_count": 0,
+          "source_url": "https://www.nasdaqtrader.com/rss.aspx?feed=tradehalts",
+          "retained_source": null
+        },
+        "corporate_action": {
+          "version": 1,
+          "coverage": "manual_known_events_only",
+          "registry_sha256": "66926faa7715277d1103c79a8225e1ec8fcc0e643b9b7c5da7f890cc949a0660",
+          "registry_reviewed_on": "2026-11-25",
+          "session": "2026-12-07",
+          "symbol": "DRI",
           "blocked": false,
           "status": "not_in_registry",
           "reason": "No applicable entry in the manual event registry; live news and other corporate events have not been cleared.",
