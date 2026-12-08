@@ -1500,6 +1500,106 @@
    },
    "date": "2026-12-07",
    "regime": "yellow"
+  },
+  {
+   "evidence_ref": {
+    "version": 1,
+    "id": "03e73030b337a51dc692fa470e5104c333bd83668af6b87b688b74f3a0e567e2",
+    "context_sha256": "f09e60c47c856e918ce38a11e0b3e920ccd0300d9973a88b07441c4083526900",
+    "plan_sha256": "97492c4cfb88ddad045988d176351b6c52fd795386deb5d5487ecc2c1ee5a957",
+    "pick_sha256": "a0cc859dd1c4d11a7ee360fbb39a6447d1be7d75e9bb429ce959c189961e65d6"
+   },
+   "ticker": "AWK",
+   "kind": "anticipation",
+   "grade": "watch",
+   "score": 1.0975,
+   "entry_ref": 159.46,
+   "entry_low": null,
+   "entry_high": null,
+   "day2_spent_above": null,
+   "limit_basis": null,
+   "trigger": 159.46,
+   "limit": 161.05,
+   "stop": 156.49,
+   "shares": 8,
+   "targets": {
+    "low_pct": 8.0,
+    "high_pct": 20.0,
+    "low": 172.22,
+    "high": 191.35,
+    "note": "above $40 he measures the move in dollars: $5-25",
+    "dollar_low": 164.46,
+    "dollar_high": 184.46
+   },
+   "order_json": {
+    "symbol": "AWK",
+    "action": "buy",
+    "quantity": 8,
+    "order_type": "stop_limit",
+    "stop_price": 159.46,
+    "limit_price": 161.05,
+    "time_in_force": "day",
+    "conditional": "one_triggers_the_other",
+    "then": {
+     "action": "sell",
+     "quantity": 8,
+     "order_type": "stop",
+     "stop_price": 156.49,
+     "time_in_force": "gtc"
+    }
+   },
+   "date": "2026-12-08",
+   "regime": "yellow"
+  },
+  {
+   "evidence_ref": {
+    "version": 1,
+    "id": "21674307c74da9e6ed6eb9f18fd8801e4f8ea00a50d21329a7637aeb09b443db",
+    "context_sha256": "f09e60c47c856e918ce38a11e0b3e920ccd0300d9973a88b07441c4083526900",
+    "plan_sha256": "112c7d62d52d49db4523c8b180c2caf5ed71cd77012d2f62fcb31031f7e78a72",
+    "pick_sha256": "b9737e6fb7527673c60b59c2798f9be58273e4f6adff4713990564c607814dca"
+   },
+   "ticker": "CLX",
+   "kind": "anticipation",
+   "grade": "watch",
+   "score": 1.1919,
+   "entry_ref": 114.74,
+   "entry_low": null,
+   "entry_high": null,
+   "day2_spent_above": null,
+   "limit_basis": null,
+   "trigger": 114.74,
+   "limit": 115.89,
+   "stop": 111.94,
+   "shares": 9,
+   "targets": {
+    "low_pct": 8.0,
+    "high_pct": 20.0,
+    "low": 123.92,
+    "high": 137.69,
+    "note": "above $40 he measures the move in dollars: $5-25",
+    "dollar_low": 119.74,
+    "dollar_high": 139.74
+   },
+   "order_json": {
+    "symbol": "CLX",
+    "action": "buy",
+    "quantity": 9,
+    "order_type": "stop_limit",
+    "stop_price": 114.74,
+    "limit_price": 115.89,
+    "time_in_force": "day",
+    "conditional": "one_triggers_the_other",
+    "then": {
+     "action": "sell",
+     "quantity": 9,
+     "order_type": "stop",
+     "stop_price": 111.94,
+     "time_in_force": "gtc"
+    }
+   },
+   "date": "2026-12-08",
+   "regime": "yellow"
   }
  ]
 }

@@ -1,9 +1,9 @@
 {
- "applicable_session": "2026-12-08",
- "content_sha256": "d2e6dd36742a533861d58d2c3b54c75582496f194ca1f7c794faa1cc585ed709",
+ "applicable_session": "2026-12-09",
+ "content_sha256": "21b7ac98ca6cbade23e996542dc23e97b953bb5a8f41abb51672ce364a6cf5a6",
  "kind": "positions",
  "mode": "paper",
- "orders_sha256": "b8fd85cb928226d65520ac41a9dda6674fb64f54ea358a45938a3884a4dd15d2",
+ "orders_sha256": "9e2c370c1435954165801442dd7ca83a1fc1efc9e0dcad0ca628d7c07401f91d",
  "positions": [
   {
    "broker": {
@@ -17,21 +17,45 @@
    "fills": [],
    "notes": null,
    "planned": {
-    "limit_price": 434.12,
-    "protective_stop": 422.08,
-    "shares": 3,
-    "stop_price": 429.82
+    "limit_price": 115.89,
+    "protective_stop": 111.94,
+    "shares": 9,
+    "stop_price": 114.74
    },
    "status": "not_submitted",
    "submitted_at": null,
    "submitted_shares": null,
-   "symbol": "MAR",
-   "ticket_id": "2026-12-07:anticipation:MAR",
-   "ticket_sha256": "493bd612a45a30f9f7f65d023e76887058ef1157497723e3cef0f96103a67157"
+   "symbol": "CLX",
+   "ticket_id": "2026-12-08:anticipation:CLX",
+   "ticket_sha256": "0d5fdfb9ae85990488b9959bb98530966990b0718c857041c1686d5ce2f5337e"
+  },
+  {
+   "broker": {
+    "account_label": null,
+    "entry_order_id": null,
+    "stop_order_id": null
+   },
+   "cancelled_shares": null,
+   "exits": [],
+   "fees_usd": null,
+   "fills": [],
+   "notes": null,
+   "planned": {
+    "limit_price": 161.05,
+    "protective_stop": 156.49,
+    "shares": 8,
+    "stop_price": 159.46
+   },
+   "status": "not_submitted",
+   "submitted_at": null,
+   "submitted_shares": null,
+   "symbol": "AWK",
+   "ticket_id": "2026-12-08:anticipation:AWK",
+   "ticket_sha256": "11c82fd6e5ba23bb5ac342005ae5df4b19657e4c22a7b36988ebc95ec6212054"
   }
  ],
  "privacy": "a filled copy holds the owner's real orders and fills: keep it private and never commit it to the public repository",
  "schema": "docs/operations/orders-schema.json#/$defs/positions",
- "session": "2026-12-07",
+ "session": "2026-12-08",
  "version": 6
 }

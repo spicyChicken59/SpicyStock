@@ -1,48 +1,47 @@
 {
- "applicable_session": "2026-12-08",
- "cancel_all": false,
- "cancel_all_reason": null,
- "content_sha256": "fa29428677606f6010f66ad338850e0e325f3e275f13a403205078082676f9a2",
- "data_sha256": "15126a112b41be1dcf262463d2389c9c5dd7dac290c5f2057122dd7360bddac0",
+ "applicable_session": "2026-12-09",
+ "cancel_all": true,
+ "cancel_all_reason": "morning_check_pending",
+ "content_sha256": "79a460eba6c4180ea578419f025be2f2f04db5850d24f667f922711274774691",
+ "data_sha256": "c37f65abe1cc17b8ac9f5d6766eb7e8c2d0fba3fd7c40353ea5806d03cbca65d",
  "kind": "orders_morning",
  "mode": "paper",
- "morning_bound": true,
- "morning_generated_at": "2026-12-08T14:20:37.986494+00:00",
- "morning_sha256": "094d2cc11f2b35edc542f87f671449ae05f3d30dcfb852a8ccd213879b81cc16",
- "morning_status": "partial",
- "observation_run_id": "48080142083",
- "orders_sha256": "b8fd85cb928226d65520ac41a9dda6674fb64f54ea358a45938a3884a4dd15d2",
+ "morning_bound": false,
+ "morning_generated_at": null,
+ "morning_sha256": null,
+ "morning_status": null,
+ "observation_run_id": null,
+ "orders_sha256": "9e2c370c1435954165801442dd7ca83a1fc1efc9e0dcad0ca628d7c07401f91d",
  "schema": "docs/operations/orders-schema.json#/$defs/orders_morning",
- "session": "2026-12-07",
- "status": "checked",
+ "session": "2026-12-08",
+ "status": "pending",
  "summary": {
-  "cancel": 1,
+  "cancel": 2,
   "go": 0,
-  "tickets": 1
+  "tickets": 2
  },
  "tickets": [
   {
    "decision": "cancel",
-   "observed": {
-    "ask": 449.89,
-    "bid": 402.39,
-    "price_checks": {
-     "ask": "above_limit",
-     "trade": "unknown"
-    },
-    "quote_at": "2026-12-08T14:19:58.858287+00:00",
-    "quote_status": "recent",
-    "trade_at": "2026-12-07T20:59:55.522697+00:00",
-    "trade_price": 425.78,
-    "trade_status": "stale"
-   },
+   "observed": null,
    "reasons": [
-    "gap_above_limit"
+    "morning_check_pending"
    ],
-   "symbol": "MAR",
-   "ticket_id": "2026-12-07:anticipation:MAR",
-   "ticket_sha256": "493bd612a45a30f9f7f65d023e76887058ef1157497723e3cef0f96103a67157",
-   "valid_until": "2026-12-08T10:00:00-05:00"
+   "symbol": "CLX",
+   "ticket_id": "2026-12-08:anticipation:CLX",
+   "ticket_sha256": "0d5fdfb9ae85990488b9959bb98530966990b0718c857041c1686d5ce2f5337e",
+   "valid_until": "2026-12-09T10:00:00-05:00"
+  },
+  {
+   "decision": "cancel",
+   "observed": null,
+   "reasons": [
+    "morning_check_pending"
+   ],
+   "symbol": "AWK",
+   "ticket_id": "2026-12-08:anticipation:AWK",
+   "ticket_sha256": "11c82fd6e5ba23bb5ac342005ae5df4b19657e4c22a7b36988ebc95ec6212054",
+   "valid_until": "2026-12-09T10:00:00-05:00"
   }
  ],
  "version": 6
