@@ -1,21 +1,21 @@
 {
   "schema_version": 1,
-  "collection_started_at": "2026-12-08T14:20:36.617479+00:00",
-  "generated_at": "2026-12-08T14:20:37.986494+00:00",
-  "expires_at": "2026-12-08T14:25:37.986494+00:00",
-  "observation_run_id": "48080142083",
-  "previous_observation_sha256": "32f2c4c8439634ff512e3c2d537ac0c11b22899c73f6b9fcdc59519add9f7ae3",
+  "collection_started_at": "2026-12-09T14:20:46.685347+00:00",
+  "generated_at": "2026-12-09T14:20:48.322081+00:00",
+  "expires_at": "2026-12-09T14:25:48.322081+00:00",
+  "observation_run_id": "48322529745",
+  "previous_observation_sha256": "094d2cc11f2b35edc542f87f671449ae05f3d30dcfb852a8ccd213879b81cc16",
   "dry_run": false,
   "publication": {
-    "data_sha256": "15126a112b41be1dcf262463d2389c9c5dd7dac290c5f2057122dd7360bddac0",
-    "context_sha256": "cabbbae1c387f14d1f58ee9f126bd70106b3b82eca52f0d8bdb837ddb30c1ac2",
-    "run_id": "47943296502",
-    "rules_version": "9a7f330fcd67",
-    "measured_session": "2026-12-07",
-    "applicable_session": "2026-12-08",
-    "published_at": "2026-12-07T23:20:39.045007+00:00",
+    "data_sha256": "c37f65abe1cc17b8ac9f5d6766eb7e8c2d0fba3fd7c40353ea5806d03cbca65d",
+    "context_sha256": "f09e60c47c856e918ce38a11e0b3e920ccd0300d9973a88b07441c4083526900",
+    "run_id": "48185623653",
+    "rules_version": "0424315f7649",
+    "measured_session": "2026-12-08",
+    "applicable_session": "2026-12-09",
+    "published_at": "2026-12-08T23:20:41.762179+00:00",
     "reader_projection_version": 1,
-    "reader_sha256": "23ff4f9eb56add9bb8e84547c759e8a80c866e2c5ac8fe59d95d1961dad1872d"
+    "reader_sha256": "7b62ab1b162e1cee93f80e9e6177048ac0bbeca42175682f7c1747bfb2768a95"
   },
   "policy": {
     "version": 1,
@@ -89,7 +89,7 @@
       "feed": "iex",
       "scope": "single_venue",
       "entitlement": "request_succeeded",
-      "checked_at": "2026-12-08T14:20:37.703368+00:00",
+      "checked_at": "2026-12-09T14:20:48.077568+00:00",
       "error_kind": null,
       "minimum_delay_seconds": 0
     },
@@ -98,7 +98,7 @@
       "feed": "delayed_sip",
       "scope": "consolidated_delayed",
       "entitlement": "request_succeeded",
-      "checked_at": "2026-12-08T14:20:37.738757+00:00",
+      "checked_at": "2026-12-09T14:20:48.119839+00:00",
       "error_kind": null,
       "minimum_delay_seconds": 900
     }
@@ -109,15 +109,15 @@
       "source_url": "https://www.nasdaqtrader.com/rss.aspx?feed=tradehalts",
       "scope": "Nasdaq and other exchange-listed securities reported in this RSS snapshot; absence is not clearance.",
       "status": "fresh",
-      "checked_at": "2026-12-08T14:20:37.981706Z",
-      "fetched_at": "2026-12-08T14:20:37.981656Z",
-      "source_published_at": "2026-12-08T14:20:37Z",
-      "expires_at": "2026-12-08T14:23:37Z",
-      "source_sha256": "433302dd2bdf551d0ca58755c5fea1e213ccf37730f2966850d52163278f7a51",
-      "http_date": "Tue, 08 Dec 2026 14:20:37 GMT",
-      "item_count": 16,
-      "source_age_seconds": 0.981706,
-      "receipt_age_seconds": 5e-05,
+      "checked_at": "2026-12-09T14:20:48.307193Z",
+      "fetched_at": "2026-12-09T14:20:48.307117Z",
+      "source_published_at": "2026-12-09T14:20:33Z",
+      "expires_at": "2026-12-09T14:23:33Z",
+      "source_sha256": "693a529210978afa0d17fcfe719c169a11c1b15e01e00e2d47feff49b5b54069",
+      "http_date": "Wed, 09 Dec 2026 14:20:48 GMT",
+      "item_count": 15,
+      "source_age_seconds": 15.307193,
+      "receipt_age_seconds": 7.6e-05,
       "reason": "Snapshot retrieved; unmatched names are not cleared."
     },
     "issuer_news": {
@@ -134,42 +134,42 @@
   "corporate_resolutions": [],
   "rows": [
     {
-      "ticker": "MAR",
+      "ticker": "CLX",
       "kind": "anticipation",
-      "evidence_id": "7524501701d2373810dcf5fe6978c7f44f6320f76002ca90e5c677f66922d2fd",
-      "plan_sha256": "2011994cdda5a4eb433133bdc888633c565b308fff09146753417930c076dcca",
+      "evidence_id": "21674307c74da9e6ed6eb9f18fd8801e4f8ea00a50d21329a7637aeb09b443db",
+      "plan_sha256": "112c7d62d52d49db4523c8b180c2caf5ed71cd77012d2f62fcb31031f7e78a72",
       "levels": {
-        "trigger": 429.82,
-        "limit": 434.12,
-        "stop": 422.08,
-        "entry_low": 429.82,
+        "trigger": 114.74,
+        "limit": 115.89,
+        "stop": 111.94,
+        "entry_low": 114.74,
         "day2_spent_above": null
       },
       "trade": {
         "status": "stale",
-        "timestamp": "2026-12-07T20:59:55.522697+00:00",
-        "age_seconds": 62442.463797,
-        "price": 425.78,
+        "timestamp": "2026-12-08T20:59:57.475222+00:00",
+        "age_seconds": 62450.846859,
+        "price": 113.44,
         "exchange": "V",
         "conditions": [
-          "@"
+          " "
         ]
       },
       "quote": {
         "status": "recent",
-        "timestamp": "2026-12-08T14:19:58.858287+00:00",
-        "age_seconds": 39.128207,
-        "bid": 402.39,
-        "ask": 449.89,
-        "bid_size": 40.0,
-        "ask_size": 40.0,
+        "timestamp": "2026-12-09T14:19:58.732667+00:00",
+        "age_seconds": 49.589414,
+        "bid": 107.84,
+        "ask": 120.45,
+        "bid_size": 100.0,
+        "ask_size": 100.0,
         "bid_exchange": "V",
         "ask_exchange": "V",
         "conditions": [
           "R"
         ],
-        "spread_usd": 47.5,
-        "spread_pct": 11.14657155
+        "spread_usd": 12.61,
+        "spread_pct": 11.04735205
       },
       "price_checks": {
         "trade": "unknown",
@@ -177,12 +177,12 @@
       },
       "delayed_volume": {
         "status": "prior_session",
-        "daily_timestamp": "2026-12-07T05:00:00+00:00",
-        "previous_timestamp": "2026-12-04T05:00:00+00:00",
-        "latest_trade_timestamp": "2026-12-08T12:14:34.771366+00:00",
-        "session": "2026-12-07",
-        "partial_volume": 1586343.0,
-        "previous_volume": 1257798.0,
+        "daily_timestamp": "2026-12-08T05:00:00+00:00",
+        "previous_timestamp": "2026-12-07T05:00:00+00:00",
+        "latest_trade_timestamp": "2026-12-09T14:01:03.968164+00:00",
+        "session": "2026-12-08",
+        "partial_volume": 1501110.0,
+        "previous_volume": 1677607.0,
         "comparison": "unknown",
         "data_through": null
       },
@@ -201,8 +201,86 @@
           "coverage": "manual_known_events_only",
           "registry_sha256": "66926faa7715277d1103c79a8225e1ec8fcc0e643b9b7c5da7f890cc949a0660",
           "registry_reviewed_on": "2026-11-25",
-          "session": "2026-12-08",
-          "symbol": "MAR",
+          "session": "2026-12-09",
+          "symbol": "CLX",
+          "blocked": false,
+          "status": "not_in_registry",
+          "reason": "No applicable entry in the manual event registry; live news and other corporate events have not been cleared.",
+          "matches": []
+        },
+        "retained_corporate_actions": []
+      }
+    },
+    {
+      "ticker": "AWK",
+      "kind": "anticipation",
+      "evidence_id": "03e73030b337a51dc692fa470e5104c333bd83668af6b87b688b74f3a0e567e2",
+      "plan_sha256": "97492c4cfb88ddad045988d176351b6c52fd795386deb5d5487ecc2c1ee5a957",
+      "levels": {
+        "trigger": 159.46,
+        "limit": 161.05,
+        "stop": 156.49,
+        "entry_low": 159.46,
+        "day2_spent_above": null
+      },
+      "trade": {
+        "status": "stale",
+        "timestamp": "2026-12-08T20:59:49.347064+00:00",
+        "age_seconds": 62458.975017,
+        "price": 157.58,
+        "exchange": "V",
+        "conditions": [
+          " "
+        ]
+      },
+      "quote": {
+        "status": "recent",
+        "timestamp": "2026-12-09T14:19:58.408523+00:00",
+        "age_seconds": 49.913558,
+        "bid": 148.82,
+        "ask": 166.8,
+        "bid_size": 100.0,
+        "ask_size": 100.0,
+        "bid_exchange": "V",
+        "ask_exchange": "V",
+        "conditions": [
+          "R"
+        ],
+        "spread_usd": 17.98,
+        "spread_pct": 11.39344782
+      },
+      "price_checks": {
+        "trade": "unknown",
+        "ask": "above_limit"
+      },
+      "delayed_volume": {
+        "status": "prior_session",
+        "daily_timestamp": "2026-12-08T05:00:00+00:00",
+        "previous_timestamp": "2026-12-07T05:00:00+00:00",
+        "latest_trade_timestamp": "2026-12-09T12:18:30.097572+00:00",
+        "session": "2026-12-08",
+        "partial_volume": 1795076.0,
+        "previous_volume": 1640353.0,
+        "comparison": "unknown",
+        "data_through": null
+      },
+      "events": {
+        "halt": {
+          "status": "not_listed",
+          "blocks_entry": null,
+          "reason": "No matching halt in this snapshot; absence is not trading clearance.",
+          "events": [],
+          "event_count": 0,
+          "source_url": "https://www.nasdaqtrader.com/rss.aspx?feed=tradehalts",
+          "retained_source": null
+        },
+        "corporate_action": {
+          "version": 1,
+          "coverage": "manual_known_events_only",
+          "registry_sha256": "66926faa7715277d1103c79a8225e1ec8fcc0e643b9b7c5da7f890cc949a0660",
+          "registry_reviewed_on": "2026-11-25",
+          "session": "2026-12-09",
+          "symbol": "AWK",
           "blocked": false,
           "status": "not_in_registry",
           "reason": "No applicable entry in the manual event registry; live news and other corporate events have not been cleared.",
