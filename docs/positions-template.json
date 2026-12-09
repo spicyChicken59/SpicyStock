@@ -1,9 +1,9 @@
 {
- "applicable_session": "2026-12-09",
- "content_sha256": "21b7ac98ca6cbade23e996542dc23e97b953bb5a8f41abb51672ce364a6cf5a6",
+ "applicable_session": "2026-12-10",
+ "content_sha256": "90a3375d6a4c833053ba6aa17ae0b9249dfa60edc297afa7be4e4043eab5417a",
  "kind": "positions",
  "mode": "paper",
- "orders_sha256": "9e2c370c1435954165801442dd7ca83a1fc1efc9e0dcad0ca628d7c07401f91d",
+ "orders_sha256": "4660562117edf1782bb70795bfba3b114dd6aa11f84c1d21c2b49a53aa0c8b70",
  "positions": [
   {
    "broker": {
@@ -17,17 +17,17 @@
    "fills": [],
    "notes": null,
    "planned": {
-    "limit_price": 115.89,
-    "protective_stop": 111.94,
-    "shares": 9,
-    "stop_price": 114.74
+    "limit_price": 737.88,
+    "protective_stop": 714.22,
+    "shares": 1,
+    "stop_price": 730.57
    },
    "status": "not_submitted",
    "submitted_at": null,
    "submitted_shares": null,
-   "symbol": "CLX",
-   "ticket_id": "2026-12-08:anticipation:CLX",
-   "ticket_sha256": "0d5fdfb9ae85990488b9959bb98530966990b0718c857041c1686d5ce2f5337e"
+   "symbol": "IDXX",
+   "ticket_id": "2026-12-09:anticipation:IDXX",
+   "ticket_sha256": "d39c4f078e9e4e491adf4d5cb389c925c27a95e63f622f365c0a9dcbf958ed18"
   },
   {
    "broker": {
@@ -42,20 +42,20 @@
    "notes": null,
    "planned": {
     "limit_price": 161.05,
-    "protective_stop": 156.49,
-    "shares": 8,
+    "protective_stop": 155.89,
+    "shares": 7,
     "stop_price": 159.46
    },
    "status": "not_submitted",
    "submitted_at": null,
    "submitted_shares": null,
    "symbol": "AWK",
-   "ticket_id": "2026-12-08:anticipation:AWK",
-   "ticket_sha256": "11c82fd6e5ba23bb5ac342005ae5df4b19657e4c22a7b36988ebc95ec6212054"
+   "ticket_id": "2026-12-09:anticipation:AWK",
+   "ticket_sha256": "dff0bde82b1507b0b8a4d55ba5e8208dedd54d115bfb20da3f6a28e97dc612de"
   }
  ],
  "privacy": "a filled copy holds the owner's real orders and fills: keep it private and never commit it to the public repository",
  "schema": "docs/operations/orders-schema.json#/$defs/positions",
- "session": "2026-12-08",
+ "session": "2026-12-09",
  "version": 6
 }

@@ -1600,6 +1600,106 @@
    },
    "date": "2026-12-08",
    "regime": "yellow"
+  },
+  {
+   "evidence_ref": {
+    "version": 1,
+    "id": "8467a3c5099ec66d375d2019730ba93983bb282d63ca88543dcbf5c77aab55d0",
+    "context_sha256": "12f0e388de46637507c1f8a48f46993c8b7417f7be470bf01cad0f5277352a37",
+    "plan_sha256": "945de18c958e0d4fcce19298fe4334702d0aec42e86792d171ba43e612026e63",
+    "pick_sha256": "9df71d5f768cf704f8d767ae250ac6b1851bb8ad63f54ba70b911d71dab44518"
+   },
+   "ticker": "AWK",
+   "kind": "anticipation",
+   "grade": "watch",
+   "score": 1.1002,
+   "entry_ref": 159.46,
+   "entry_low": null,
+   "entry_high": null,
+   "day2_spent_above": null,
+   "limit_basis": null,
+   "trigger": 159.46,
+   "limit": 161.05,
+   "stop": 155.89,
+   "shares": 7,
+   "targets": {
+    "low_pct": 8.0,
+    "high_pct": 20.0,
+    "low": 172.22,
+    "high": 191.35,
+    "note": "above $40 he measures the move in dollars: $5-25",
+    "dollar_low": 164.46,
+    "dollar_high": 184.46
+   },
+   "order_json": {
+    "symbol": "AWK",
+    "action": "buy",
+    "quantity": 7,
+    "order_type": "stop_limit",
+    "stop_price": 159.46,
+    "limit_price": 161.05,
+    "time_in_force": "day",
+    "conditional": "one_triggers_the_other",
+    "then": {
+     "action": "sell",
+     "quantity": 7,
+     "order_type": "stop",
+     "stop_price": 155.89,
+     "time_in_force": "gtc"
+    }
+   },
+   "date": "2026-12-09",
+   "regime": "yellow"
+  },
+  {
+   "evidence_ref": {
+    "version": 1,
+    "id": "e72aa71282a4ed8e13a5c8149fe49c07ea3441b9e8a3c9a962ba9c8657f8ede7",
+    "context_sha256": "12f0e388de46637507c1f8a48f46993c8b7417f7be470bf01cad0f5277352a37",
+    "plan_sha256": "c88a86593a4b46bfca75a6fdfbe0ede560c6d5ba0c492de33dc51b9ce718ac33",
+    "pick_sha256": "74958f2f85606a32015a3210f8fec3b1fbdc5d6ef372df0ed44e569a5ee5b95a"
+   },
+   "ticker": "IDXX",
+   "kind": "anticipation",
+   "grade": "watch",
+   "score": 1.1937,
+   "entry_ref": 730.57,
+   "entry_low": null,
+   "entry_high": null,
+   "day2_spent_above": null,
+   "limit_basis": null,
+   "trigger": 730.57,
+   "limit": 737.88,
+   "stop": 714.22,
+   "shares": 1,
+   "targets": {
+    "low_pct": 8.0,
+    "high_pct": 20.0,
+    "low": 789.02,
+    "high": 876.68,
+    "note": "above $40 he measures the move in dollars: $5-25",
+    "dollar_low": 735.57,
+    "dollar_high": 755.57
+   },
+   "order_json": {
+    "symbol": "IDXX",
+    "action": "buy",
+    "quantity": 1,
+    "order_type": "stop_limit",
+    "stop_price": 730.57,
+    "limit_price": 737.88,
+    "time_in_force": "day",
+    "conditional": "one_triggers_the_other",
+    "then": {
+     "action": "sell",
+     "quantity": 1,
+     "order_type": "stop",
+     "stop_price": 714.22,
+     "time_in_force": "gtc"
+    }
+   },
+   "date": "2026-12-09",
+   "regime": "yellow"
   }
  ]
 }
