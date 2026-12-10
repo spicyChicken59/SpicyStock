@@ -1,72 +1,25 @@
 {
- "applicable_session": "2026-12-10",
- "cancel_all": false,
- "cancel_all_reason": null,
- "content_sha256": "8f99a6593ad837c0a748b74e2f4211cef353666af6bf1b7fea3f9fb2046eb929",
- "data_sha256": "ca919dd4edd22b14c3891a96d61fe6c4b766cd209972ffdb7c37bcc81901c23c",
+ "applicable_session": "2026-12-11",
+ "cancel_all": true,
+ "cancel_all_reason": "morning_check_pending",
+ "content_sha256": "5f0e95f4bd0c7acc9b23959bbc248a84d2f947b0c1e4630d5eea9bc48332afcc",
+ "data_sha256": "95782ddf6961b0dde8ebcf38e48e070b6bde3087898e8965c924b30ad094294d",
  "kind": "orders_morning",
  "mode": "paper",
- "morning_bound": true,
- "morning_generated_at": "2026-12-10T14:20:46.592783+00:00",
- "morning_sha256": "bbd89eca886f14b6d2494bcf46835953821840a160135611f3fb72cfd5cbae06",
- "morning_status": "partial",
- "observation_run_id": "48566464031",
- "orders_sha256": "4660562117edf1782bb70795bfba3b114dd6aa11f84c1d21c2b49a53aa0c8b70",
+ "morning_bound": false,
+ "morning_generated_at": null,
+ "morning_sha256": null,
+ "morning_status": null,
+ "observation_run_id": null,
+ "orders_sha256": "41e404431aaca16383337e3589166687016f44907e6a6d24db6edf1c20d59db0",
  "schema": "docs/operations/orders-schema.json#/$defs/orders_morning",
- "session": "2026-12-09",
- "status": "checked",
+ "session": "2026-12-10",
+ "status": "pending",
  "summary": {
-  "cancel": 2,
+  "cancel": 0,
   "go": 0,
-  "tickets": 2
+  "tickets": 0
  },
- "tickets": [
-  {
-   "decision": "cancel",
-   "observed": {
-    "ask": 755.14,
-    "bid": 666.27,
-    "price_checks": {
-     "ask": "above_limit",
-     "trade": "unknown"
-    },
-    "quote_at": "2026-12-10T14:19:58.040795+00:00",
-    "quote_status": "recent",
-    "trade_at": "2026-12-09T20:59:54.650502+00:00",
-    "trade_price": 719.72,
-    "trade_status": "stale"
-   },
-   "reasons": [
-    "gap_above_limit"
-   ],
-   "symbol": "IDXX",
-   "ticket_id": "2026-12-09:anticipation:IDXX",
-   "ticket_sha256": "d39c4f078e9e4e491adf4d5cb389c925c27a95e63f622f365c0a9dcbf958ed18",
-   "valid_until": "2026-12-10T10:00:00-05:00"
-  },
-  {
-   "decision": "cancel",
-   "observed": {
-    "ask": 166.16,
-    "bid": 147.25,
-    "price_checks": {
-     "ask": "above_limit",
-     "trade": "unknown"
-    },
-    "quote_at": "2026-12-10T14:19:58.181235+00:00",
-    "quote_status": "recent",
-    "trade_at": "2026-12-09T20:59:57.215468+00:00",
-    "trade_price": 157.19,
-    "trade_status": "stale"
-   },
-   "reasons": [
-    "gap_above_limit"
-   ],
-   "symbol": "AWK",
-   "ticket_id": "2026-12-09:anticipation:AWK",
-   "ticket_sha256": "dff0bde82b1507b0b8a4d55ba5e8208dedd54d115bfb20da3f6a28e97dc612de",
-   "valid_until": "2026-12-10T10:00:00-05:00"
-  }
- ],
+ "tickets": [],
  "version": 6
 }

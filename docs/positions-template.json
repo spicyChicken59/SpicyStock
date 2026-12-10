@@ -1,61 +1,12 @@
 {
- "applicable_session": "2026-12-10",
- "content_sha256": "90a3375d6a4c833053ba6aa17ae0b9249dfa60edc297afa7be4e4043eab5417a",
+ "applicable_session": "2026-12-11",
+ "content_sha256": "b7edbdbe2a2e7e66556465e34a8f68eb21aa8fb4a83fff2e83ebe701a5999b0f",
  "kind": "positions",
  "mode": "paper",
- "orders_sha256": "4660562117edf1782bb70795bfba3b114dd6aa11f84c1d21c2b49a53aa0c8b70",
- "positions": [
-  {
-   "broker": {
-    "account_label": null,
-    "entry_order_id": null,
-    "stop_order_id": null
-   },
-   "cancelled_shares": null,
-   "exits": [],
-   "fees_usd": null,
-   "fills": [],
-   "notes": null,
-   "planned": {
-    "limit_price": 737.88,
-    "protective_stop": 714.22,
-    "shares": 1,
-    "stop_price": 730.57
-   },
-   "status": "not_submitted",
-   "submitted_at": null,
-   "submitted_shares": null,
-   "symbol": "IDXX",
-   "ticket_id": "2026-12-09:anticipation:IDXX",
-   "ticket_sha256": "d39c4f078e9e4e491adf4d5cb389c925c27a95e63f622f365c0a9dcbf958ed18"
-  },
-  {
-   "broker": {
-    "account_label": null,
-    "entry_order_id": null,
-    "stop_order_id": null
-   },
-   "cancelled_shares": null,
-   "exits": [],
-   "fees_usd": null,
-   "fills": [],
-   "notes": null,
-   "planned": {
-    "limit_price": 161.05,
-    "protective_stop": 155.89,
-    "shares": 7,
-    "stop_price": 159.46
-   },
-   "status": "not_submitted",
-   "submitted_at": null,
-   "submitted_shares": null,
-   "symbol": "AWK",
-   "ticket_id": "2026-12-09:anticipation:AWK",
-   "ticket_sha256": "dff0bde82b1507b0b8a4d55ba5e8208dedd54d115bfb20da3f6a28e97dc612de"
-  }
- ],
+ "orders_sha256": "41e404431aaca16383337e3589166687016f44907e6a6d24db6edf1c20d59db0",
+ "positions": [],
  "privacy": "a filled copy holds the owner's real orders and fills: keep it private and never commit it to the public repository",
  "schema": "docs/operations/orders-schema.json#/$defs/positions",
- "session": "2026-12-09",
+ "session": "2026-12-10",
  "version": 6
 }
