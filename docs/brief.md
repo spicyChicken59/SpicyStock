@@ -1,4 +1,4 @@
-# SpicyStock daily brief: measured Thu 10 Dec 2026, plans for Fri 11 Dec 2026
+# SpicyStock daily brief: measured Fri 11 Dec 2026, plans for Mon 14 Dec 2026
 
 > This is SpicyStock's daily brief: one evening publication's model output, derived from that publication's record and its pick ledger, with the model-record block the same evening run computed from its own bars carried in (section 10), and from nothing else, for an outside analyst to read in place of the full record.
 > Check that it is current before using it: `status` must be `derived`, and the freshness rule in section 2 (`service.freshness_rule`) is applied with your own clock.
@@ -9,18 +9,18 @@
 
 ## 1. Identity and binding
 
-- Measured session: 2026-12-10 (open); plans are for **2026-12-11**, entry window 2026-12-11T09:30:00-05:00 to 2026-12-11T10:00:00-05:00 (America/New_York), full session closes 2026-12-11T16:00:00-05:00.
-- Published 2026-12-10T23:20:38.582234+00:00 (run 48671307594, evening); rules version `d2567382bae6`.
-- Canonical record `data.json`: 6,549,788 bytes, SHA-256 `95782ddf6961b0dde8ebcf38e48e070b6bde3087898e8965c924b30ad094294d`.
+- Measured session: 2026-12-11 (open); plans are for **2026-12-14**, entry window 2026-12-14T09:30:00-05:00 to 2026-12-14T10:00:00-05:00 (America/New_York), full session closes 2026-12-14T16:00:00-05:00.
+- Published 2026-12-11T23:20:27.272366+00:00 (run 48896909004, evening); rules version `e079fae65249`.
+- Canonical record `data.json`: 10,741,602 bytes, SHA-256 `f7d48773e6b5f7239221d7e35bab0e747b68c9d4abf861e6429c8f911f5ac0fc`.
 - `picks.json`: 44,551 bytes, SHA-256 `51ed899c00e5b76c8e784708d1756ac5a016fc60a75a9ffd374be946ae380e8f`.
-- This file renders `brief.json` (151,656 bytes, SHA-256 `4424e9f74cace66c0136edc499e55ceaffe83be702d4ec3353585ae5f61427e4`).
-- Page https://spicychicken59.github.io/SpicyStock/ · record https://spicychicken59.github.io/SpicyStock/data.json · brief https://spicychicken59.github.io/SpicyStock/brief.json and https://spicychicken59.github.io/SpicyStock/brief.md · run log https://github.com/spicyChicken59/SpicyStock/actions/runs/48671307594.
+- This file renders `brief.json` (235,431 bytes, SHA-256 `8f1ccc7015085e5c16e05ec8d77f23a4e2b15303b47cf461aeeab52278c77918`).
+- Page https://spicychicken59.github.io/SpicyStock/ · record https://spicychicken59.github.io/SpicyStock/data.json · brief https://spicychicken59.github.io/SpicyStock/brief.json and https://spicychicken59.github.io/SpicyStock/brief.md · run log https://github.com/spicyChicken59/SpicyStock/actions/runs/48896909004.
 
 ## 2. Service state
 
 - Run status: **ok**; problems: none; mail delivered.
-- Delivery: Published 6:20 PM ET on Thu 10 Dec, 125.6 minutes after the measured session's completion (4:15 PM ET); after the primary slot (6:16 PM ET) and before the retry slot (8:16 PM ET); before the next session's open (Fri 11 Dec, 9:30 AM ET). (slot `after_primary`, 125.6 minutes after completion).
-- Next publication (`service.expected`): the next session is 2026-12-11; it completes at 2026-12-11T16:15:00-05:00; primary slot 2026-12-11T18:16:00-05:00; retry slot 2026-12-11T20:16:00-05:00; recovery limit 2026-12-14T09:30:00-05:00.
+- Delivery: Published 6:20 PM ET on Fri 11 Dec, 125.5 minutes after the measured session's completion (4:15 PM ET); after the primary slot (6:16 PM ET) and before the retry slot (8:16 PM ET); before the next session's open (Mon 14 Dec, 9:30 AM ET). (slot `after_primary`, 125.5 minutes after completion).
+- Next publication (`service.expected`): the next session is 2026-12-14; it completes at 2026-12-14T16:15:00-05:00; primary slot 2026-12-14T18:16:00-05:00; retry slot 2026-12-14T20:16:00-05:00; recovery limit 2026-12-15T09:30:00-05:00.
 - Freshness rule (states: `newest`, `not_due`, `pending`, `late`, `missing`):
   - Freshness is the reader's own computation: this file carries no clock. Compare your own clock, as an instant with its UTC offset, with the instants in `service.expected`, in this order, and stop at the first that holds.
   - 1. Before `completion_at`: `newest`. The next session has not completed, so no record of a later session can exist yet. The same session can still be published again, and a later run can withdraw a ticket: before acting on a ticket, fetch the file again and compare `identity.canonical.sha256` with the copy the plan was built on.
@@ -30,195 +30,304 @@
   - 5. Otherwise: `missing`. The service does not publish a session after the session that follows it has opened. If this is still the newest file the site serves, the next session was not published and every ticket in this file is expired.
   - From step 2 on, fetch the file again before relying on it: a newer one may exist. A field that is null has its reason in `service.expected.unknown`; without the instant a step needs, freshness is unknown and the file is research only.
   - Freshness is not permission. A ticket applies only from `identity.entry_window.opens_at` to its `cutoff_at`; after the cutoff it is over, whatever state this rule gives.
-- Morning check: plans are for 2026-12-11; entry window 2026-12-11T09:30:00-05:00 to 2026-12-11T10:00:00-05:00; the morning collection starts at 2026-12-11T09:00:00-05:00. Receipt https://spicychicken59.github.io/SpicyStock/morning.json: A morning receipt belongs to this publication only when its `publication.data_sha256` equals `identity.canonical.sha256`. One generated before `window_opens_at` carries no quote from inside the entry window. The receipt is not part of this file: it lands the next morning, if a morning check runs.
-- Inputs: Alpaca `sip`, split-adjusted 1Day bars, read by the run that began 2026-12-10T23:20:38.582234+00:00; 4,731 of 4,745 intended stocks ready (acceptance `degraded`); 3,475 measured, 14 stale.
-- Stale tolerance: `tolerated` (14 stale against a limit of 47). Stale: BEBE, BGM, BLIV, CUB, DIT, DSWL, LVWR, MGRT, NCEW, OPTT, PFX, PHOE, PLUT, UTSI.
-- Seed: None of the 14 stale stocks is on the seed alone; each is in the directory this run selected from.
-- Follow-up: The 2026-12-09 publication's 17 stocks without a 2026-12-09 bar, read again from this run's split-adjusted fetch: 16 now carry a 2026-12-09 bar (16 with zero volume); 12 would not have been listed; 4 fall under the $3 session-close policy; 1 is not in this run's selection, so its 2026-12-09 bar is unknown. A late bar is the bar the provider served at this run's check; it never becomes a signal, plan or ticket.
+- Morning check: plans are for 2026-12-14; entry window 2026-12-14T09:30:00-05:00 to 2026-12-14T10:00:00-05:00; the morning collection starts at 2026-12-14T09:00:00-05:00. Receipt https://spicychicken59.github.io/SpicyStock/morning.json: A morning receipt belongs to this publication only when its `publication.data_sha256` equals `identity.canonical.sha256`. One generated before `window_opens_at` carries no quote from inside the entry window. The receipt is not part of this file: it lands the next morning, if a morning check runs.
+- Inputs: Alpaca `sip`, split-adjusted 1Day bars, read by the run that began 2026-12-11T23:20:27.272366+00:00; 4,731 of 4,744 intended stocks ready (acceptance `degraded`); 3,471 measured, 13 stale.
+- Stale tolerance: `tolerated` (13 stale against a limit of 47). Stale: ANGH, BRID, CLPS, CUB, EEIQ, ELLO, GRAN, KELYB, MAYS, OGN, OPTT, RDIB, TRSG.
+- Seed: None of the 13 stale stocks is on the seed alone; each is in the directory this run selected from.
+- Follow-up: The 2026-12-10 publication's 14 stocks without a 2026-12-10 bar, read again from this run's split-adjusted fetch: 14 now carry a 2026-12-10 bar (14 with zero volume); 8 would not have been listed; 6 fall under the $3 session-close policy. A late bar is the bar the provider served at this run's check; it never becomes a signal, plan or ticket.
 - Minute bars: No plan's first day needed its minute bars tonight; minute bars are retained for 7 plans' first days.
-- What the inputs do not establish: Why a stale stock had no session bar is not established; its session inputs are unknown, not a measured non-match, until a later run reads the session again. These bars are the provider's as read by the run that began at 2026-12-10T23:20:38.582234+00:00; a session's volume can be revised afterwards, and this file does not measure by how much. One price source: nothing cross-checks a close, a volume or a split. Bars are adjusted as `service.inputs.basis.adjustment` says and for nothing else. The universe is the selection named in `service.universe`, as fetched; it does not establish which stocks were listed during the session, and the record does not name the stocks that entered or left since the previous publication.
-- Chart reader (claude-sonnet-4-6): 2 of 2 reads accepted, verdict `complete`. Chart reader cost: 2 calls for 2 names, 2 replies; 17,216 input tokens (9,096 uncached, 4,060 written to the cache, 4,060 read from it) and 1,073 output tokens, under claude-sonnet-4-6. Token counts as the API reported them; the record carries no price.
-- Review selection (`account_feasible_first_research_v2`): 0 feasible, 2 requested of 12; selected: AVEX (research_ranked), GTN (research_rotating).
-- Admission: 103 reaction candidates, 50 admitted to the trade band and the chart reads (45 by the 4% scan, 5 by the dollar scan on a range-expansion, higher-volume day); 53 came through the dollar scan alone without one and are research only. Of the 13 mechanical A-band names without a veto, 4 are admitted and 9 are not. Admission is read off the recorded discovery route and the checklist's own range-expansion and volume checks; it is never a grade, and the chart reader never sees a name it stops.
+- What the inputs do not establish: Why a stale stock had no session bar is not established; its session inputs are unknown, not a measured non-match, until a later run reads the session again. These bars are the provider's as read by the run that began at 2026-12-11T23:20:27.272366+00:00; a session's volume can be revised afterwards, and this file does not measure by how much. One price source: nothing cross-checks a close, a volume or a split. Bars are adjusted as `service.inputs.basis.adjustment` says and for nothing else. The universe is the selection named in `service.universe`, as fetched; it does not establish which stocks were listed during the session, and the record does not name the stocks that entered or left since the previous publication.
+- Chart reader (claude-sonnet-4-6): 2 of 2 reads accepted, verdict `complete`. Chart reader cost: 2 calls for 2 names, 2 replies; 17,215 input tokens (9,095 uncached, 4,060 written to the cache, 4,060 read from it) and 815 output tokens, under claude-sonnet-4-6. Token counts as the API reported them; the record carries no price.
+- Review selection (`account_feasible_first_research_v2`): 0 feasible, 2 requested of 12; selected: CRVL (research_ranked), WD (research_rotating).
+- Admission: 582 reaction candidates, 243 admitted to the trade band and the chart reads (214 by the 4% scan, 29 by the dollar scan on a range-expansion, higher-volume day); 339 came through the dollar scan alone without one and are research only. Of the 85 mechanical A-band names without a veto, 47 are admitted and 38 are not. Admission is read off the recorded discovery route and the checklist's own range-expansion and volume checks; it is never a grade, and the chart reader never sees a name it stops.
 - Earnings and 8-K items (status `not_applicable`): Earnings: no ticket to check.
-- Candidate checks (flags only) for 19 of 19 names: 5 listed setups, 2 reviewed bursts, 2 discovery-admitted A+/A bursts, 10 also-quiet coils. SEC merger, tender or deal filings flagged for 2 (KNTK, MCK); a material 8-K item for 2 (KNTK, MCK); earnings reported after the signal, estimated in or near the hold window, or overdue for 2 (CART, VRDN); the iex bar differs past the cross-check tolerance (a flag, no block) for 15 (DIS, LLYVK, CME and 12 more). Unknown, and unknown is never clear: the earnings date of 3. A flag is for a reader: it changes no plan, ticket or order, and only the manual event registry withholds a ticket.
-- Candidate funnel under a RED market: 103 reaction candidates discovered, 0 potentially usable (mechanical grade in the admitted band, no veto, discovery admitted), 0 reaction tickets. Reaction candidates stopped at: 103 market gate: the regime admits no new longs. Anticipation: 941 momentum names, 170 quiet, 15 passing the coil checks, 5 listed, 0 tickets. Listed setups stopped at: 5 market gate: the regime admits no new longs. A stage is where the record's own gates stopped a name; it is not a judgement of the setup and establishes no entry.
-- Closest miss: CAH came closest at A 9.0: dollar scan alone, without a range-expansion, higher-volume day: research only, no ticket and no chart read.
+- Candidate checks (flags only) for 62 of 62 names: 5 listed setups, 2 reviewed bursts, 45 discovery-admitted A+/A bursts, 10 also-quiet coils. SEC merger, tender or deal filings flagged for 8 (MCK, XRN, ARKO and 5 more); a material 8-K item for 3 (MCK, XRN, BCPC); earnings reported after the signal, estimated in or near the hold window, or overdue for 1 (ORMP); the iex bar differs past the cross-check tolerance (a flag, no block) for 57 (IDXX, DIS, LLYVK and 54 more). Unknown, and unknown is never clear: the earnings date of 9. A flag is for a reader: it changes no plan, ticket or order, and only the manual event registry withholds a ticket.
+- Candidate funnel under a RED market: 582 reaction candidates discovered, 0 potentially usable (mechanical grade in the admitted band, no veto, discovery admitted), 0 reaction tickets. Reaction candidates stopped at: 582 market gate: the regime admits no new longs. Anticipation: 912 momentum names, 317 quiet, 15 passing the coil checks, 5 listed, 0 tickets. Listed setups stopped at: 5 market gate: the regime admits no new longs. A stage is where the record's own gates stopped a name; it is not a judgement of the setup and establishes no entry.
+- Closest miss: CRVL came closest at A 10.0.
 
 ## 3. Market regime
 
-- Verdict **RED** for 2026-12-10: size multiplier 0.00; grades the regime admits to a ticket: none. The light is SpicyStock's gate for its own model tickets: an input to weigh, not an instruction to the reader.
-- Recorded reason: down 4%: 475 >= the scaled alarm of 374.2 (700 of 6,500): major deterioration
-- Recorded reason: 10-session ratio 0.96 (1450 up, 1511 down) < 1.0: more breakdowns than breakouts
-- Recorded reason: 5-session ratio 0.49 (552 up, 1120 down) < 0.5 with 475 down vs 45 up today: a fast selling phase
-- Counts over 3,475 measured stocks (4,745 intended, 4,731 with a session bar, 1,256 under the $3.00 session close floor): up 4% 45, down 4% 475; up/down 25% in a quarter 618/893; up/down 25% in a month 57/202; up/down 50% in a month 12/22; up/down 13% in 34 days 912/1,561; 30.5% above the 40-day average.
-- Ratios: 5-session 0.49 (552 up, 1,120 down, unrounded 0.4929); 10-session 0.96 (1,450 up, 1,511 down, unrounded 0.9596). The rules compare the rounded number.
+- Verdict **RED** for 2026-12-11: size multiplier 0.00; grades the regime admits to a ticket: none. The light is SpicyStock's gate for its own model tickets: an input to weigh, not an instruction to the reader.
+- Recorded reason: 10-session ratio 0.92 (1615 up, 1755 down) < 1.0: more breakdowns than breakouts
+- Counts over 3,471 measured stocks (4,744 intended, 4,731 with a session bar, 1,260 under the $3.00 session close floor): up 4% 214, down 4% 240; up/down 25% in a quarter 641/899; up/down 25% in a month 69/168; up/down 50% in a month 13/14; up/down 13% in 34 days 937/1,579; 31.9% above the 40-day average.
+- Ratios: 5-session 0.56 (676 up, 1,208 down, unrounded 0.5596); 10-session 0.92 (1,615 up, 1,755 down, unrounded 0.9202). The rules compare the rounded number.
 
-All five regime rules, in the order they are asked (universe 3,475 against a reference of 6,500). Count thresholds are the reference count times the stocks measured over the reference universe; that scaling is this project's own. Ratio thresholds are not scaled.
+All five regime rules, in the order they are asked (universe 3,471 against a reference of 6,500). Count thresholds are the reference count times the stocks measured over the reference universe; that scaling is this project's own. Ratio thresholds are not scaled.
 
 | rule | tier | measured | comparison | threshold tonight | reference | fired | decides | masked |
 |---|---|---|---|---|---|---|---|---|
-| down4_alarm | red | down4 475 | at or over | 374.2 | 700 of 6,500 | yes | yes | no |
-| ratio_10d_red | red | ratio_10d 0.96 | under | 1 | 1, not scaled | yes | yes | no |
-| ratio_5d_red | red | ratio_5d 0.49 | under, with more names down 4% than up 4% today | 0.5 | 0.5, not scaled | yes | yes | no |
-| ratio_10d_yellow | yellow | ratio_10d 0.96 | under | 2 | 2, not scaled | yes | no | yes |
-| up50_month_hot | yellow | up50_month 12 | over | 10.7 | 20 of 6,500 | yes | no | yes |
+| down4_alarm | red | down4 240 | at or over | 373.8 | 700 of 6,500 | no | no | no |
+| ratio_10d_red | red | ratio_10d 0.92 | under | 1 | 1, not scaled | yes | yes | no |
+| ratio_5d_red | red | ratio_5d 0.56 | under, with more names down 4% than up 4% today | 0.5 | 0.5, not scaled | no | no | no |
+| ratio_10d_yellow | yellow | ratio_10d 0.92 | under | 2 | 2, not scaled | yes | no | yes |
+| up50_month_hot | yellow | up50_month 13 | over | 10.7 | 20 of 6,500 | yes | no | yes |
 
-- GREEN needs all five rules quiet: fewer than 374.2 names down 4% today (it is 475); a 10-session ratio at or over 2 (it is 0.96: 1,450 up against 1,511 down); no 5-session ratio under 0.5 with more names down 4% than up 4% today (it is 0.49, with 475 down against 45 up); and no more than 10.7 names up 50% in a month (it is 12).
-- Yellow by rounding (more ten-session breakdowns than breakouts while the rounded ratio is not under the red line): no. Near a line: yes (the 10-session ratio is -0.04 from the red line and -1.04 from the yellow line; band 0.06, the band is this project's own label bound, the largest later re-reading of a published ratio seen through 17 November 2026; it is not a rule and gates nothing).
+- GREEN needs all five rules quiet: fewer than 373.8 names down 4% today (it is 240); a 10-session ratio at or over 2 (it is 0.92: 1,615 up against 1,755 down); no 5-session ratio under 0.5 with more names down 4% than up 4% today (it is 0.56, with 240 down against 214 up); and no more than 10.7 names up 50% in a month (it is 13).
+- Yellow by rounding (more ten-session breakdowns than breakouts while the rounded ratio is not under the red line): no. Near a line: no (the 10-session ratio is -0.08 from the red line and -1.08 from the yellow line; band 0.06, the band is this project's own label bound, the largest later re-reading of a published ratio seen through 17 November 2026; it is not a rule and gates nothing).
 
-Breadth history (the newest 10 sessions of the record's own breadth history, each read again tonight over tonight's stocks: an earlier session's counts can differ from what its own night published): 2026-11-27 37/5 r10 0.55; 2026-11-30 288/128 r10 0.65; 2026-12-01 233/64 r10 0.88; 2026-12-02 164/69 r10 1.02; 2026-12-03 176/125 r10 1.05; 2026-12-04 86/159 r10 1.21; 2026-12-07 66/300 r10 1.72; 2026-12-08 99/119 r10 1.38; 2026-12-09 256/67 r10 1.46; 2026-12-10 45/475 r10 0.96.
+Breadth history (the newest 10 sessions of the record's own breadth history, each read again tonight over tonight's stocks: an earlier session's counts can differ from what its own night published): 2026-11-30 291/130 r10 0.65; 2026-12-01 228/66 r10 0.87; 2026-12-02 161/70 r10 1.00; 2026-12-03 175/122 r10 1.04; 2026-12-04 84/159 r10 1.20; 2026-12-07 67/301 r10 1.70; 2026-12-08 97/119 r10 1.36; 2026-12-09 254/67 r10 1.44; 2026-12-10 44/481 r10 0.95; 2026-12-11 214/240 r10 0.92.
 
 ## 4. Model account
 
 - Model account (the model's configured sizing assumptions; not a brokerage balance): equity $30,000.00, risk 0.50% a trade, position cap 25.00%, 4 slots.
 - Model allocation: next-session tickets would commit $0.00 of the configured $30,000.00; 0 of 4 slots.
+- Cut: IDXX (anticipation, withheld): ticket withheld: at the $736.42 limit, the highest fill the ticket permits, the stop $701.88 is 4.69% away, past his 4% line; the setup stands, the ticket does not
 - Cut: DIS (anticipation, no_new_longs): breadth sizes new positions at zero tonight
-- Cut: KNTK (anticipation, no_new_longs): breadth sizes new positions at zero tonight
 - Cut: LLYVK (anticipation, withheld): ticket withheld: at the $117.28 limit, the highest fill the ticket permits, the stop $112.16 is 4.37% away, past his 4% line; the setup stands, the ticket does not
-- Cut: CME (anticipation, no_new_longs): breadth sizes new positions at zero tonight
-- Cut: LYV (anticipation, withheld): ticket withheld: at the $198.78 limit, the highest fill the ticket permits, the stop $190.00 is 4.42% away, past his 4% line; the setup stands, the ticket does not
+- Cut: MCD (anticipation, withheld): ticket withheld: at the $291.89 limit, the highest fill the ticket permits, the stop $279.35 is 4.3% away, past his 4% line; the setup stands, the ticket does not
+- Cut: MCK (anticipation, no_new_longs): breadth sizes new positions at zero tonight
 
 ## 5. Published model tickets (0)
 
 None. The record published no model ticket for the applicable session.
 
-## 6. Admitted trade-band candidates (4 of 13 in the band; 103 discovered)
+## 6. Admitted trade-band candidates (47 of 85 in the band; 582 discovered)
 
 Definition: reaction candidates whose mechanical grade is in the trade band (A+, A), with no quality veto, that the discovery admission admits; plus any other name with a published ticket or a selected chart review. Order: published tickets, then names selected for a chart review, then the rest; each in the record's rank order (grade, score descending, ticker). Model status: a row is `TICKET` only when the record published a model ticket for it (its order is in `tickets`); every other row is `RESEARCH ONLY: no SpicyStock ticket`. Later gates: the gates after the market gate, re-derived from the row's recorded fields so a RED night does not hide them; passing them is not a ticket: the stop rule, the event registry, sizing and the slot allocation follow, and the market gate stands.
 
 Checklist, the same thresholds for every name. **2** not up two days in a row: up_run <= 1, counting days above +1.0%; veto at 3+ up closes of any size (weight 1.5). **L** linearity of the prior leg: ER >= 0.4 or R2 >= 0.55 (both for A+); failing is a veto (weight 2.0). **Y** young trend: first or second breakout: prior breakouts since the move started <= 1 (0 for A+) (weight 1.5). **N** narrow or negative day before: prior day negative or range < 2.0% (A+: negative and under its 20-session median range) (weight 1.5). **C** consolidation quality: base 3-20 sessions, breakdowns <= 1, giveback <= 0.34, tightness <= 1.0 (A+: 0 breakdowns, 0 bursts inside, giveback <= 0.25, tightness <= 0.7, base volume under the leg's and the 50-session average) (weight 2.0). **H** close near the high: close_pos >= 0.8 and close > open (A+ >= 0.9; partial from 0.7) (weight 1.5). **RE** range expansion: today's range over the largest of the prior 5 >= 1.0 (A+: also over the prior 10) (recorded, no weight). **VOL** higher volume: volume > prior session (A+: rank <= 3 of the last 60); a base over 21 sessions also needs >= 1.5x the 50-session average (recorded, no weight).
 Check marks: letter then + (pass at the A+ level), nothing (pass), ~ (partial), x (fail), ? (not measured).
 
-Hold days for a plan entered on the applicable session: day 1 = 2026-12-11, day 2 = 2026-12-14, day 3 = 2026-12-15, day 4 = 2026-12-16, day 5 = 2026-12-17. The model's exit rules (source B Bonde, P this project, T a third party's test): [B] when same or next day, the price reaches the sell-half level (+8% from the planned entry): sell half and move the stop to 25-50 cents under that day's high. [B] when any single day closes at or above the abnormal-close level (+10%): take at least partial profit and move the stop up to protect the rest. [B] when it opens at or above the gap-exit level (+20%) after entry: sell at the open (or pre-market). [B] when the close of day 1: the stop rises to the entry day's low if that is above the stop. [B] when day 3 close: sell at least half at the close. [B] when day 3 closes at or below the planned entry: exit: no follow-through. [P] when from the close of day 3: raise the stop to each day's low (it never moves down). [B] when day 5 close: exit the remainder into strength. [B] when the protective stop at the stop is a stop-market order, live intraday from the moment the buy fills: if it is somehow not filled, exit on any close below it. [T] when day 2 is green: do not move the stop to break-even before day 5 just because it is green (theStrat Lab EP9M backtest: the win rate collapses from 29.8% to 7.25%; delaying to day 5 restores it); the +8% raise above is a different rule.
+Hold days for a plan entered on the applicable session: day 1 = 2026-12-14, day 2 = 2026-12-15, day 3 = 2026-12-16, day 4 = 2026-12-17, day 5 = 2026-12-18. The model's exit rules (source B Bonde, P this project, T a third party's test): [B] when same or next day, the price reaches the sell-half level (+8% from the planned entry): sell half and move the stop to 25-50 cents under that day's high. [B] when any single day closes at or above the abnormal-close level (+10%): take at least partial profit and move the stop up to protect the rest. [B] when it opens at or above the gap-exit level (+20%) after entry: sell at the open (or pre-market). [B] when the close of day 1: the stop rises to the entry day's low if that is above the stop. [B] when day 3 close: sell at least half at the close. [B] when day 3 closes at or below the planned entry: exit: no follow-through. [P] when from the close of day 3: raise the stop to each day's low (it never moves down). [B] when day 5 close: exit the remainder into strength. [B] when the protective stop at the stop is a stop-market order, live intraday from the moment the buy fills: if it is somehow not filled, exit on any close below it. [T] when day 2 is green: do not move the stop to break-even before day 5 just because it is green (theStrat Lab EP9M backtest: the win rate collapses from 29.8% to 7.25%; delaying to day 5 restores it); the +8% raise above is a different rule.
 
-Page for any ticker here: https://spicychicken59.github.io/SpicyStock/#/explore/bursts/<TICKER> (setting-up names: the same with `setting-up` in place of `bursts`). Near-volume band: 11 of the discovered bursts have a volume within 0.05 of the previous session's (the burst's volume is within this fraction of the previous session's, so its higher-volume check can flip on the provider's later corrections; the bound is this project's own label, not a rule).
+Page for any ticker here: https://spicychicken59.github.io/SpicyStock/#/explore/bursts/<TICKER> (setting-up names: the same with `setting-up` in place of `bursts`). Near-volume band: 53 of the discovered bursts have a volume within 0.05 of the previous session's (the burst's volume is within this fraction of the previous session's, so its higher-volume check can flip on the provider's later corrections; the bound is this project's own label, not a rule).
 
-### 6a. In detail (4 of 4 listed: every ticket and reviewed name, then the first 2 others)
+### 6a. In detail (12 of 47 listed: every ticket and reviewed name, then the first 10 others)
 
-### GTN · Gray Media Inc. Common Stock · rank 12 · A 8.50, final B · reviewed · RESEARCH ONLY: no SpicyStock ticket
+### CRVL · CorVel Corp. Common Stock · rank 3 · A+ 10.00, final A · reviewed · RESEARCH ONLY: no SpicyStock ticket
 
-- Bar: close $7.33 (5.32% from $6.96), open $6.92, high $7.34, low $6.88; volume 2,066,711 (1.44x the prior session, 1.56x its 50-session average), dollar volume $15.1M; 16.5% over its 20-session average; route burst (burst_route).
-- Checks: **2+** up_run=0 up_closes=0 prior_day_pct=-0.29 · **L+** er=0.57 r2=0.81 leg_sessions=25 leg_gain_pct=59 · **Yx** breakouts_in_move=3 sessions_since_move_start=30 gain_since_move_start_pct=70.9 · **N** prior_day_pct=-0.29 prior_range_pct=5.6 negative=yes narrow=no median_range_pct=5.3 · **C** base_sessions=5 breakdowns=0 bursts_in_base=0 giveback=0.2 tightness=0.89 base_volume_vs_leg=0.88 base_volume_vs_avg=1.08 · **H+** close_pos=0.98 close_above_open=yes · **RE** vs_prior_5=1.12 vs_prior_10=0.76 bar_range_pct=6.3 · **VOL** volume_vs_prior=1.44 volume_vs_avg50=1.56 volume_rank_60=6 cv_required=no. Base 2026-12-03 to 2026-12-09, $6.55 to $7.13; extension: close 16.5% vs its 20-SMA, 23.8% over 20 sessions; prior breakouts worked 3 of 4 (closed higher 3 sessions later, last 4 in 60 sessions).
-- Chart reader: accepted, B 7.0 (research_rotating); selection blockers: grade_not_admitted.
-  - Reader's reason (commentary): The mechanical grade is A but the Y check records a hard FAIL: this would be the fourth breakout of a move that has already gained 70.9% in 30 sessions, which is visibly confirmed on the chart by three prior stair-step pushes out of the $4.50 base through $5, $6, and now $7. The chart also shows the stock is 16.5% extended above its 20-day average, and the base tightness of 0.89 is near the ordinary-pass ceiling rather than the A+ zone. The signal bar itself is clean — close at 0.98 of range, above open — but the trend maturity concern is the single most decisive flaw.
-  - Reader's main risk (commentary): A fourth breakout attempt in a 70%-extended move has historically poor follow-through odds; any broad market softness could trigger a sharp reversal from this extended level.
-  - Reader's entry note (not the ticket): Skip if GTN opens below the prior session's close (~6.96) or gaps up more than 1% above the signal close, leaving no room for the plan's risk parameters.
-- Later gates: GREEN band fail, YELLOW band fail, veto pass, admission pass, reader `accepted`; all of them under GREEN no, under YELLOW no.
-- research levels (derived; no order is offered at them): trigger $7.35; limit $7.40; stop $7.11 (half_range, 3.92% under the limit); day-2 line $7.62; skip if it opens under $7.18; sell-half $7.99; risk a share at the limit $0.29; model size 0 shares, $0.00 cost, $0.00 risk (multiplier 0.00); at full size 258 shares, $1,909.20; at the YELLOW size 129 shares, $954.60; no new longs: the size multiplier is 0.
+- Bar: close $89.42 (1.27% from $88.30), open $88.39, high $89.95, low $85.33; volume 342,592 (3.34x the prior session, 1.87x its 50-session average), dollar volume $30.6M; -0.5% over its 20-session average; route dollar (dollar_expansion).
+- Checks: **2+** up_run=0 up_closes=0 prior_day_pct=-1.44 · **L** er=0.37 r2=0.96 leg_sessions=60 leg_gain_pct=33.8 · **Y+** breakouts_in_move=0 sessions_since_move_start=60 gain_since_move_start_pct=26.8 · **N+** prior_day_pct=-1.44 prior_range_pct=1.6 negative=yes narrow=yes median_range_pct=2.7 · **C** base_sessions=4 breakdowns=0 bursts_in_base=0 giveback=0.25 tightness=0.89 base_volume_vs_leg=0.66 base_volume_vs_avg=0.72 · **H** close_pos=0.89 close_above_open=yes · **RE+** vs_prior_5=1.41 vs_prior_10=1.33 bar_range_pct=5.2 · **VOL+** volume_vs_prior=3.34 volume_vs_avg50=1.87 volume_rank_60=3 cv_required=no. Base 2026-12-07 to 2026-12-10, $87.97 to $95.04; extension: close -0.5% vs its 20-SMA, 3.4% over 20 sessions; prior breakouts worked 0 of 1 (closed higher 3 sessions later, last 4 in 60 sessions).
+- Chart reader: accepted, A 8.5 (research_ranked); selection blockers: grade_not_admitted.
+  - Reader's reason (commentary): The chart shows a clean, persistent stair-step advance from September through early December with high R2 (0.96), and the 4-session base is visibly tight and orderly in the shaded region near the highs. The signal bar is a genuine range-expansion day with volume nearly 3.4x the prior session and a close near the high (0.89 close position). The one visual concern is that the tightness proxy (0.89) just misses the A+ threshold of 0.70, and the base sits at the top of a 60-session, 33% move — the move is mature even if the trend-age check passes — which warrants a one-notch trim from the mechanical A+.
+  - Reader's main risk (commentary): The stock has run 33.8% over 60 sessions and the base is forming at the very top of that range, so any broad market softness could trigger a sharper pullback than the tight base implies.
+  - Reader's entry note (not the ticket): Skip if CRVL opens below the prior session's close (~88.30) or gaps up more than 1.5% above the signal close, leaving the base high well behind.
+- Later gates: GREEN band pass, YELLOW band fail, veto pass, admission pass, reader `accepted`; all of them under GREEN yes, under YELLOW no.
+- research levels (derived; no order is offered at them): trigger $89.51; limit $91.29; stop $87.64 (half_range, 4.00% under the limit); day-2 line $93.00; skip if it opens under $87.63; sell-half $97.53; risk a share at the limit $3.65; model size 0 shares, $0.00 cost, $0.00 risk (multiplier 0.00); at full size 20 shares, $1,825.80; at the YELLOW size 10 shares, $912.90; no new longs: the size multiplier is 0.
 - No ticket: market gate: the regime admits no new longs (stage `market`).
 
-### AVEX · AEVEX Corp. Class A Common Stock · rank 38 · A 8.50, final C · reviewed · RESEARCH ONLY: no SpicyStock ticket
+### WD · Walker & Dunlop Inc Common Stock · rank 94 · A 8.50, final B · reviewed · RESEARCH ONLY: no SpicyStock ticket
 
-- Bar: close $17.44 (6.21% from $16.42), open $16.48, high $17.65, low $16.48; volume 2,159,637 (1.25x the prior session, 1.06x its 50-session average), dollar volume $37.7M; 22.4% over its 20-session average; route both (burst_route).
-- Checks: **2+** up_run=0 up_closes=0 prior_day_pct=-0.48 · **L+** er=0.46 r2=0.57 leg_sessions=20 leg_gain_pct=80.7 · **Yx** breakouts_in_move=4 sessions_since_move_start=24 gain_since_move_start_pct=88.3 · **N** prior_day_pct=-0.48 prior_range_pct=9.1 negative=yes narrow=no median_range_pct=7.5 · **C** base_sessions=4 breakdowns=1 bursts_in_base=1 giveback=0.25 tightness=0.9 base_volume_vs_leg=0.62 base_volume_vs_avg=0.51 · **H** close_pos=0.82 close_above_open=yes · **REx** vs_prior_5=0.74 vs_prior_10=0.44 bar_range_pct=6.7 · **VOL** volume_vs_prior=1.25 volume_vs_avg50=1.06 volume_rank_60=13 cv_required=no. Base 2026-12-04 to 2026-12-09, $15.11 to $17.12; extension: close 22.4% vs its 20-SMA, 43.8% over 20 sessions; prior breakouts worked 2 of 3 (closed higher 3 sessions later, last 4 in 60 sessions).
-- Chart reader: accepted, C 5.5 (research_ranked); selection blockers: grade_not_admitted.
-  - Reader's reason (commentary): Two recorded FAILs drive this down: Y records breakouts_in_move=4 meaning today would be the fifth push of an 88% move in 24 sessions — the trend is visibly mature and extended, not young — and RE records vs_prior_5=0.74, meaning the burst bar is not even the widest of the last five sessions, so the expansion is weak relative to recent activity. The chart confirms both: you can count at least four prior breakout thrusts from the November low, and the signal bar is unremarkable in size compared to the volatile bars in the base region.
-  - Reader's main risk (commentary): A fifth breakout in an 88% move with below-average range expansion has a high probability of being a late-cycle entry that reverses quickly.
-  - Reader's entry note (not the ticket): Skip if the open gaps above the base high of 17.12 or if the first 30 minutes show a fade back below the prior close of 16.42.
+- Bar: close $45.82 (5.92% from $43.26), open $43.26, high $46.47, low $43.26; volume 629,360 (1.48x the prior session, 1.14x its 50-session average), dollar volume $28.8M; 8.8% over its 20-session average; route both (burst_route).
+- Checks: **2+** up_run=0 up_closes=0 prior_day_pct=-1.9 · **L+** er=0.41 r2=0.89 leg_sessions=35 leg_gain_pct=40 · **Yx** breakouts_in_move=6 sessions_since_move_start=38 gain_since_move_start_pct=44.7 · **N+** prior_day_pct=-1.9 prior_range_pct=2.4 negative=yes narrow=no median_range_pct=3.8 · **C** base_sessions=3 breakdowns=0 bursts_in_base=0 giveback=0.2 tightness=0.74 base_volume_vs_leg=0.87 base_volume_vs_avg=0.84 · **H** close_pos=0.8 close_above_open=yes · **RE+** vs_prior_5=1.71 vs_prior_10=1.63 bar_range_pct=7 · **VOL** volume_vs_prior=1.48 volume_vs_avg50=1.14 volume_rank_60=16 cv_required=no. Base 2026-12-08 to 2026-12-10, $42.31 to $44.99; extension: close 8.8% vs its 20-SMA, 18.7% over 20 sessions; prior breakouts worked 1 of 4 (closed higher 3 sessions later, last 4 in 60 sessions).
+- Chart reader: accepted, B 6.5 (research_rotating); selection blockers: grade_not_admitted.
+  - Reader's reason (commentary): The Y check is a hard FAIL with 6 prior breakouts in this move and a 44.7% gain since move start — the chart confirms this visually: WD has made a persistent stair-step advance from the October lows through December with multiple distinct pushes visible, making today's burst the seventh attempt out of an already extended move. The base itself is tight and orderly (3 sessions, low giveback, no breakdowns), and the signal bar is honest, but the trend maturity is the single most decisive flaw. Prior breakouts worked only 1 of 4, reinforcing the exhaustion concern.
+  - Reader's main risk (commentary): Seven breakouts into a 44.7% move with a 25% success rate on prior breakouts means follow-through odds are materially degraded.
+  - Reader's entry note (not the ticket): Skip if WD opens below the prior close (~43.26) or gaps up more than 1% above the signal close, signaling an overextended open with no room for the plan.
 - Later gates: GREEN band fail, YELLOW band fail, veto pass, admission pass, reader `accepted`; all of them under GREEN no, under YELLOW no.
-- research levels (derived; no order is offered at them): trigger $17.46; limit $17.77; stop $17.06 (half_range, 4.00% under the limit); day-2 line $18.14; skip if it opens under $17.09; sell-half $19.02; risk a share at the limit $0.71; model size 0 shares, $0.00 cost, $0.00 risk (multiplier 0.00); at full size 52 shares, $924.04; at the YELLOW size 26 shares, $462.02; no new longs: the size multiplier is 0.
+- research levels (derived; no order is offered at them): trigger $45.87; limit $46.72; stop $44.86 (half_range, 3.98% under the limit); day-2 line $47.65; skip if it opens under $44.90; sell-half $49.98; risk a share at the limit $1.86; model size 0 shares, $0.00 cost, $0.00 risk (multiplier 0.00); at full size 40 shares, $1,868.80; at the YELLOW size 20 shares, $934.40; no new longs: the size multiplier is 0.
 - No ticket: market gate: the regime admits no new longs (stage `market`).
 
-### ABBV · AbbVie Inc. Common Stock · rank 5 · A 8.00 · candidate · RESEARCH ONLY: no SpicyStock ticket
+### TCMD · Tactile Systems Technology Inc. Common Stock · rank 1 · A+ 10.00 · candidate · RESEARCH ONLY: no SpicyStock ticket
 
-- Bar: close $293.04 (0.51% from $291.54), open $290.30, high $293.39, low $287.67; volume 6,573,473 (1.59x the prior session, 1.19x its 50-session average), dollar volume $1926.3M; 0.9% over its 20-session average; route dollar (dollar_expansion); flags biotech.
-- Checks: **2+** up_run=0 up_closes=2 prior_day_pct=0.22 · **L** er=0.29 r2=0.86 leg_sessions=57 leg_gain_pct=18.4 · **Y+** breakouts_in_move=0 sessions_since_move_start=49 gain_since_move_start_pct=12.7 · **N** prior_day_pct=0.22 prior_range_pct=1.6 negative=no narrow=yes median_range_pct=2 · **Cx** base_sessions=9 breakdowns=0 bursts_in_base=0 giveback=0.35 tightness=0.8 base_volume_vs_leg=1.13 base_volume_vs_avg=1.04 · **H+** close_pos=0.94 close_above_open=yes · **RE** vs_prior_5=1.18 vs_prior_10=0.62 bar_range_pct=2 · **VOL** volume_vs_prior=1.59 volume_vs_avg50=1.19 volume_rank_60=12 cv_required=no. Base 2026-11-27 to 2026-12-09, $283.37 to $302.98; extension: close 0.9% vs its 20-SMA, -0.7% over 20 sessions; prior breakouts worked 0 of 1 (closed higher 3 sessions later, last 4 in 60 sessions).
+- Bar: close $28.08 (5.01% from $26.74), open $26.98, high $28.25, low $26.82; volume 590,696 (2.91x the prior session, 2.64x its 50-session average), dollar volume $16.6M; 3.3% over its 20-session average; route both (burst_route); flags biotech.
+- Checks: **2+** up_run=0 up_closes=0 prior_day_pct=-2.59 · **L** er=0.31 r2=0.87 leg_sessions=42 leg_gain_pct=28.5 · **Y** breakouts_in_move=1 sessions_since_move_start=50 gain_since_move_start_pct=29.3 · **N+** prior_day_pct=-2.59 prior_range_pct=3 negative=yes narrow=no median_range_pct=3.2 · **C** base_sessions=8 breakdowns=0 bursts_in_base=0 giveback=0.27 tightness=0.79 base_volume_vs_leg=0.86 base_volume_vs_avg=0.88 · **H** close_pos=0.88 close_above_open=yes · **RE+** vs_prior_5=1.7 vs_prior_10=1.09 bar_range_pct=5.1 · **VOL+** volume_vs_prior=2.91 volume_vs_avg50=2.64 volume_rank_60=2 cv_required=no. Base 2026-12-01 to 2026-12-10, $26.67 to $28.72; extension: close 3.3% vs its 20-SMA, 4.7% over 20 sessions; prior breakouts worked 1 of 2 (closed higher 3 sessions later, last 4 in 60 sessions).
+- Chart reader: not_selected_budget; selection blockers: grade_not_admitted.
+- Later gates: GREEN band pass, YELLOW band pass, veto pass, admission pass, reader `not_selected_budget`; all of them under GREEN no, under YELLOW no.
+- research levels (derived; no order is offered at them): trigger $28.11; limit $28.68; stop $27.54 (half_range, 3.97% under the limit); day-2 line $29.20; skip if it opens under $27.52; sell-half $30.63; risk a share at the limit $1.14; model size 0 shares, $0.00 cost, $0.00 risk (multiplier 0.00); at full size 65 shares, $1,864.20; at the YELLOW size 32 shares, $917.76; no new longs: the size multiplier is 0.
+- No ticket: market gate: the regime admits no new longs (stage `market`).
+
+### XRN · Chiron Real Estate Inc. Common Stock · rank 2 · A+ 10.00 · candidate · RESEARCH ONLY: no SpicyStock ticket
+
+- Bar: close $35.09 (9.11% from $32.16), open $32.95, high $35.44, low $32.95; volume 456,212 (2.77x the prior session, 2.12x its 50-session average), dollar volume $16M; 18.7% over its 20-session average; route both (burst_route).
+- Checks: **2+** up_run=0 up_closes=0 prior_day_pct=-0.5 · **L+** er=0.79 r2=0.9 leg_sessions=11 leg_gain_pct=30.8 · **Y** breakouts_in_move=1 sessions_since_move_start=14 gain_since_move_start_pct=37.8 · **N+** prior_day_pct=-0.5 prior_range_pct=2.6 negative=yes narrow=no median_range_pct=3.5 · **C** base_sessions=3 breakdowns=0 bursts_in_base=0 giveback=0.33 tightness=0.84 base_volume_vs_leg=0.6 base_volume_vs_avg=0.83 · **H** close_pos=0.86 close_above_open=yes · **RE** vs_prior_5=1.39 vs_prior_10=0.69 bar_range_pct=7.1 · **VOL+** volume_vs_prior=2.77 volume_vs_avg50=2.12 volume_rank_60=2 cv_required=no. Base 2026-12-08 to 2026-12-10, $31.77 to $34.94; extension: close 18.7% vs its 20-SMA, 32.0% over 20 sessions; prior breakouts worked 3 of 4 (closed higher 3 sessions later, last 4 in 60 sessions).
+- Chart reader: not_selected_budget; selection blockers: grade_not_admitted.
+- Later gates: GREEN band pass, YELLOW band pass, veto pass, admission pass, reader `not_selected_budget`; all of them under GREEN no, under YELLOW no.
+- research levels (derived; no order is offered at them): trigger $35.13; limit $35.62; stop $34.20 (half_range, 3.99% under the limit); day-2 line $36.49; skip if it opens under $34.39; sell-half $38.28; risk a share at the limit $1.42; model size 0 shares, $0.00 cost, $0.00 risk (multiplier 0.00); at full size 52 shares, $1,852.24; at the YELLOW size 26 shares, $926.12; no new longs: the size multiplier is 0.
+- No ticket: market gate: the regime admits no new longs (stage `market`).
+
+### WWD · Woodward Inc. Common Stock · rank 5 · A 10.00 · candidate · RESEARCH ONLY: no SpicyStock ticket
+
+- Bar: close $366.84 (4.25% from $351.87), open $354.20, high $369.46, low $353.32; volume 742,444 (1.06x the prior session, 0.96x its 50-session average), dollar volume $272.4M; 5.7% over its 20-session average; route both (burst_route).
+- Checks: **2+** up_run=0 up_closes=0 prior_day_pct=-4.57 · **L** er=0.28 r2=0.71 leg_sessions=29 leg_gain_pct=22.6 · **Y** breakouts_in_move=1 sessions_since_move_start=34 gain_since_move_start_pct=20.8 · **N** prior_day_pct=-4.57 prior_range_pct=3.8 negative=yes narrow=no median_range_pct=3 · **C** base_sessions=5 breakdowns=1 bursts_in_base=0 giveback=0.27 tightness=0.8 base_volume_vs_leg=0.62 base_volume_vs_avg=0.7 · **H** close_pos=0.84 close_above_open=yes · **RE** vs_prior_5=1.16 vs_prior_10=0.79 bar_range_pct=4.4 · **VOL** volume_vs_prior=1.06 volume_vs_avg50=0.96 volume_rank_60=24 cv_required=no. Base 2026-12-04 to 2026-12-10, $349.70 to $373.69; extension: close 5.7% vs its 20-SMA, 10.5% over 20 sessions; prior breakouts worked 2 of 4 (closed higher 3 sessions later, last 4 in 60 sessions).
 - Chart reader: not_selected_budget; selection blockers: grade_not_admitted.
 - Later gates: GREEN band pass, YELLOW band fail, veto pass, admission pass, reader `not_selected_budget`; all of them under GREEN no, under YELLOW no.
-- research levels (derived; no order is offered at them): trigger $293.33; limit $299.65; stop $287.67 (burst_low, 4.00% under the limit); day-2 line $304.76; skip if it opens under $287.18; sell-half $319.65; risk a share at the limit $11.98; model size 0 shares, $0.00 cost, $0.00 risk (multiplier 0.00); at full size 6 shares, $1,797.90; at the YELLOW size 3 shares, $898.95; no new longs: the size multiplier is 0.
+- research levels (derived; no order is offered at them): trigger $367.21; limit $368.04; stop $353.32 (burst_low, 4.00% under the limit); day-2 line $381.51; skip if it opens under $359.50; sell-half $397.48; risk a share at the limit $14.72; model size 0 shares, $0.00 cost, $0.00 risk (multiplier 0.00); at full size 5 shares, $1,840.20; at the YELLOW size 2 shares, $736.08; no new longs: the size multiplier is 0.
 - No ticket: market gate: the regime admits no new longs (stage `market`).
 
-### OXM · Oxford Industries Inc. Common Stock · rank 10 · A 8.00 · candidate · RESEARCH ONLY: no SpicyStock ticket
+### FWRD · Forward Air Corporation Common Stock · rank 8 · A 8.50 · candidate · RESEARCH ONLY: no SpicyStock ticket
 
-- Bar: close $22.99 (5.75% from $21.74), open $19.47, high $23.01, low $18.34; volume 3,037,091 (2.11x the prior session, 5.02x its 50-session average), dollar volume $69.8M; -9.5% over its 20-session average; route both (burst_route).
-- Checks: **2+** up_run=0 up_closes=0 prior_day_pct=-2.16 · **L** er=0.36 r2=0.85 leg_sessions=27 leg_gain_pct=24.3 · **Y+** breakouts_in_move=0 sessions_since_move_start=1 gain_since_move_start_pct=5.7 · **N+** prior_day_pct=-2.16 prior_range_pct=4 negative=yes narrow=no median_range_pct=5.8 · **Cx** base_sessions=23 breakdowns=4 bursts_in_base=2 giveback=1.47 tightness=1.34 base_volume_vs_leg=1.09 base_volume_vs_avg=1.05 · **H+** close_pos=1 close_above_open=yes · **RE+** vs_prior_5=1.95 vs_prior_10=1.95 bar_range_pct=20.3 · **VOL+** volume_vs_prior=2.11 volume_vs_avg50=5.02 volume_rank_60=1 cv_required=yes. Base 2026-11-06 to 2026-12-09, $20.87 to $31.34; extension: close -9.5% vs its 20-SMA, -21.4% over 20 sessions; prior breakouts worked 1 of 4 (closed higher 3 sessions later, last 4 in 60 sessions).
+- Bar: close $22.25 (4.95% from $21.20), open $21.20, high $22.58, low $20.89; volume 922,626 (2.44x the prior session, 2.01x its 50-session average), dollar volume $20.5M; 10.9% over its 20-session average; route both (burst_route).
+- Checks: **2+** up_run=0 up_closes=0 prior_day_pct=-6.07 · **L** er=0.29 r2=0.7 leg_sessions=52 leg_gain_pct=57.6 · **Yx** breakouts_in_move=3 sessions_since_move_start=58 gain_since_move_start_pct=52.5 · **N** prior_day_pct=-6.07 prior_range_pct=5.9 negative=yes narrow=no median_range_pct=5.7 · **C** base_sessions=6 breakdowns=1 bursts_in_base=0 giveback=0.31 tightness=0.85 base_volume_vs_leg=0.87 base_volume_vs_avg=0.9 · **H** close_pos=0.8 close_above_open=yes · **RE** vs_prior_5=1.29 vs_prior_10=0.45 bar_range_pct=7.6 · **VOL** volume_vs_prior=2.44 volume_vs_avg50=2.01 volume_rank_60=5 cv_required=no. Base 2026-12-03 to 2026-12-10, $20.97 to $24.04; extension: close 10.9% vs its 20-SMA, 29.7% over 20 sessions; prior breakouts worked 3 of 4 (closed higher 3 sessions later, last 4 in 60 sessions).
 - Chart reader: not_selected_budget; selection blockers: grade_not_admitted.
 - Later gates: GREEN band pass, YELLOW band fail, veto pass, admission pass, reader `not_selected_budget`; all of them under GREEN no, under YELLOW no.
-- research levels (derived; no order is offered at them): trigger $23.01; ticket withheld (no_room_above_the_trigger): no limit above the trigger keeps a structural stop inside the stop line; day-2 line $23.91; skip if it opens under $22.53.
-- Plan rule refusal: ticket withheld: no limit above the $23.01 buy stop keeps a stop inside his 4% line — the burst day's low $18.34 caps the limit at $19.10, at or under that buy stop; the bar's midpoint $20.68 caps the limit at $21.54, at or under that buy stop; the setup stands, the ticket does not
+- research levels (derived; no order is offered at them): trigger $22.27; limit $22.63; stop $21.73 (half_range, 3.98% under the limit); day-2 line $23.14; skip if it opens under $21.80; sell-half $24.27; risk a share at the limit $0.90; model size 0 shares, $0.00 cost, $0.00 risk (multiplier 0.00); at full size 83 shares, $1,878.29; at the YELLOW size 41 shares, $927.83; no new longs: the size multiplier is 0.
 - No ticket: market gate: the regime admits no new longs (stage `market`).
 
-### 6b. Compact rows (0 shown; 0 left out of this file; brief.json carries every one)
+### SGHT · Sight Sciences Inc. Common Stock · rank 9 · A 8.50 · candidate · RESEARCH ONLY: no SpicyStock ticket
 
-Every row here is RESEARCH ONLY (no SpicyStock ticket, no chart review). Research levels are derived from the recorded bar by the record's plan rules: `limit` is the highest fill the plan permits; stop basis L is the burst day's low, M the bar's midpoint; the day-2 line (too extended to enter) is the trigger plus the archived entry_above_pct and the skip-under line the trigger minus entry_below_pct (both exact in brief.json); `shares` is the model size under tonight's regime multiplier, then the same plan at full size; `refused` means the plan rule refused it; `*` after the volume ratio marks the near-volume band. 
+- Bar: close $13.09 (6.60% from $12.28), open $12.25, high $13.11, low $12.00; volume 854,864 (3.60x the prior session, 2.05x its 50-session average), dollar volume $11.2M; 13.2% over its 20-session average; route burst (burst_route); flags biotech.
+- Checks: **2+** up_run=0 up_closes=0 prior_day_pct=-2.31 · **L** er=0.28 r2=0.79 leg_sessions=56 leg_gain_pct=53.5 · **Yx** breakouts_in_move=6 sessions_since_move_start=41 gain_since_move_start_pct=58.7 · **N+** prior_day_pct=-2.31 prior_range_pct=3.1 negative=yes narrow=no median_range_pct=5.1 · **C** base_sessions=3 breakdowns=0 bursts_in_base=0 giveback=0.2 tightness=0.76 base_volume_vs_leg=0.96 base_volume_vs_avg=0.95 · **H+** close_pos=0.98 close_above_open=yes · **RE+** vs_prior_5=1.13 vs_prior_10=1.13 bar_range_pct=8.5 · **VOL** volume_vs_prior=3.6 volume_vs_avg50=2.05 volume_rank_60=5 cv_required=no. Base 2026-12-08 to 2026-12-10, $12.09 to $13.13; extension: close 13.2% vs its 20-SMA, 19.1% over 20 sessions; prior breakouts worked 2 of 4 (closed higher 3 sessions later, last 4 in 60 sessions).
+- Chart reader: not_selected_budget; selection blockers: grade_not_admitted.
+- Later gates: GREEN band pass, YELLOW band fail, veto pass, admission pass, reader `not_selected_budget`; all of them under GREEN no, under YELLOW no.
+- research levels (derived; no order is offered at them): trigger $13.11; ticket withheld (no_room_above_the_trigger): no limit above the trigger keeps a structural stop inside the stop line; day-2 line $13.61; skip if it opens under $12.83.
+- Plan rule refusal: ticket withheld: no limit above the $13.11 buy stop keeps a stop inside his 4% line — the burst day's low $12.00 caps the limit at $12.50, at or under that buy stop; the bar's midpoint $12.55 caps the limit at $13.07, at or under that buy stop; the setup stands, the ticket does not
+- No ticket: market gate: the regime admits no new longs (stage `market`).
 
-## 7. Research tail (99 names)
+### AAL · American Airlines Group Inc. Common Stock · rank 12 · A 8.00 · candidate · RESEARCH ONLY: no SpicyStock ticket
+
+- Bar: close $12.92 (9.31% from $11.82), open $12.45, high $13.07, low $12.26; volume 89,877,374 (1.36x the prior session, 1.46x its 50-session average), dollar volume $1161.2M; 3.2% over its 20-session average; route burst (burst_route).
+- Checks: **2+** up_run=0 up_closes=0 prior_day_pct=-2.31 · **L+** er=0.42 r2=0.82 leg_sessions=17 leg_gain_pct=20.8 · **Y** breakouts_in_move=1 sessions_since_move_start=3 gain_since_move_start_pct=12 · **N** prior_day_pct=-2.31 prior_range_pct=4.7 negative=yes narrow=no median_range_pct=3.4 · **Cx** base_sessions=21 breakdowns=3 bursts_in_base=2 giveback=1.15 tightness=1.15 base_volume_vs_leg=0.94 base_volume_vs_avg=0.98 · **H** close_pos=0.81 close_above_open=yes · **RE+** vs_prior_5=1.15 vs_prior_10=1.15 bar_range_pct=6.3 · **VOL+** volume_vs_prior=1.36 volume_vs_avg50=1.46 volume_rank_60=1 cv_required=no. Base 2026-11-11 to 2026-12-10, $11.22 to $14.36; extension: close 3.2% vs its 20-SMA, -2.9% over 20 sessions; prior breakouts worked 2 of 3 (closed higher 3 sessions later, last 4 in 60 sessions).
+- Chart reader: not_selected_budget; selection blockers: grade_not_admitted.
+- Later gates: GREEN band pass, YELLOW band fail, veto pass, admission pass, reader `not_selected_budget`; all of them under GREEN no, under YELLOW no.
+- research levels (derived; no order is offered at them): trigger $12.94; limit $13.18; stop $12.66 (half_range, 3.95% under the limit); day-2 line $13.44; skip if it opens under $12.66; sell-half $14.09; risk a share at the limit $0.52; model size 0 shares, $0.00 cost, $0.00 risk (multiplier 0.00); at full size 144 shares, $1,897.92; at the YELLOW size 72 shares, $948.96; no new longs: the size multiplier is 0.
+- No ticket: market gate: the regime admits no new longs (stage `market`).
+
+### ACCV · Accelevation Holdings Corp. Class A Ordinary Shares · rank 13 · A 8.00 · candidate · RESEARCH ONLY: no SpicyStock ticket
+
+- Bar: close $11.28 (4.44% from $10.80), open $10.80, high $11.32, low $10.16; volume 6,310,776 (6.45x the prior session, 3.96x its 50-session average), dollar volume $71.2M; 2.6% over its 20-session average; route burst (burst_route).
+- Checks: **2+** up_run=0 up_closes=0 prior_day_pct=-2.88 · **L+** er=1 r2=0.94 leg_sessions=6 leg_gain_pct=24 · **Y+** breakouts_in_move=0 sessions_since_move_start=1 gain_since_move_start_pct=4.4 · **N+** prior_day_pct=-2.88 prior_range_pct=12 negative=yes narrow=no median_range_pct=12.8 · **Cx** base_sessions=29 breakdowns=10 bursts_in_base=11 giveback=1.68 tightness=1.33 base_volume_vs_leg=0.87 base_volume_vs_avg=0.83 · **H+** close_pos=0.97 close_above_open=yes · **REx** vs_prior_5=0.68 vs_prior_10=0.68 bar_range_pct=10.3 · **VOL+** volume_vs_prior=6.45 volume_vs_avg50=3.96 volume_rank_60=3 cv_required=yes. Base 2026-10-30 to 2026-12-10, $8.80 to $15.68; extension: close 2.6% vs its 20-SMA, -7.6% over 20 sessions; prior breakouts worked 2 of 3 (closed higher 3 sessions later, last 4 in 60 sessions); first leg of 24.0% in 6 sessions: his '15% plus in 10 days or less'.
+- Chart reader: not_selected_budget; selection blockers: grade_not_admitted.
+- Later gates: GREEN band pass, YELLOW band fail, veto pass, admission pass, reader `not_selected_budget`; all of them under GREEN no, under YELLOW no.
+- research levels (derived; no order is offered at them): trigger $11.30; ticket withheld (no_room_above_the_trigger): no limit above the trigger keeps a structural stop inside the stop line; day-2 line $11.73; skip if it opens under $11.05.
+- Plan rule refusal: ticket withheld: no limit above the $11.30 buy stop keeps a stop inside his 4% line — the burst day's low $10.16 caps the limit at $10.58, at or under that buy stop; the bar's midpoint $10.74 caps the limit at $11.18, at or under that buy stop; the setup stands, the ticket does not
+- No ticket: market gate: the regime admits no new longs (stage `market`).
+
+### ADNT · Adient plc Ordinary Shares · rank 16 · A 8.00 · candidate · RESEARCH ONLY: no SpicyStock ticket
+
+- Bar: close $14.93 (6.49% from $14.02), open $14.15, high $15.05, low $14.11; volume 1,504,264 (1.47x the prior session, 1.23x its 50-session average), dollar volume $22.5M; -0.6% over its 20-session average; route burst (burst_route).
+- Checks: **2+** up_run=0 up_closes=0 prior_day_pct=-4.56 · **L** er=0.29 r2=0.56 leg_sessions=13 leg_gain_pct=6.5 · **Y+** breakouts_in_move=0 sessions_since_move_start=1 gain_since_move_start_pct=6.5 · **N** prior_day_pct=-4.56 prior_range_pct=4.9 negative=yes narrow=no median_range_pct=4.2 · **Cx** base_sessions=38 breakdowns=4 bursts_in_base=1 giveback=2.12 tightness=1.06 base_volume_vs_leg=1.42 base_volume_vs_avg=1.08 · **H** close_pos=0.87 close_above_open=yes · **RE+** vs_prior_5=1.29 vs_prior_10=1.15 bar_range_pct=6.3 · **VOLx** volume_vs_prior=1.47 volume_vs_avg50=1.23 volume_rank_60=14 cv_required=yes. Base 2026-10-19 to 2026-12-10, $14.02 to $18.73; extension: close -0.6% vs its 20-SMA, -5.6% over 20 sessions; prior breakouts worked 1 of 4 (closed higher 3 sessions later, last 4 in 60 sessions).
+- Chart reader: not_selected_budget; selection blockers: grade_not_admitted.
+- Later gates: GREEN band pass, YELLOW band fail, veto pass, admission pass, reader `not_selected_budget`; all of them under GREEN no, under YELLOW no.
+- research levels (derived; no order is offered at them): trigger $14.95; limit $15.18; stop $14.58 (half_range, 3.95% under the limit); day-2 line $15.53; skip if it opens under $14.63; sell-half $16.29; risk a share at the limit $0.60; model size 0 shares, $0.00 cost, $0.00 risk (multiplier 0.00); at full size 125 shares, $1,897.50; at the YELLOW size 62 shares, $941.16; no new longs: the size multiplier is 0.
+- No ticket: market gate: the regime admits no new longs (stage `market`).
+
+### AFYA · Afya Limited Class A Common Shares · rank 17 · A 8.00 · candidate · RESEARCH ONLY: no SpicyStock ticket
+
+- Bar: close $11.13 (7.43% from $10.36), open $10.70, high $11.14, low $10.60; volume 200,946 (1.25x the prior session, 0.52x its 50-session average), dollar volume $2.2M; 4.2% over its 20-session average; route burst (burst_route); flags foreign.
+- Checks: **2+** up_run=0 up_closes=0 prior_day_pct=-5.22 · **L+** er=0.77 r2=0.81 leg_sessions=16 leg_gain_pct=27.7 · **Y** breakouts_in_move=1 sessions_since_move_start=14 gain_since_move_start_pct=16.8 · **N** prior_day_pct=-5.22 prior_range_pct=5 negative=yes narrow=no median_range_pct=4.3 · **Cx** base_sessions=36 breakdowns=5 bursts_in_base=2 giveback=1.59 tightness=1.68 base_volume_vs_leg=0.8 base_volume_vs_avg=0.92 · **H+** close_pos=0.98 close_above_open=yes · **REx** vs_prior_5=0.63 vs_prior_10=0.63 bar_range_pct=4.9 · **VOLx** volume_vs_prior=1.25 volume_vs_avg50=0.52 volume_rank_60=34 cv_required=yes. Base 2026-10-21 to 2026-12-10, $9.47 to $15.25; extension: close 4.2% vs its 20-SMA, 7.7% over 20 sessions; prior breakouts worked 2 of 4 (closed higher 3 sessions later, last 4 in 60 sessions).
+- Chart reader: not_selected_budget; selection blockers: grade_not_admitted.
+- Later gates: GREEN band pass, YELLOW band fail, veto pass, admission pass, reader `not_selected_budget`; all of them under GREEN no, under YELLOW no.
+- research levels (derived; no order is offered at them): trigger $11.15; limit $11.32; stop $10.87 (half_range, 3.98% under the limit); day-2 line $11.58; skip if it opens under $10.91; sell-half $12.14; risk a share at the limit $0.45; model size 0 shares, $0.00 cost, $0.00 risk (multiplier 0.00); at full size 166 shares, $1,879.12; at the YELLOW size 83 shares, $939.56; no new longs: the size multiplier is 0.
+- No ticket: market gate: the regime admits no new longs (stage `market`).
+
+### ALMS · Alumis Inc. Common Stock · rank 18 · A 8.00 · candidate · RESEARCH ONLY: no SpicyStock ticket
+
+- Bar: close $4.19 (27.36% from $3.29), open $3.40, high $4.27, low $3.33; volume 7,079,907 (1.89x the prior session, 3.68x its 50-session average), dollar volume $29.7M; -6.0% over its 20-session average; route burst (burst_route); flags biotech.
+- Checks: **2+** up_run=0 up_closes=0 prior_day_pct=-21.1 · **L** er=0.36 r2=0.67 leg_sessions=12 leg_gain_pct=13.7 · **Y+** breakouts_in_move=0 sessions_since_move_start=1 gain_since_move_start_pct=27.4 · **N** prior_day_pct=-21.1 prior_range_pct=24.6 negative=yes narrow=no median_range_pct=8.1 · **Cx** base_sessions=29 breakdowns=10 bursts_in_base=3 giveback=3.29 tightness=1.34 base_volume_vs_leg=0.89 base_volume_vs_avg=0.93 · **H+** close_pos=0.91 close_above_open=yes · **REx** vs_prior_5=0.91 vs_prior_10=0.91 bar_range_pct=22.4 · **VOL+** volume_vs_prior=1.89 volume_vs_avg50=3.68 volume_rank_60=1 cv_required=yes. Base 2026-10-30 to 2026-12-10, $3.19 to $7.24; extension: close -6.0% vs its 20-SMA, -31.6% over 20 sessions; price under $5: explosive, wider stops; gain of 27.36% is 15% or more: the worst cell in the only event study, a 36% win rate and -9.3% at 20 sessions; prior breakouts worked 1 of 4 (closed higher 3 sessions later, last 4 in 60 sessions).
+- Chart reader: not_selected_budget; selection blockers: grade_not_admitted.
+- Later gates: GREEN band pass, YELLOW band fail, veto pass, admission pass, reader `not_selected_budget`; all of them under GREEN no, under YELLOW no.
+- research levels (derived; no order is offered at them): trigger $4.21; ticket withheld (no_room_above_the_trigger): no limit above the trigger keeps a structural stop inside the stop line; day-2 line $4.36; skip if it opens under $4.11.
+- Plan rule refusal: ticket withheld: no limit above the $4.21 buy stop keeps a stop inside his 4% line — the burst day's low $3.33 caps the limit at $3.46, at or under that buy stop; the bar's midpoint $3.80 caps the limit at $3.95, at or under that buy stop; the setup stands, the ticket does not
+- No ticket: market gate: the regime admits no new longs (stage `market`).
+
+### 6b. Compact rows (35 shown; 0 left out of this file; brief.json carries every one)
+
+Every row here is RESEARCH ONLY (no SpicyStock ticket, no chart review). Research levels are derived from the recorded bar by the record's plan rules: `limit` is the highest fill the plan permits; stop basis L is the burst day's low, M the bar's midpoint; the day-2 line (too extended to enter) is the trigger plus the archived entry_above_pct and the skip-under line the trigger minus entry_below_pct (both exact in brief.json); `shares` is the model size under tonight's regime multiplier, then the same plan at full size; `refused` means the plan rule refused it; `*` after the volume ratio marks the near-volume band. Every row stopped at stage `market` (market gate: the regime admits no new longs) unless its ticker carries another in brackets. 
+
+| ticker | gain % | vol x | $ vol M | ext % | grade | checks | trigger | limit | stop | sell-half | risk/sh | shares |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| APPS | 4.27 | 1.62 | 16.5 | 10.3 | A 8 | 2+ L+ Y N+ Cx H+ REx VOLx | 7.59 | 7.66 | 7.36M | 8.26 | 0.3 | 0/250 |
+| ARKO | 6.25 | 2.61 | 5.1 | -2.3 | A 8 | 2+ L+ Y+ N Cx H+ RE+ VOL+ | 3.42 | withheld | n/a | n/a | n/a | n/a |
+| ATS | 4.98 | 1.17 | 3.7 | -0.5 | A 8 | 2+ L Y+ N+ Cx H REx VOLx | 17.51 | 17.91 | 17.2M | 19.07 | 0.71 | 0/105 |
+| BCPC | 3.79 | 3.57 | 125 | -1.4 | A 8 | 2+ L Y+ N Cx H+ RE+ VOL+ | 163.57 | 165.09 | 158.49L | 178.24 | 6.6 | 0/11 |
+| BKD | 5.61 | 1.48 | 66.6 | 7.8 | A 8 | 2+ L+ Y N Cx H REx VOLx | 9.99 | 10.13 | 9.73M | 10.88 | 0.4 | 0/187 |
+| CBNA | 2.08 | 3.29 | 7.4 | -1.6 | A 8 | 2+ L Y+ N+ Cx H RE+ VOL+ | 51.03 | 51.93 | 49.86M | 55.61 | 2.07 | 0/36 |
+| CDRE | 5.27 | 1.8 | 20.2 | 4.1 | A 8 | 2+ L+ Y N+ Cx H RE VOL | 33 | 33.59 | 32.25M | 35.96 | 1.34 | 0/55 |
+| CIA | 5.57 | 5.83 | 1.5 | 4.1 | A 8 | 2+ L Y+ N+ Cx H+ RE+ VOL+ | 3.43 | withheld | n/a | n/a | n/a | n/a |
+| CMRC | 5.33 | 3.15 | 5.3 | -1.4 | A 8 | 2+ L Y+ N Cx H+ REx VOL+ | 3.38 | 3.4 | 3.27M | 3.66 | 0.13 | 0/576 |
+| DHX | 7.77 | 13.3 | 18.3 | 5.3 | A 8 | 2+ L Y+ N Cx H+ RE+ VOL+ | 4.18 | withheld | n/a | n/a | n/a | n/a |
+| DRTS | 5.18 | 1.65 | 8.2 | 2.4 | A 8 | 2+ L Y+ N+ Cx H+ RE+ VOL | 12.4 | 12.54 | 12.04M | 13.5 | 0.5 | 0/150 |
+| EBAY | 4.14 | 1.3 | 792.5 | -6.1 | A 8 | 2+ L Y+ N Cx H REx VOL+ | 105.73 | 107.02 | 102.74L | 115.21 | 4.28 | 0/17 |
+| EIKN | 6.48 | 2.84 | 3.6 | -7.4 | A 8 | 2+ L+ Y+ N Cx H+ REx VOL | 4.95 | withheld | n/a | n/a | n/a | n/a |
+| EVLV | 8.48 | 1.67 | 21.2 | 23.2 | A 8 | 2+ L+ Y N+ Cx H+ RE+ VOL | 5.52 | withheld | n/a | n/a | n/a | n/a |
+| FOA | 6.77 | 3.97 | 1.9 | -0 | A 8 | 2+ L+ Y+ N+ Cx H+ REx VOL+ | 9.64 | 9.78 | 9.39M | 10.5 | 0.39 | 0/192 |
+| GMED | 6.21 | 1.71 | 180 | 7.8 | A 8 | 2+ L Y+ N Cx H+ RE+ VOLx | 78.22 | 79.32 | 76.15M | 85.23 | 3.17 | 0/23 |
+| JBI | 4.39 | 2.39 | 13.6 | -1.6 | A 8 | 2+ L Y N Cx H+ REx VOL | 3.59 | 3.64 | 3.5M | 3.9 | 0.14 | 0/535 |
+| JOBY | 4.56 | 1.17 | 75.7 | -7.2 | A 8 | 2+ L+ Y+ N Cx H+ REx VOLx | 3.69 | 3.77 | 3.62M | 4.01 | 0.15 | 0/500 |
+| LIFE | 7.91 | 5.76 | 301.1 | 11.5 | A 8 | 2+ L Y+ N Cx H+ RE+ VOL+ | 38.36 | withheld | n/a | n/a | n/a | n/a |
+| META | 5.85 | 1.5 | 15318 | 9.4 | A 8 | 2+ L Y+ N Cx H+ REx VOLx | 688.03 | 688.05 | 660.53L | 743.09 | 27.52 | 0/2 |
+| MNRO | 13.03 | 1.53 | 19.4 | -13.7 | A 8 | 2+ L Y+ N+ Cx H+ RE VOL+ | 6.96 | withheld | n/a | n/a | n/a | n/a |
+| NSSC | 4.35 | 1.37 | 11.6 | 5 | A 8 | 2+ L+ Y+ N Cx H+ RE VOLx | 32.41 | 33.03 | 31.71M | 35.32 | 1.32 | 0/56 |
+| OFIX | 5.03 | 1.44 | 4.1 | -5.6 | A 8 | 2+ L Y+ N Cx H REx VOLx | 6.07 | 6.11 | 5.87M | 6.6 | 0.24 | 0/312 |
+| OPHC | 4.77 | 13.28 | 10.4 | -5.6 | A 8 | 2+ L+ Y+ N Cx H+ RE+ VOL+ | 7.71 | withheld | n/a | n/a | n/a | n/a |
+| OPRX | 5.44 | 8.48 | 16 | -0.9 | A 8 | 2+ L Y N Cx H+ REx VOL+ | 7.19 | 7.27 | 6.98M | 7.82 | 0.29 | 0/258 |
+| ORMP | 6.56 | 2.77 | 3 | 2.3 | A 8 | 2+ L Y+ N Cx H RE+ VOL+ | 3.92 | 3.93 | 3.78M | 4.24 | 0.15 | 0/500 |
+| POWI | 4.29 | 1.08 | 26.5 | -4.3 | A 8 | 2+ L+ Y+ N Cx H+ REx VOLx | 40.41 | 41.16 | 39.52M | 44.03 | 1.64 | 0/45 |
+| PSMT | 4.74 | 2.38 | 65.6 | 4.9 | A 8 | 2+ L+ Y+ N Cx H+ RE+ VOL | 180.99 | 184.05 | 176.69M | 197.23 | 7.36 | 0/10 |
+| RBC | 5.07 | 2.04 | 171.5 | 3.5 | A 8 | 2+ L+ Y+ N Cx H+ RE+ VOL | 509.44 | 518.15 | 497.43M | 555.14 | 20.72 | 0/3 |
+| SMTC | 4.85 | 1.01* | 143.3 | 1.9 | A 8 | 2+ L Y N+ Cx H+ REx VOLx | 104.3 | 105.52 | 101.3M | 113.66 | 4.22 | 0/17 |
+| UCTT | 5.74 | 2.1 | 69.5 | -9.9 | A 8 | 2+ L+ Y+ N Cx H+ REx VOLx | 34.83 | 35.38 | 33.97M | 37.96 | 1.41 | 0/53 |
+| XMAX | 4.04 | 3.62 | 6 | 4.7 | A 8 | 2+ L+ Y N+ Cx H REx VOLx | 6.71 | 6.82 | 6.55M | 7.3 | 0.27 | 0/277 |
+| XPEL | 4.03 | 1.7 | 9.1 | 0.4 | A 8 | 2+ L+ Y+ N+ Cx H REx VOLx | 38.51 | 38.59 | 37.05L | 41.68 | 1.54 | 0/48 |
+| XPER | 8.74 | 7.4 | 9.1 | -0.4 | A 8 | 2+ L+ Y N Cx H+ RE+ VOL+ | 5.62 | withheld | n/a | n/a | n/a | n/a |
+| ZSQR | 79.64 | 14.89 | 4.6 | 51.1 | A 8 | 2+ L Y N Cx H+ RE+ VOL+ | 3.02 | withheld | n/a | n/a | n/a | n/a |
+
+## 7. Research tail (535 names)
 
 Every other reaction candidate: RESEARCH ONLY, no SpicyStock ticket and no levels. Tickers in the record's rank order, grouped by the one reason; a ticker whose final grade differs from its mechanical grade shows both.
 
-- not admitted: dollar_no_expansion (9): CAH, MCD, MCK, TSN, AWK, BG, BJ, COR, VSXY
-- mechanical grade B, below the trade band (25): NOC, ADBE, HII, LHX, SKYD, RYTM, RHLD, AGIO, AGL, AN, AUC, AZO, BRC, GPI, HCA, HSY, JKHY, MATW, METCB, NXST, PRSU, VSNT, WQEY, WST, YSXT
-- mechanical grade C, below the trade band (22): GRPN, LYCA, SAIC, ABG, AIOK, ANTX, APUS, BAH, BIOA, CASY, CBRL, DG, IRTC, LAD, LDOS, MITT, THC, TRXB, VKTX, VRA, VRSK, VSTM
-- quality veto: not_linear (20): ANF, BORR, FRNM, NXDT, PEGA, SAH, KOD, JACK, SPWR, AMPY, MRCY, ASYS, CULP, FEIM, MUSA, PI, UHS, MBX, AEIS, AMC
-- quality veto: up_days, not_linear (2): SLAB, FRHC
-- quality veto: up_days (3): MOD, APP, CPRT
-- mechanical grade skip, below the trade band (18): ADRX, AGXI, EAT, QSPC, SPHR, VATE, CTEV, SMC, NANO, LAES, MSGR, TTEC, VAC, GLUE, NCT, SHAZ, PL, VNDA
+- not admitted: dollar_no_expansion (38): SOLS, ENSG, EXPO, TBBB, TRNS, ADBE, ADI, ALRM, ALV, AWR, AXTI, CARG, CRUS, CSW, DFTX, FG, FNWD, FSLR, GRC, HROW, KKR, MEI, MKSI, MU, NDSN, NXT, OSIS, PBH, PLTR, STM, TEL, TKO, TTWO, VGNT, VICR, VRT, WAB, XPO
+- mechanical grade B, below the trade band (206): CHH, IBEX, ITT, MRSH, ASND, BMRN, ENLT, MA, PFGC, WH, ANT, CAR, IPAR, PRG, SKY, SWIM, KIDS, RXST, SYNA, ALKS, ALLE, ASLE, ATEN, ATMU, BATRK, CTAS, CXT, DXCM, FHI, HOFT, HXL, INSP, JBL, LEA, LTGO, MBLY, MMSI, NOVT, OI, OLED, PKE, PLSE, RELY, ROAD, SVV, TBBK, TDY, VCTR, VRSN, AXGN, BGS, BIIB, BMI, CR, CSL, CVCO, DLTR, GCT, HEI, ITRI, MIRM, TFX, TLS, ADEA, AER, ALH, ALIT, AMD, AMZN, AORT, APH, ARQT, ATI, AUC, AVY, BAFN, BDX, BKNG, BSP, BURL, BYD, CAL, CARS, CBOE, CDNA, CHRW, CMCO, COR, CPS, CRTO, CSCO, CTRN, CTS, DASH, DCI, DCTH, DIOD, DORM, ENOV, ENTG, ESAB, ESTA, FBYD, FDXF, FERG, FFIV, FISN, FLO, FMX, FNKO, FOXF, FWONA, GDDY, GM, GS, GVA, HAS, HCA, HWM, IART, IDT, IEP, IEX, ISRG, ITG, JBLU, JNJ, KMX, KNF, LBTYA, LBTYK, LFUS, LGIH, LHX, LII, LITE, LLY, LOAR, LPLA, LYV, MAGN, MATX, MDT, MELI, MFP, MIDD, MLAB, MPWR, MSA, MSFT, MSGK, MSI, NBIX, NUAI, OBIO, OFLX, ORCL, PEN, PH, PHAT, PLX, PRCT, PROF, PTCT, PTGX, RACE, RDWR, REAL, REFI, RGCO, RGNX, RIVN, RPM, RSVR, SBC, SEZL, SGC, SMID, SPB, SPG, SPGI, SPRY, SSD, STX, SW, TKR, TMDX, TSLA, UAL, ULS, UNP, UPBD, URI, VCEL, VVVV, WAT, WDC, WFG, WING, WLK, WMS, WRBY, WSM, WTW, YSS, ZG
+- mechanical grade C, below the trade band (94): FIX, ICHR, TTMI, ALSN, CAMP, DD, DIN, DNTH, DPC, ETSY, HAPN, IPGP, IR, KNSA, MANE, NAVN, NPK, PAL, PRAX, SENS, WLFC, GKOS, RHLD, SPHR, CABO, ESE, FLEX, GIL, AAON, AGL, AIR, ALGN, ALGT, ALK, ANET, ANNX, ARES, ARHS, AYI, BLK, BOOT, BX, CD, DAL, EVR, EXP, FTNT, GSIT, HLI, HRI, ICUI, INTU, KPLT, LAD, LASR, LPX, LULU, LYCA, MCO, MLM, MMM, MSGR, MTZ, NFE, OLLI, OXM, PEPG, PFSI, PPG, PPLI, PRLD, PVLA, R, REGN, RL, RMIX, RRX, SAM, SLG, SMPL, SNN, SYK, SYRE, TDG, TXN, ULCC, ULTA, VMC, VSEC, WSO, WST, Z, ZBH, ZIP
+- quality veto: not_linear (155): VSTS, CVLT, LINC, TATT, ACLS, AFRM, AGX, AIT, AMAT, AMR, AMWL, ASTH, BBCP, CAMT, CNMD, CPSS, DCO, DGII, FCFS, FIGR, FORR, FSS, GH, GOOG, GOOGL, KEYS, KLAC, KLIC, LMAT, MATV, MCHP, MGA, NVMI, ON, PRAA, PRM, RAL, RMBS, ROG, ROK, SAIA, SBMT, SEVN, SHOP, STNE, SWKS, SXT, TER, TSEM, TXG, WIX, CPA, AUGO, AVT, BDSX, CHEF, EMR, ENVA, EXPE, FELE, HUBB, INTC, JCI, LRCX, MTCH, NPO, NVDA, QCOM, RMD, STLN, SXI, AAMI, AEIS, AGCO, AIIO, ALAB, ARW, ARXS, BAP, BBNX, CACI, CHWY, CIEN, CLH, CLS, CMI, COHR, CORT, DAVE, DLR, EME, EXPD, FLR, FORM, FUL, GE, GENC, GLW, HONA, HQ, HQI, HSIC, IMA, JBHT, JPM, KRSA, KVHI, LECO, LMB, LSCC, MS, MTSI, NC, OKTA, ONTO, PED, Q, RDDT, RDNT, SAIL, SANM, SFIX, SGI, SITM, SUJA, TMCI, TRNO, V, VECO, VEEA, VIAV, WTS, XGN, XPOF, BR, AIN, MRVL, NVT, PRLB, SAH, STUB, ZETA, AMG, APPF, CDNS, CVNA, DKS, EL, FEIM, FN, NVEC, QLYS, KOD, CHPT, VAC
+- quality veto: up_days (6): RYTM, NFLX, MMYT, AVGO, ESLT, GRND
+- mechanical grade skip, below the trade band (33): AGLT, ARTV, ASYS, CGEM, CW, DCH, DY, ENS, ODC, PLXS, PSQL, SPXC, STRL, TFII, UNF, VMI, CBRS, MDGL, MUX, AN, DG, IRTC, MIND, THC, CRS, DUOL, EAT, GRPN, KMT, NCT, ABG, GPI, IAM
+- quality veto: up_days, not_linear (3): SPCX, ATRO, PI
 
 ## 8. Setting up (anticipation): 5 listed, 10 also quiet
 
-Of 941 momentum names, 170 quiet, 15 pass the coil checks. The record's own sentence over its list (the model's rule, not an instruction to the reader): "Buy only if it clears its trigger in the first 30 minutes on volume already above yesterday's pace; an open more than 2% above the close is gapped and needs a catalyst check before you buy."
+Of 912 momentum names, 317 quiet, 15 pass the coil checks. The record's own sentence over its list (the model's rule, not an instruction to the reader): "Buy only if it clears its trigger in the first 30 minutes on volume already above yesterday's pace; an open more than 2% above the close is gapped and needs a catalyst check before you buy."
 
-### DIS · Walt Disney Company (The) Common Stock · listed 1 · RESEARCH ONLY: no SpicyStock ticket
+### IDXX · IDEXX Laboratories Inc. Common Stock · listed 1 · RESEARCH ONLY: no SpicyStock ticket
 
-- Measured: close $132.41 (-0.57% today); setups TI65, MDT; compress 0.67, tight days 7, quiet days 7, volume ratio 1.13, ADR 2.4%, extension 1.05; box $128.03 to $133.89 over 8 sessions (2026-12-01 to 2026-12-10).
-- research levels (record; no order is offered at them): trigger $134.02; limit $135.36; stop $131.78 (lowest low of the last 3 sessions, 2.64% under the limit); gap check above $135.06; sell-half $144.74; risk a share at the limit $3.58; model size 0 shares, $0.00 cost, $0.00 risk (multiplier 0.00); at full size 20 shares, $2,707.20; at the YELLOW size 10 shares, $1,353.60; no new longs: the size multiplier is 0.
-- No ticket: breadth sizes new positions at zero tonight (stage `market`).
-- Open-entry note (not the ticket): MOO/OPG at the open only for the top 2 names on the list, and only if it opens within +2% of $132.41
+- Measured: close $710.58 (0.42% today); setups TI65, MDT; compress 0.59, tight days 3, quiet days 7, volume ratio 0.71, ADR 2.3%, extension 1.01; box $701.88 to $728.42 over 5 sessions (2026-12-07 to 2026-12-11).
+- research levels (record; no order is offered at them): trigger $729.13; limit $736.42; stop $701.88 (lowest low of the last 3 sessions, 4.69% under the limit); gap check above $724.79; sell-half $787.46; risk a share at the limit $34.54; the plan rule refused it, so no model size is stated.
+- No ticket: ticket withheld: at the $736.42 limit, the highest fill the ticket permits, the stop $701.88 is 4.69% away, past his 4% line; the setup stands, the ticket does not (stage `market`).
+- Open-entry note (not the ticket): MOO/OPG at the open only for the top 2 names on the list, and only if it opens within +2% of $710.58
 - Event registry: not_in_registry.
 
-### KNTK · Kinetik Holdings Inc. Class A Common Stock · listed 2 · RESEARCH ONLY: no SpicyStock ticket
+### DIS · Walt Disney Company (The) Common Stock · listed 2 · RESEARCH ONLY: no SpicyStock ticket
 
-- Measured: close $58.36 (-0.82% today); setups TI65; compress 0.62, tight days 5, quiet days 5, volume ratio 0.80, ADR 2.7%, extension 1.04; box $58.06 to $60.00 over 6 sessions (2026-12-03 to 2026-12-10).
-- research levels (record; no order is offered at them): trigger $60.06; limit $60.66; stop $58.31 (lowest low of the last 3 sessions, 3.87% under the limit); gap check above $59.53; sell-half $64.86; risk a share at the limit $2.35; model size 0 shares, $0.00 cost, $0.00 risk (multiplier 0.00); at full size 31 shares, $1,880.46; at the YELLOW size 15 shares, $909.90; no new longs: the size multiplier is 0.
+- Measured: close $131.70 (-0.54% today); setups TI65, MDT; compress 0.67, tight days 5, quiet days 7, volume ratio 1.11, ADR 2.3%, extension 1.04; box $128.03 to $133.89 over 9 sessions (2026-12-01 to 2026-12-11).
+- research levels (record; no order is offered at them): trigger $134.02; limit $135.36; stop $131.54 (lowest low of the last 3 sessions, 2.82% under the limit); gap check above $134.33; sell-half $144.74; risk a share at the limit $3.82; model size 0 shares, $0.00 cost, $0.00 risk (multiplier 0.00); at full size 19 shares, $2,571.84; at the YELLOW size 9 shares, $1,218.24; no new longs: the size multiplier is 0.
 - No ticket: breadth sizes new positions at zero tonight (stage `market`).
-- Open-entry note (not the ticket): MOO/OPG at the open only for the top 2 names on the list, and only if it opens within +2% of $58.36
+- Open-entry note (not the ticket): MOO/OPG at the open only for the top 2 names on the list, and only if it opens within +2% of $131.70
 - Event registry: not_in_registry.
 
 ### LLYVK · Liberty Live Holdings Inc. Series C Liberty Live Group Common Stock · listed 3 · RESEARCH ONLY: no SpicyStock ticket
 
-- Measured: close $113.42 (-0.58% today); setups TI65; compress 0.65, tight days 5, quiet days 7, volume ratio 1.05, ADR 2.5%, extension 1.04; box $109.10 to $116.01 over 8 sessions (2026-12-01 to 2026-12-10).
-- research levels (record; no order is offered at them): trigger $116.12; limit $117.28; stop $112.16 (lowest low of the last 3 sessions, 4.37% under the limit); gap check above $115.69; sell-half $125.41; risk a share at the limit $5.12; the plan rule refused it, so no model size is stated.
+- Measured: close $114.33 (0.80% today); setups TI65; compress 0.62, tight days 5, quiet days 7, volume ratio 1.28, ADR 2.5%, extension 1.04; box $109.10 to $116.01 over 9 sessions (2026-12-01 to 2026-12-11).
+- research levels (record; no order is offered at them): trigger $116.12; limit $117.28; stop $112.16 (lowest low of the last 3 sessions, 4.37% under the limit); gap check above $116.62; sell-half $125.41; risk a share at the limit $5.12; the plan rule refused it, so no model size is stated.
 - No ticket: ticket withheld: at the $117.28 limit, the highest fill the ticket permits, the stop $112.16 is 4.37% away, past his 4% line; the setup stands, the ticket does not (stage `market`).
-- Open-entry note (not the ticket): MOO/OPG at the open only for the top 2 names on the list, and only if it opens within +2% of $113.42
+- Open-entry note (not the ticket): MOO/OPG at the open only for the top 2 names on the list, and only if it opens within +2% of $114.33
 - Event registry: not_in_registry.
 
-### CME · CME Group Inc. Class A Common Stock · listed 4 · RESEARCH ONLY: no SpicyStock ticket
+### MCD · McDonald's Corporation Common Stock · listed 4 · RESEARCH ONLY: no SpicyStock ticket
 
-- Measured: close $320.43 (-0.91% today); setups TI65; compress 0.70, tight days 4, quiet days 7, volume ratio 0.84, ADR 1.8%, extension 1.02; box $315.41 to $324.49 over 8 sessions (2026-12-01 to 2026-12-10).
-- research levels (record; no order is offered at them): trigger $324.81; limit $328.06; stop $316.94 (lowest low of the last 3 sessions, 3.39% under the limit); gap check above $326.84; sell-half $350.79; risk a share at the limit $11.12; model size 0 shares, $0.00 cost, $0.00 risk (multiplier 0.00); at full size 6 shares, $1,968.36; at the YELLOW size 3 shares, $984.18; no new longs: the size multiplier is 0.
+- Measured: close $283.78 (0.16% today); setups TI65; compress 0.74, tight days 4, quiet days 7, volume ratio 0.65, ADR 1.8%, extension 1.02; box $279.35 to $288.72 over 6 sessions (2026-12-04 to 2026-12-11).
+- research levels (record; no order is offered at them): trigger $289.00; limit $291.89; stop $279.35 (lowest low of the last 3 sessions, 4.30% under the limit); gap check above $289.46; sell-half $312.12; risk a share at the limit $12.54; the plan rule refused it, so no model size is stated.
+- No ticket: ticket withheld: at the $291.89 limit, the highest fill the ticket permits, the stop $279.35 is 4.3% away, past his 4% line; the setup stands, the ticket does not (stage `market`).
+- Open-entry note (not the ticket): MOO/OPG at the open only for the top 2 names on the list, and only if it opens within +2% of $283.78
+- Event registry: not_in_registry.
+
+### MCK · McKesson Corporation Common Stock · listed 5 · RESEARCH ONLY: no SpicyStock ticket
+
+- Measured: close $1,071.00 (-0.98% today); setups TI65; compress 0.65, tight days 3, quiet days 5, volume ratio 0.91, ADR 2.0%, extension 1.00; box $1,064.14 to $1,095.08 over 6 sessions (2026-12-04 to 2026-12-11).
+- research levels (record; no order is offered at them): trigger $1,096.15; limit $1,107.11; stop $1,064.33 (lowest low of the last 3 sessions, 3.86% under the limit); gap check above $1,092.42; sell-half $1,183.84; risk a share at the limit $42.78; model size 0 shares, $0.00 cost, $0.00 risk (multiplier 0.00); at full size 1 shares, $1,107.11; at the YELLOW size 0 shares, $0.00; no new longs: the size multiplier is 0.
 - No ticket: breadth sizes new positions at zero tonight (stage `market`).
-- Open-entry note (not the ticket): MOO/OPG at the open only for the top 2 names on the list, and only if it opens within +2% of $320.43
-- Event registry: not_in_registry.
-
-### LYV · Live Nation Entertainment Inc. Common Stock · listed 5 · RESEARCH ONLY: no SpicyStock ticket
-
-- Measured: close $193.38 (-0.09% today); setups TI65; compress 0.75, tight days 4, quiet days 7, volume ratio 0.97, ADR 2.4%, extension 1.05; box $189.58 to $196.62 over 5 sessions (2026-12-04 to 2026-12-10).
-- research levels (record; no order is offered at them): trigger $196.81; limit $198.78; stop $190.00 (lowest low of the last 3 sessions, 4.42% under the limit); gap check above $197.25; sell-half $212.55; risk a share at the limit $8.78; the plan rule refused it, so no model size is stated.
-- No ticket: ticket withheld: at the $198.78 limit, the highest fill the ticket permits, the stop $190.00 is 4.42% away, past his 4% line; the setup stands, the ticket does not (stage `market`).
-- Open-entry note (not the ticket): MOO/OPG at the open only for the top 2 names on the list, and only if it opens within +2% of $193.38
+- Open-entry note (not the ticket): MOO/OPG at the open only for the top 2 names on the list, and only if it opens within +2% of $1,071.00
 - Event registry: not_in_registry.
 
 Also quiet (not listed; no plan; every row RESEARCH ONLY: no SpicyStock ticket):
 
 | ticker | setups | close | compress | tight | vol ratio | trigger | stop | risk % | why not listed |
 |---|---|---|---|---|---|---|---|---|---|
-| MCK | TI65 | 1,081.65 | 0.74 | 3 | 0.88 | 1,096.16 | 1,064.33 | 3.0 | outside the top 5 |
-| CART | TI65 | 56.36 | 0.52 | 3 | 0.42 | 57.29 | 55.96 | 2.4 | outside the top 5 |
-| ZIM | TI65 | 32.57 | 0.72 | 3 | 1.15 | 32.86 | 31.85 | 3.2 | outside the top 5 |
-| FOX | TI65 | 63.46 | 0.74 | 3 | 1.19 | 64.67 | 62.60 | 3.3 | outside the top 5 |
-| CAH | TI65 | 267.83 | 0.71 | 3 | 0.82 | 272.89 | 264.82 | 3.0 | outside the top 5 |
-| VRDN | DT/TI65/MDT | 38.54 | 0.63 | 4 | 0.65 | 40.04 | 37.95 | 5.5 | stop wider than 4% |
-| BBIO | TI65 | 88.98 | 0.68 | 4 | 0.57 | 92.08 | 87.61 | 5.1 | stop wider than 4% |
-| HII | TI65 | 309.38 | 0.69 | 4 | 0.76 | 315.94 | 302.70 | 4.4 | stop wider than 4% |
-| VVX | TI65 | 81.28 | 0.75 | 3 | 0.67 | 84.52 | 79.12 | 6.8 | stop wider than 4% |
-| PRKS | TI65 | 37.08 | 0.73 | 3 | 0.58 | 38.66 | 35.47 | 9.0 | stop wider than 4% |
+| FOX | TI65 | 63.19 | 0.74 | 3 | 1.19 | 64.67 | 62.87 | 2.9 | outside the top 5 |
+| BBIO | TI65 | 89.86 | 0.68 | 4 | 0.62 | 92.08 | 87.61 | 5.1 | stop wider than 4% |
+| IRON | DT/TI65 | 82.68 | 0.74 | 3 | 0.44 | 87.44 | 81.46 | 7.3 | stop wider than 4% |
+| CAE | TI65 | 29.29 | 0.73 | 4 | 1.50 | 30.21 | 29.01 | 4.1 | stop wider than 4% |
+| FTDR | DT/TI65 | 92.66 | 0.68 | 4 | 0.68 | 95.90 | 91.47 | 4.8 | stop wider than 4% |
+| ELVN | DT/TI65 | 49.13 | 0.75 | 4 | 0.66 | 51.54 | 48.15 | 7.0 | stop wider than 4% |
+| HII | TI65 | 308.67 | 0.69 | 3 | 0.80 | 315.94 | 302.70 | 4.4 | stop wider than 4% |
+| VVX | TI65 | 80.77 | 0.72 | 4 | 0.67 | 84.52 | 80.07 | 5.6 | stop wider than 4% |
+| ASMB | TI65 | 23.49 | 0.72 | 5 | 0.95 | 25.23 | 23.34 | 8.1 | stop wider than 4% |
+| RZLT | DT/TI65 | 4.20 | 0.69 | 6 | 1.13 | 4.45 | 4.08 | 9.1 | stop wider than 4% |
 
-## 9. Open model plans (9)
+## 9. Open model plans (8)
 
 Open MODEL plans walked on daily (and retained minute) bars; not holdings.
 
-- **MDLZ** (anticipation, picked 2026-12-03, red): status `not_filled`, day 1; trigger $67.61, limit $68.29, stop $66.03; 16 shares (16 remaining); last close $66.53 on 2026-12-04. The record's own sentence for its model plan, not an instruction to the reader: "Day 1 (2026-12-04): minute bars: the $67.61 trigger was not reached in the first 30 minutes (its high in them $67.26); the day reached it at 10:23 ET, after the plan cancels the day order. Nothing to hold."
 - **ALH** (anticipation, picked 2026-12-04, red): status `not_filled`, day 1; trigger $26.70, limit $26.97, stop $25.89; 34 shares (34 remaining); last close $26.00 on 2026-12-07. The record's own sentence for its model plan, not an instruction to the reader: "Day 1 (2026-12-07): never reached the $26.70 trigger (high $26.49): the day order expired. Nothing to hold."
 - **DRI** (anticipation, picked 2026-12-04, red): status `not_filled`, day 1; trigger $247.07, limit $249.54, stop $239.58; 3 shares (3 remaining); last close $238.34 on 2026-12-07. The record's own sentence for its model plan, not an instruction to the reader: "Day 1 (2026-12-07): never reached the $247.07 trigger (high $245.91): the day order expired. Nothing to hold."
 - **PERI** (anticipation, picked 2026-12-04, red): status `not_filled`, day 1; trigger $11.37, limit $11.48, stop $11.18; 125 shares (125 remaining); last close $11.31 on 2026-12-07. The record's own sentence for its model plan, not an instruction to the reader: "Day 1 (2026-12-07): never reached the $11.37 trigger (high $11.33): the day order expired. Nothing to hold."
@@ -230,7 +339,7 @@ Open MODEL plans walked on daily (and retained minute) bars; not holdings.
 
 ## 10. Model record
 
-- Scorecard: 34 plans in 60 sessions (2026-09-16 to 2026-12-10): 6 settled (2 wins, 4 losses, 0 even), 0 open, 0 pending, 1 uncertain, 23 not filled, 4 unmeasured; sum of R -0.02.
+- Scorecard: 34 plans in 60 sessions (2026-09-17 to 2026-12-11): 6 settled (2 wins, 4 losses, 0 even), 0 open, 0 pending, 1 uncertain, 23 not filled, 4 unmeasured; sum of R -0.02.
 - Readable as a rate: **no** (needs 20 settled); win rate n/a, average R n/a, median R n/a. These are model plans walked on bars, not trades, and no edge is established.
 - How it is counted: from bars alone, a model and not a brokerage record: a daily bar books a fill only at the next open at or over the trigger and at or under the limit; a day that reaches the trigger after the open is read again from that session's retained minute bars, which book a fill in the first 30 minutes at the trigger (or the crossing minute's open over it), none after it, and leave a crossing minute that cannot order the fill against the limit or the stop uncertain; without those minutes such a day, whether or not its low also reached the stop, and an open past the limit or under the skip line that could still have filled are uncertain, counted here and in no rate; a fill at the open whose day then reaches the stop is booked at exactly the stop; the published stop is one R on the whole position, every sale weighted by the whole shares it sold; with complete bars, settled by day 5
 - The model record counts 34 tickets issued from 2026-10-08 through 2026-12-09: 28 distinct setups, and 6 tickets that issued a setup again on a later night.
@@ -254,100 +363,7 @@ Open MODEL plans walked on daily (and retained minute) bars; not holdings.
 - Model record, limits: A model from bars alone, not a brokerage record: no fees, spread, slippage, tax or real execution is measured, and nothing here knows what anyone holds.
 - Model record, limits: Minute bars are retained only for a first day the daily bar could not place, so a stop day usually has its daily bar alone and its range stays between that day's low and the stop.
 - Model record, limits: A ticket's account is the publishing record's own, the previous brief's for the same evidence id, or the seed read off the publications in git; an account none of them gives is not guessed.
-
-Model record, plans (30 of 34 rows, 12 of 34 columns; brief.json carries every one):
-
-| picked | ticker | kind | shares | bucket | r | model_usd | issued_equity | account_basis | issue_no | issues | withdrawn |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| 2026-10-08 | MG | anticipation | 16 | not_filled | n/a | n/a | 10000 | seed | 1 | 1 | yes |
-| 2026-10-08 | SN | anticipation | 1 | settled | 0.41 | 2.24 | 10000 | seed | 1 | 1 | yes |
-| 2026-10-09 | ZIM | anticipation | 2 | not_filled | n/a | n/a | 2000 | seed | 1 | 1 | yes |
-| 2026-10-27 | EXEL | anticipation | 1 | settled | 3.02 | 5.25 | 2000 | seed | 1 | 1 | no |
-| 2026-10-27 | OGN | anticipation | 22 | not_filled | n/a | n/a | 2000 | seed | 1 | 2 | no |
-| 2026-10-28 | MCS | anticipation | 2 | uncertain | n/a | n/a | 2000 | seed | 1 | 1 | no |
-| 2026-10-28 | OGN | anticipation | 22 | not_filled | n/a | n/a | 2000 | seed | 2 | 2 | no |
-| 2026-10-29 | PSNL | anticipation | 4 | unmeasured | n/a | n/a | 2000 | seed | 1 | 1 | no |
-| 2026-10-29 | QGEN | anticipation | 1 | not_filled | n/a | n/a | 2000 | seed | 1 | 1 | no |
-| 2026-11-02 | ESRT | anticipation | 12 | not_filled | n/a | n/a | 2000 | seed | 1 | 1 | no |
-| 2026-11-04 | HQY | burst | 8 | settled | -1 | -30.48 | 30000 | seed | 1 | 1 | no |
-| 2026-11-04 | RCBC | burst | 15 | settled | -1 | -30.15 | 30000 | seed | 1 | 1 | no |
-| 2026-11-04 | VIK | burst | 10 | settled | -1 | -30 | 30000 | seed | 1 | 1 | no |
-| 2026-11-09 | MFIC | anticipation | 104 | not_filled | n/a | n/a | 30000 | seed | 1 | 4 | no |
-| 2026-11-10 | MFIC | anticipation | 110 | not_filled | n/a | n/a | 30000 | seed | 2 | 4 | no |
-| 2026-11-10 | UTZ | anticipation | 375 | unmeasured | n/a | n/a | 30000 | seed | 1 | 2 | no |
-| 2026-11-11 | MFIC | anticipation | 117 | not_filled | n/a | n/a | 30000 | seed | 3 | 4 | no |
-| 2026-11-11 | UTZ | anticipation | 375 | unmeasured | n/a | n/a | 30000 | seed | 2 | 2 | no |
-| 2026-11-13 | CART | anticipation | 16 | not_filled | n/a | n/a | 30000 | seed | 1 | 1 | no |
-| 2026-11-13 | CBC | anticipation | 26 | not_filled | n/a | n/a | 30000 | seed | 1 | 1 | no |
-| 2026-11-13 | HZO | anticipation | 105 | unmeasured | n/a | n/a | 30000 | seed | 1 | 1 | no |
-| 2026-11-13 | MFIC | anticipation | 96 | not_filled | n/a | n/a | 30000 | seed | 4 | 4 | no |
-| 2026-12-02 | ICE | anticipation | 5 | not_filled | n/a | n/a | 30000 | carried | 1 | 1 | no |
-| 2026-12-02 | SIGI | anticipation | 9 | not_filled | n/a | n/a | 30000 | carried | 1 | 1 | no |
-| 2026-12-02 | SYNA | anticipation | 11 | not_filled | n/a | n/a | 30000 | carried | 1 | 1 | no |
-| 2026-12-03 | MDLZ | anticipation | 16 | not_filled | n/a | n/a | 30000 | carried | 1 | 1 | no |
-| 2026-12-04 | ALH | anticipation | 34 | not_filled | n/a | n/a | 30000 | carried | 1 | 1 | no |
-| 2026-12-04 | DRI | anticipation | 3 | not_filled | n/a | n/a | 30000 | carried | 1 | 1 | no |
-| 2026-12-04 | PERI | anticipation | 125 | not_filled | n/a | n/a | 30000 | carried | 1 | 1 | no |
-| 2026-12-07 | MAR | anticipation | 3 | not_filled | n/a | n/a | 30000 | carried | 1 | 1 | no |
-
-Model record, setups (28 of 28 rows; brief.json carries every one):
-
-| ticker | kind | bucket | r | issues | tickets | setup | first | last | changed |
-|---|---|---|---|---|---|---|---|---|---|
-| MG | anticipation | not_filled | n/a | 1 | ["2026-10-08"] | anticipation:MG:2026-10-08 | 2026-10-08 | 2026-10-08 | [] |
-| SN | anticipation | settled | 0.41 | 1 | ["2026-10-08"] | anticipation:SN:2026-10-08 | 2026-10-08 | 2026-10-08 | [] |
-| ZIM | anticipation | not_filled | n/a | 1 | ["2026-10-09"] | anticipation:ZIM:2026-10-09 | 2026-10-09 | 2026-10-09 | [] |
-| EXEL | anticipation | settled | 3.02 | 1 | ["2026-10-27"] | anticipation:EXEL:2026-10-27 | 2026-10-27 | 2026-10-27 | [] |
-| OGN | anticipation | not_filled | n/a | 2 | ["2026-10-27","2026-10-28"] | anticipation:OGN:2026-10-27 | 2026-10-27 | 2026-10-28 | [[]] |
-| MCS | anticipation | uncertain | n/a | 1 | ["2026-10-28"] | anticipation:MCS:2026-10-28 | 2026-10-28 | 2026-10-28 | [] |
-| PSNL | anticipation | unmeasured | n/a | 1 | ["2026-10-29"] | anticipation:PSNL:2026-10-29 | 2026-10-29 | 2026-10-29 | [] |
-| QGEN | anticipation | not_filled | n/a | 1 | ["2026-10-29"] | anticipation:QGEN:2026-10-29 | 2026-10-29 | 2026-10-29 | [] |
-| ESRT | anticipation | not_filled | n/a | 1 | ["2026-11-02"] | anticipation:ESRT:2026-11-02 | 2026-11-02 | 2026-11-02 | [] |
-| HQY | burst | settled | -1 | 1 | ["2026-11-04"] | burst:HQY:2026-11-04 | 2026-11-04 | 2026-11-04 | [] |
-| RCBC | burst | settled | -1 | 1 | ["2026-11-04"] | burst:RCBC:2026-11-04 | 2026-11-04 | 2026-11-04 | [] |
-| VIK | burst | settled | -1 | 1 | ["2026-11-04"] | burst:VIK:2026-11-04 | 2026-11-04 | 2026-11-04 | [] |
-| MFIC | anticipation | not_filled | n/a | 4 | ["2026-11-09","2026-11-10","2026-11-11","2026-11-13"] | anticipation:MFIC:2026-11-09 | 2026-11-09 | 2026-11-13 | [["stop","shares"],["stop","shares"],["trigger","limit","stop","shares"]] |
-| UTZ | anticipation | unmeasured | n/a | 2 | ["2026-11-10","2026-11-11"] | anticipation:UTZ:2026-11-10 | 2026-11-10 | 2026-11-11 | [[]] |
-| CART | anticipation | not_filled | n/a | 1 | ["2026-11-13"] | anticipation:CART:2026-11-13 | 2026-11-13 | 2026-11-13 | [] |
-| CBC | anticipation | not_filled | n/a | 1 | ["2026-11-13"] | anticipation:CBC:2026-11-13 | 2026-11-13 | 2026-11-13 | [] |
-| HZO | anticipation | unmeasured | n/a | 1 | ["2026-11-13"] | anticipation:HZO:2026-11-13 | 2026-11-13 | 2026-11-13 | [] |
-| ICE | anticipation | not_filled | n/a | 1 | ["2026-12-02"] | anticipation:ICE:2026-12-02 | 2026-12-02 | 2026-12-02 | [] |
-| SIGI | anticipation | not_filled | n/a | 1 | ["2026-12-02"] | anticipation:SIGI:2026-12-02 | 2026-12-02 | 2026-12-02 | [] |
-| SYNA | anticipation | not_filled | n/a | 1 | ["2026-12-02"] | anticipation:SYNA:2026-12-02 | 2026-12-02 | 2026-12-02 | [] |
-| MDLZ | anticipation | not_filled | n/a | 1 | ["2026-12-03"] | anticipation:MDLZ:2026-12-03 | 2026-12-03 | 2026-12-03 | [] |
-| ALH | anticipation | not_filled | n/a | 1 | ["2026-12-04"] | anticipation:ALH:2026-12-04 | 2026-12-04 | 2026-12-04 | [] |
-| DRI | anticipation | not_filled | n/a | 1 | ["2026-12-04"] | anticipation:DRI:2026-12-04 | 2026-12-04 | 2026-12-04 | [] |
-| PERI | anticipation | not_filled | n/a | 1 | ["2026-12-04"] | anticipation:PERI:2026-12-04 | 2026-12-04 | 2026-12-04 | [] |
-| MAR | anticipation | not_filled | n/a | 1 | ["2026-12-07"] | anticipation:MAR:2026-12-07 | 2026-12-07 | 2026-12-07 | [] |
-| AWK | anticipation | not_filled | n/a | 2 | ["2026-12-08","2026-12-09"] | anticipation:AWK:2026-12-08 | 2026-12-08 | 2026-12-09 | [["stop","shares"]] |
-| CLX | anticipation | settled | -0.45 | 1 | ["2026-12-08"] | anticipation:CLX:2026-12-08 | 2026-12-08 | 2026-12-08 | [] |
-| IDXX | anticipation | not_filled | n/a | 1 | ["2026-12-09"] | anticipation:IDXX:2026-12-09 | 2026-12-09 | 2026-12-09 | [] |
-
-Model record, eras (3 of 3 rows, 12 of 17 columns; brief.json carries every one):
-
-| model_usd | issued_equity | label | tickets | settled | sum_r | risk_pct | from | through | setups | buckets | wins |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| 2.24 | 10000 | $10,000 at 0.5% risk | 2 | 1 | 0.41 | 0.5 | 2026-10-08 | 2026-10-08 | 2 | {"settled":1,"open":0,"pending":0,"uncertain":0,"not_filled":1,"unmeasured":0,"… | 1 |
-| 5.25 | 2000 | $2,000 at 0.5% risk | 8 | 1 | 3.02 | 0.5 | 2026-10-09 | 2026-11-02 | 7 | {"settled":1,"open":0,"pending":0,"uncertain":1,"not_filled":5,"unmeasured":1,"… | 1 |
-| -102.6 | 30000 | $30,000 at 0.5% risk | 24 | 4 | -3.45 | 0.5 | 2026-11-04 | 2026-12-09 | 19 | {"settled":4,"open":0,"pending":0,"uncertain":0,"not_filled":17,"unmeasured":3,… | 0 |
-- stops.labels.booked: what the model books: a stop first reached inside a session at exactly the stop price, and a session that opens at or under the stop at its open
-- stops.labels.at_close: the same exit at that session's close: what holding to the close would have been, and not a fill estimate
-- stops.labels.at_low: the same exit at that session's low: a worst-case bound for a stop order filled that day
-- stops.labels.minute: where that session's minute bars are retained, the first minute at or under the stop: a stop order filled inside that minute would be between its low and the stop
-- stops.count: 4
-- stops.unexamined: 0
-- stops.sum_r: booked -3.45, at_close -5.51, at_low -6.85
-- stops.sum_usd: booked -102.6, at_close -163.37, at_low -203.08
-- stops.settled_sum_r: booked -0.02, at_close -2.08, at_low -3.42
-
-Model record, stops (4 of 4 rows, 12 of 15 columns; brief.json carries every one):
-
-| picked | ticker | kind | shares | r | date | day | event | stopped_shares | entry | stop_price | close |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| 2026-11-04 | HQY | burst | 8 | {"booked":-1.0,"at_close":-1.7,"at_low":-2.04} | 2026-11-05 | 1 | stopped | 8 | 109.92 | 106.11 | 103.46 |
-| 2026-11-04 | RCBC | burst | 15 | {"booked":-1.0,"at_close":-1.29,"at_low":-1.46} | 2026-11-05 | 1 | stopped | 15 | 60.94 | 58.93 | 58.34 |
-| 2026-11-04 | VIK | burst | 10 | {"booked":-1.0,"at_close":-1.67,"at_low":-2.28} | 2026-11-05 | 1 | stopped | 10 | 91.17 | 88.17 | 86.16 |
-| 2026-12-08 | CLX | anticipation | 9 | {"booked":-0.45,"at_close":-0.85,"at_low":-1.07} | 2026-12-10 | 2 | stopped | 9 | 114.88 | 113.55 | 112.37 |
+- Model-record tables: not printed here, to keep this file within its bound; brief.json carries every one.
 - Pick ledger (picks.json): 34 picks over 28 distinct tickers; repeated: MFIC x4, AWK x2, OGN x2, UTZ x2; by kind anticipation 31, burst 3; by regime at the pick yellow 34; picks in the scorecard window 34 against 34 plans counted. A pick is one published model ticket; the same stock listed on several nights is several picks, and each counts as its own plan in the scorecard. Picks made under different archived accounts are sized differently; a pick carries its shares, not the account it was sized for.
 
 | picked | ticker | kind | regime | shares | trigger | limit | stop |
@@ -389,16 +405,15 @@ Model record, stops (4 of 4 rows, 12 of 15 columns; brief.json carries every one
 
 ## 11. Event registry and coverage
 
-- Event registry (manual; known cash acquisitions only): 7 entries, last reviewed 2026-11-25, 15 days before the measured session 2026-12-10. 1 of 6 unresolved entries are past their review date: ZIM 8 days. Each stays blocked for a SpicyStock ticket; this record does not establish its current status. 1 of the 118 listed rows (103 bursts, 5 setting up, 10 also quiet) are in the registry: ZIM (also quiet, review_required, not flagged on its row in the record). A stock that is not in the registry has not been cleared: SpicyStock reads no company news; of the 115 listed names, an earnings date was read for 16 and SEC filings for 19 (the tickets', and the candidate checks' flags for up to 80 names; a check that could not read a name says unknown, never clear).
+- Event registry (manual; known cash acquisitions only): 7 entries, last reviewed 2026-11-25, 16 days before the measured session 2026-12-11. 1 of 6 unresolved entries are past their review date: ZIM 9 days. Each stays blocked for a SpicyStock ticket; this record does not establish its current status. None of the 597 listed rows (582 bursts, 5 setting up, 10 also quiet) is in the registry. A stock that is not in the registry has not been cleared: SpicyStock reads no company news; of the 597 listed names, an earnings date was read for 53 and SEC filings for 62 (the tickets', and the candidate checks' flags for up to 80 names; a check that could not read a name says unknown, never clear).
 - Entries: MG (cash_acquisition, announced 2026-09-18, review due 2026-12-17); PRTH (cash_acquisition, announced 2026-09-21, review due 2026-12-17); ARX (cash_acquisition, announced 2026-08-13, review due 2026-12-17); BWIN (cash_acquisition, announced 2026-09-14, review due 2026-12-17); ACVA (cash_acquisition, announced 2026-09-10, review due 2026-11-25, ended 2026-10-16); ZIM (cash_acquisition, announced 2026-02-16, review due 2026-12-02); CCC (cash_acquisition, announced 2026-10-15, review due 2026-12-17).
-- Listed and in the registry: **ZIM** (also quiet, `review_required`, not flagged on its row in the record): Known cash-acquisition event: ZIM announced an agreement for Hapag-Lloyd to acquire its shares for $35.00 in cash. Deal pricing and a possible deal break are outside this momentum strategy; no new entry ticket. The manual review is overdue; new entries remain withheld pending a source review. Source: ZIM to be acquired by Hapag-Lloyd for $35.00 per share in cash (2026-02-16) https://investors.zim.com/news/news-details/2026/ZIM-to-be-Acquired-by-Hapag-Lloyd-for-35-00-per-Share-in-Cash-at-Aggregate-Cash-Consideration-of-Approximately-4-2-Billion-New-Israeli-Company-New-ZIM-to-Acquire-Portion-of-ZIMs-Business/default.aspx. Source: ZIM Form 6-K: Israeli approval application and revised proposal (2026-09-30) https://www.sec.gov/Archives/edgar/data/1654126/000117891326004656/zk2636172.htm. Source: ZIM raises full-year 2026 guidance; identifies pending Hapag-Lloyd transaction (2026-10-06) https://www.sec.gov/Archives/edgar/data/1654126/000117891326004724/exhibit_99-1.htm.
 - Status words: `known_event` = in the registry and blocked for a SpicyStock ticket; its manual review is current; `review_required` = in the registry and blocked for a SpicyStock ticket; its manual review is overdue; `not_in_registry` = not in the registry: NOT a clearance, nothing was checked.
-- Earnings and 8-K check: status `not_applicable`; 0 ticket rows; 96 of 115 listed names had nothing read (an earnings date read for 16, SEC filings for 19).
+- Earnings and 8-K check: status `not_applicable`; 0 ticket rows; 535 of 597 listed names had nothing read (an earnings date read for 53, SEC filings for 62).
 - Not checked by SpicyStock: company news and press releases, announced earnings dates, offerings and shelf takedowns, FDA and trial dates, halts outside the morning check, delisting notices beyond 8-K item 3.01 on the names checked, index changes, lockup expiries, ex-dividend dates.
 
 ## 12. Rules
 
-- Rules digest `d2567382bae6`; without the universe membership identity `68b9425552cc` (membership identity `36b1be099ef0d20e`): the record's digest nests the universe membership identity, so it moves on any night the selection's membership moves; `digest_without_membership` is the same digest with that identity removed, and moves only when an archived rule changes.
+- Rules digest `e079fae65249`; without the universe membership identity `68b9425552cc` (membership identity `4aa2d9292b6e8e64`): the record's digest nests the universe membership identity, so it moves on any night the selection's membership moves; `digest_without_membership` is the same digest with that identity removed, and moves only when an archived rule changes.
 - pipeline: trade_grades ["A+", "A"], yellow_grades ["A+"], max_reads 12, reader_policy "accepted_required_v1", reader_refusal_fraction 0.25, reader_refusal_min 1, stale_tolerance_fraction 0.01, stale_sessions_max 5, min_coverage_fraction 0.5
 - plan: entry_below_pct 2.0, entry_above_pct 4.0, skip_gap_pct 8.0, entry_window_minutes 30, assumed_slippage_pct 1.0, limit_rule "stop_constrained", sizing_basis "order_limit", max_stop_pct 4.0, ideal_stop_pct 2.0, stop_risk_multiplier 0.5, gain_ceiling_pct 15.0, extension_hazard_pct 20.0, hazard_multiplier 0.5, sell_half_pct 8.0, abnormal_day_pct 10.0, gap_exit_pct 20.0, sell_half_day 3, no_progress_day 3, trail_from_day 3, final_exit_day 5, allocation_policy "combined_stages_reserved_principal_v1"
 - admission: version 1, policy "burst_route_or_dollar_expansion_v1"
@@ -407,9 +422,9 @@ Model record, stops (4 of 4 rows, 12 of 15 columns; brief.json carries every one
 
 ## 13. Bounds
 
-- brief.json: 4 candidates in detail, 0 compact, 0 moved to the tail for size. Tickets and reviewed names are always detailed; of the rest, in the stated order, the largest multiple of 4 (or all) is detailed that keeps brief.json within 250000 bytes, and the others are compact rows; only if none can be detailed are compact rows cut, to the largest multiple of 10 that fits, the rest moving to the research tail.
-- This file: 4 in detail, 0 compact rows, 0 compact rows left out, 0 research-tail names not named; reviewed names in their short form: no; model-record tables printed: yes. Rule: tickets and reviewed names always in detail; then, to stay within 80000 bytes, the model-record tables are given up first, then the other names' detail (largest multiple of 2 that fits), then tail names (multiple of 50), then the reviewed names' check measurements and all but a cut reason of their reader sentences (the short form), then compact rows (multiple of 5); brief.json carries what this file leaves out.
-- Research tail: 99 named, 0 left out (the first 4000: the admitted trade-band names moved out for size, then the rest by the record's rank order). Open plans left out: 0. Stale names left out: 0. The evening run's model-record block is carried whole when its canonical encoding is within 60000 bytes and the brief still fits with it; past that bound it is carried reduced (each plan row keeps its identity, result and account; the setups table is left out), and not at all if that does not fit either; brief.md prints its sentences and, while they fit, the first 30 rows and 12 columns of each of its tables. A copied sentence over 900 characters is cut and ends with an ellipsis.
+- brief.json: 18 candidates in detail, 29 compact, 0 moved to the tail for size. Tickets and reviewed names are always detailed; of the rest, in the stated order, the largest multiple of 4 (or all) is detailed that keeps brief.json within 250000 bytes, and the others are compact rows; only if none can be detailed are compact rows cut, to the largest multiple of 10 that fits, the rest moving to the research tail.
+- This file: 12 in detail, 35 compact rows, 0 compact rows left out, 0 research-tail names not named; reviewed names in their short form: no; model-record tables printed: no. Rule: tickets and reviewed names always in detail; then, to stay within 80000 bytes, the model-record tables are given up first, then the other names' detail (largest multiple of 2 that fits), then tail names (multiple of 50), then the reviewed names' check measurements and all but a cut reason of their reader sentences (the short form), then compact rows (multiple of 5); brief.json carries what this file leaves out.
+- Research tail: 535 named, 0 left out (the first 4000: the admitted trade-band names moved out for size, then the rest by the record's rank order). Open plans left out: 0. Stale names left out: 0. The evening run's model-record block is carried whole when its canonical encoding is within 60000 bytes and the brief still fits with it; past that bound it is carried reduced (each plan row keeps its identity, result and account; the setups table is left out), and not at all if that does not fit either; brief.md prints its sentences and, while they fit, the first 30 rows and 12 columns of each of its tables. A copied sentence over 900 characters is cut and ends with an ellipsis.
 
 ## 14. What this file does not establish
 
