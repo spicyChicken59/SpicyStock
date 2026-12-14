@@ -8,18 +8,17 @@
   "risk_pct": 0.5,
   "slots_used": 0
  },
- "content_sha256": "5da553807e0d2152c64efca0c8209f7af49b9a62fdae35314477058a58153942",
+ "content_sha256": "49a68a10c3fc53d5879592ddcdf92ccdff148e094567462f20e8c818e02e13bb",
  "entry_window": {
-  "cutoff_at": "2026-12-14T10:00:00-05:00",
-  "opens_at": "2026-12-14T09:30:00-05:00",
-  "prepare_by": "2026-12-14T09:28:00-05:00",
+  "cutoff_at": "2026-12-15T10:00:00-05:00",
+  "opens_at": "2026-12-15T09:30:00-05:00",
+  "prepare_by": "2026-12-15T09:28:00-05:00",
   "timezone": "America/New_York"
  },
  "kind": "orders",
  "live_ready": {
   "reasons": [
-   "fidelity_protocol",
-   "on_time_sessions"
+   "fidelity_protocol"
   ],
   "value": false
  },
@@ -41,13 +40,13 @@
    "status": "fail"
   },
   {
-   "detail": "4731 of 4744 intended stocks had usable bars; 13 without, against a limit of 47; run status ok",
+   "detail": "4728 of 4742 intended stocks had usable bars; 14 without, against a limit of 47; run status ok",
    "key": "market_inputs",
    "reason": null,
    "status": "pass"
   },
   {
-   "detail": "2026-12-11T23:20:27.272366+00:00",
+   "detail": "2026-12-14T23:20:32.050504+00:00",
    "key": "publication_time",
    "reason": null,
    "status": "pass"
@@ -77,7 +76,7 @@
  ],
  "schema": "docs/operations/orders-schema.json",
  "scorecard": {
-  "breadth_revisions": 16,
+  "breadth_revisions": 17,
   "distinct_setups": 28,
   "eras": [
    {
@@ -105,7 +104,7 @@
    "34 tickets in the scorecard's window are 28 distinct setups.",
    "By model account: $10,000 at 0.5% risk, 2 tickets from 2026-10-08 through 2026-10-08, 1 settled, +0.41R; $2,000 at 0.5% risk, 8 tickets from 2026-10-09 through 2026-11-02, 1 settled, +3.02R; $30,000 at 0.5% risk, 24 tickets from 2026-11-04 through 2026-12-09, 4 settled, -3.45R.",
    "The 4 stopped tickets booked at the stop sum to -3.45R; read at that session's close, -5.51R; at its low, -6.85R.",
-   "Of the 16 sessions whose first publication's breadth this record carries, 16 read differently tonight than that night published, newest first: 2026-12-10 up4 45 to 44, down4 475 to 481, ratio_10d 0.96 to 0.95; 2026-12-09 up4 259 to 254, down4 68 to 67, ratio_10d 1.46 to 1.44; 2026-12-08 up4 102 to 97, down4 120 to 119, ratio_10d 1.39 to 1.36; 2026-12-07 up4 68 to 67, down4 304 to 301, ratio_10d 1.73 to 1.7; 2026-12-04 up4 90 to 84, down4 162 to 159, ratio_10d 1.24 to 1.2; 2026-12-03 up4 193 to 175, down4 127 to 122, ratio_10d 1.08 to 1.04; 2026-12-02 up4 173 to 161, down4 74 to 70, ratio_10d 1.03 to 1.0; 2026-12-01 up4 246 to 228, down4 63 to 66, ratio_10d 0.89 to 0.87; 2026-11-30 up4 305 to 291, down4 124 to 130, ratio_10d 0.66 to 0.65; 2026-11-27 up4 42 to 37; and 6 more. 13 other sessions in this record's history were first published before these figures were retained.",
+   "Of the 17 sessions whose first publication's breadth this record carries, 17 read differently tonight than that night published, newest first: 2026-12-11 up4 214 to 213, down4 240 to 238; 2026-12-10 up4 45 to 43, down4 475 to 480, ratio_10d 0.96 to 0.95; 2026-12-09 up4 259 to 253, down4 68 to 67, ratio_10d 1.46 to 1.44; 2026-12-08 up4 102 to 98, down4 120 to 118, ratio_10d 1.39 to 1.37; 2026-12-07 up4 68 to 67, down4 304 to 298, ratio_10d 1.73 to 1.71; 2026-12-04 up4 90 to 84, down4 162 to 158, ratio_10d 1.24 to 1.2; 2026-12-03 up4 193 to 175, down4 127 to 123, ratio_10d 1.08 to 1.04; 2026-12-02 up4 173 to 161, down4 74 to 69, ratio_10d 1.03 to 1.01; 2026-12-01 up4 246 to 227, down4 63 to 66, ratio_10d 0.89 to 0.87; 2026-11-30 up4 305 to 289, down4 124 to 129, ratio_10d 0.66 to 0.65; and 7 more. 12 other sessions in this record's history were first published before these figures were retained.",
    "Real trades are not public: an execution agent fills a private copy of docs/positions-template.json, and tools/positions_compare.py reads it beside the published record on the owner's computer, real R beside model R."
   ],
   "settled": 6,
@@ -118,18 +117,18 @@
   "tickets": 34
  },
  "source": {
-  "applicable_session": "2026-12-14",
-  "context_sha256": "245579c4e16df6b2436afc2968cfa211dea42cd0599c932c3c79d619717df46c",
-  "data_sha256": "f7d48773e6b5f7239221d7e35bab0e747b68c9d4abf861e6429c8f911f5ac0fc",
+  "applicable_session": "2026-12-15",
+  "context_sha256": "2952c7aa54537432c2a0730d4cd6417e30b65cf62aadd250a8c974ecd4a3aa4a",
+  "data_sha256": "dbf421beb43ef1e2a68141cbf72eeb62c24ca96a906c65f05a87e04edb35a680",
   "dry_run": false,
   "fixture": false,
   "picks_sha256": "51ed899c00e5b76c8e784708d1756ac5a016fc60a75a9ffd374be946ae380e8f",
-  "published_at": "2026-12-11T23:20:27.272366+00:00",
-  "rules_version": "e079fae65249",
-  "run_id": "48896909004",
+  "published_at": "2026-12-14T23:20:32.050504+00:00",
+  "rules_version": "10d369b560eb",
+  "run_id": "49418204323",
   "run_problems": [],
   "run_status": "ok",
-  "session": "2026-12-11"
+  "session": "2026-12-14"
  },
  "summary": {
   "blocked": 0,
