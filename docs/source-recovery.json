@@ -1,39 +1,39 @@
 {
   "schema_version": 1,
-  "collection_started_at": "2026-12-15T03:59:50.286495+00:00",
-  "generated_at": "2026-12-15T03:59:51.761874+00:00",
-  "observation_run_id": "49459363156",
-  "previous_observation_sha256": "16dbf07496766b34e6aea37c3f005a06b0c49c97db5602e1032616cfb05967f6",
+  "collection_started_at": "2026-12-16T03:07:25.984416+00:00",
+  "generated_at": "2026-12-16T03:07:27.175736+00:00",
+  "observation_run_id": "49707217825",
+  "previous_observation_sha256": "90c38691818cfa0799187f6dcf2fef085340732663beef6c91ca31a570af02f7",
   "dry_run": false,
   "publication": {
-    "data_sha256": "dbf421beb43ef1e2a68141cbf72eeb62c24ca96a906c65f05a87e04edb35a680",
-    "context_sha256": "2952c7aa54537432c2a0730d4cd6417e30b65cf62aadd250a8c974ecd4a3aa4a",
-    "run_id": "49418204323",
-    "rules_version": "10d369b560eb",
-    "measured_session": "2026-12-14",
-    "applicable_session": "2026-12-15",
-    "published_at": "2026-12-14T23:20:32.050504+00:00",
+    "data_sha256": "e4d463b817603088b72c92a0a11b5ce20cc5ab63f2211e2b82ad7f9236419f28",
+    "context_sha256": "74e23d7d68067b7a3a0e5d7dd408003c1e8bbeaef43203af2fd328dfbec871aa",
+    "run_id": "49672621989",
+    "rules_version": "fdd2593c4734",
+    "measured_session": "2026-12-15",
+    "applicable_session": "2026-12-16",
+    "published_at": "2026-12-15T23:20:34.913493+00:00",
     "reader_projection_version": 1,
-    "reader_sha256": "d146d73b4a09a21af4b3df2d8fcff8164e95e8dfeeb6489711be1a027f5515a2"
+    "reader_sha256": "40b2d63556eb11a12189867b1f7bcff7e8e38f97aae3206588ee59c1570e9d52"
   },
   "frozen": {
-    "session": "2026-12-14",
-    "expected_session": "2026-12-14",
+    "session": "2026-12-15",
+    "expected_session": "2026-12-15",
     "feed": "sip",
     "adjustment": "split",
     "timeframe": "1Day",
     "lookback_days": 260,
     "stale_names_max": 100,
-    "universe_identity": "28f3dcf995607d0e",
-    "universe_snapshot_sha256": "c667321528953d5b2d134704f62c4ca01a02d3786c61078e12d9273d12b679e2",
+    "universe_identity": "e5edcc67ef0917ab",
+    "universe_snapshot_sha256": "59fea9ade982f07e3a77e7bc228c44b8100a39b5255f6d1f5edd5f4feb5794e8",
     "universe_size": 4742,
-    "intended_identity": "71bd7bddc5967e09",
-    "coverage_sha256": "5bd9925d59c6ed6a2a73b3aa2382e57bfe1ceff3e073037b40e73898996c030e",
-    "rules_version": "10d369b560eb"
+    "intended_identity": "1c2dc2fc08306a09",
+    "coverage_sha256": "5321b065a0942496a05697d080a39421876a34778bc34bc236fd226b562e9737",
+    "rules_version": "fdd2593c4734"
   },
   "window": {
-    "next_session": "2026-12-15",
-    "next_open_at": "2026-12-15T09:30:00-05:00",
+    "next_session": "2026-12-16",
+    "next_open_at": "2026-12-16T09:30:00-05:00",
     "before_next_open": true
   },
   "original": {
@@ -64,24 +64,24 @@
     "categories": {
       "stale": {
         "count": 14,
-        "identity": "24528f37bad19497",
+        "identity": "3247e38c371e20aa",
         "named": true,
         "source": "record",
         "names": [
           "BEBE",
           "BGM",
-          "CPHC",
-          "EEIQ",
-          "ELTK",
+          "CLPS",
+          "DIT",
+          "ELLO",
           "IOR",
           "KELYB",
-          "LEGO",
-          "MAYS",
-          "MB",
-          "OGN",
+          "LUD",
+          "MGN",
+          "PFX",
           "RDIB",
-          "STRR",
-          "TRAD"
+          "SENEB",
+          "TLIH",
+          "WLYB"
         ],
         "benchmark_in_population": false
       },
@@ -137,8 +137,8 @@
     "named_stocks": 14,
     "unnamed_frames": 0,
     "ledger": {
-      "path": "quality-ledger/v1/dbf421beb43ef1e2a68141cbf72eeb62c24ca96a906c65f05a87e04edb35a680.json.gz",
-      "sha256": "274e8d4c1d450127c73067d9c766eb7efa97db76de2cdb635757799ea0e030a4",
+      "path": "quality-ledger/v1/e4d463b817603088b72c92a0a11b5ce20cc5ab63f2211e2b82ad7f9236419f28.json.gz",
+      "sha256": "8ad44fb851c60dea60eb17c847cacdc80a8b8ba2e2ef462cb272db26af224a57",
       "used": false
     }
   },
@@ -169,18 +169,18 @@
   "requested": [
     "BEBE",
     "BGM",
-    "CPHC",
-    "EEIQ",
-    "ELTK",
+    "CLPS",
+    "DIT",
+    "ELLO",
     "IOR",
     "KELYB",
-    "LEGO",
-    "MAYS",
-    "MB",
-    "OGN",
+    "LUD",
+    "MGN",
+    "PFX",
     "RDIB",
-    "STRR",
-    "TRAD"
+    "SENEB",
+    "TLIH",
+    "WLYB"
   ],
   "source": {
     "provider": "Alpaca",
@@ -189,22 +189,22 @@
     "timeframe": "1Day",
     "status": "ok",
     "error_kind": null,
-    "checked_at": "2026-12-15T03:59:51.756063+00:00",
+    "checked_at": "2026-12-16T03:07:27.170739+00:00",
     "batch_attempts": 1,
     "symbols_requested": 14,
     "window": {
       "basis": "reconstructed_from_application_arguments_not_observed_wire_request",
-      "start": "2025-10-24T00:00:00+00:00",
-      "end": "2026-12-14T23:59:59+00:00"
+      "start": "2025-10-25T00:00:00+00:00",
+      "end": "2026-12-15T23:59:59+00:00"
     }
   },
   "rows": [
     {
       "ticker": "BEBE",
       "category": "stale",
-      "original_ending": "2026-12-11",
+      "original_ending": "2026-12-14",
       "outcome": "still_stale",
-      "ending": "2026-12-11",
+      "ending": "2026-12-14",
       "ready_fault": null,
       "volume": null,
       "flat": null
@@ -212,39 +212,39 @@
     {
       "ticker": "BGM",
       "category": "stale",
-      "original_ending": "2026-12-11",
+      "original_ending": "2026-12-14",
       "outcome": "still_stale",
-      "ending": "2026-12-11",
+      "ending": "2026-12-14",
       "ready_fault": null,
       "volume": null,
       "flat": null
     },
     {
-      "ticker": "CPHC",
+      "ticker": "CLPS",
       "category": "stale",
-      "original_ending": "2026-12-11",
+      "original_ending": "2026-12-14",
       "outcome": "still_stale",
-      "ending": "2026-12-11",
+      "ending": "2026-12-14",
       "ready_fault": null,
       "volume": null,
       "flat": null
     },
     {
-      "ticker": "EEIQ",
+      "ticker": "DIT",
       "category": "stale",
-      "original_ending": "2026-12-11",
+      "original_ending": "2026-12-14",
       "outcome": "still_stale",
-      "ending": "2026-12-11",
+      "ending": "2026-12-14",
       "ready_fault": null,
       "volume": null,
       "flat": null
     },
     {
-      "ticker": "ELTK",
+      "ticker": "ELLO",
       "category": "stale",
-      "original_ending": "2026-12-11",
+      "original_ending": "2026-12-14",
       "outcome": "still_stale",
-      "ending": "2026-12-11",
+      "ending": "2026-12-14",
       "ready_fault": null,
       "volume": null,
       "flat": null
@@ -252,9 +252,9 @@
     {
       "ticker": "IOR",
       "category": "stale",
-      "original_ending": "2026-12-11",
+      "original_ending": "2026-12-14",
       "outcome": "still_stale",
-      "ending": "2026-12-11",
+      "ending": "2026-12-14",
       "ready_fault": null,
       "volume": null,
       "flat": null
@@ -262,49 +262,39 @@
     {
       "ticker": "KELYB",
       "category": "stale",
-      "original_ending": "2026-12-11",
+      "original_ending": "2026-12-14",
       "outcome": "still_stale",
-      "ending": "2026-12-11",
+      "ending": "2026-12-14",
       "ready_fault": null,
       "volume": null,
       "flat": null
     },
     {
-      "ticker": "LEGO",
+      "ticker": "LUD",
       "category": "stale",
-      "original_ending": "2026-12-11",
+      "original_ending": "2026-12-14",
       "outcome": "still_stale",
-      "ending": "2026-12-11",
+      "ending": "2026-12-14",
       "ready_fault": null,
       "volume": null,
       "flat": null
     },
     {
-      "ticker": "MAYS",
+      "ticker": "MGN",
       "category": "stale",
-      "original_ending": "2026-12-11",
+      "original_ending": "2026-12-14",
       "outcome": "still_stale",
-      "ending": "2026-12-11",
+      "ending": "2026-12-14",
       "ready_fault": null,
       "volume": null,
       "flat": null
     },
     {
-      "ticker": "MB",
+      "ticker": "PFX",
       "category": "stale",
-      "original_ending": "2026-12-11",
+      "original_ending": "2026-12-14",
       "outcome": "still_stale",
-      "ending": "2026-12-11",
-      "ready_fault": null,
-      "volume": null,
-      "flat": null
-    },
-    {
-      "ticker": "OGN",
-      "category": "stale",
-      "original_ending": "2026-12-10",
-      "outcome": "still_stale",
-      "ending": "2026-12-10",
+      "ending": "2026-12-14",
       "ready_fault": null,
       "volume": null,
       "flat": null
@@ -312,29 +302,39 @@
     {
       "ticker": "RDIB",
       "category": "stale",
-      "original_ending": "2026-12-11",
+      "original_ending": "2026-12-14",
       "outcome": "still_stale",
-      "ending": "2026-12-11",
+      "ending": "2026-12-14",
       "ready_fault": null,
       "volume": null,
       "flat": null
     },
     {
-      "ticker": "STRR",
+      "ticker": "SENEB",
       "category": "stale",
-      "original_ending": "2026-12-11",
+      "original_ending": "2026-12-14",
       "outcome": "still_stale",
-      "ending": "2026-12-11",
+      "ending": "2026-12-14",
       "ready_fault": null,
       "volume": null,
       "flat": null
     },
     {
-      "ticker": "TRAD",
+      "ticker": "TLIH",
       "category": "stale",
-      "original_ending": "2026-12-11",
+      "original_ending": "2026-12-14",
       "outcome": "still_stale",
-      "ending": "2026-12-11",
+      "ending": "2026-12-14",
+      "ready_fault": null,
+      "volume": null,
+      "flat": null
+    },
+    {
+      "ticker": "WLYB",
+      "category": "stale",
+      "original_ending": "2026-12-14",
+      "outcome": "still_stale",
+      "ending": "2026-12-14",
       "ready_fault": null,
       "volume": null,
       "flat": null
@@ -371,5 +371,5 @@
     "scheduled_dispatch_is_best_effort",
     "prior_session_followup_is_separate"
   ],
-  "sentence": "Source recovery for the 2026-12-14 publication: its 14 stocks without a usable 2026-12-14 bar, named in full, were asked for again at 10:59 PM ET on Mon 14 Dec, before the 2026-12-15 open, in 1 call to the bars endpoint; 0 now carry a 2026-12-14 bar that passes the session rules; 14 still end before it (BEBE, BGM, CPHC and 11 more). The publication stays 4728 of 4742 intended stocks ready; its measurements, grades, plans and tickets are unchanged, and why a bar was absent is not established."
+  "sentence": "Source recovery for the 2026-12-15 publication: its 14 stocks without a usable 2026-12-15 bar, named in full, were asked for again at 10:07 PM ET on Tue 15 Dec, before the 2026-12-16 open, in 1 call to the bars endpoint; 0 now carry a 2026-12-15 bar that passes the session rules; 14 still end before it (BEBE, BGM, CLPS and 11 more). The publication stays 4728 of 4742 intended stocks ready; its measurements, grades, plans and tickets are unchanged, and why a bar was absent is not established."
 }
