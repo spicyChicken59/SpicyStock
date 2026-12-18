@@ -1,12 +1,85 @@
 {
- "applicable_session": "2026-12-18",
- "content_sha256": "a066df087af148d6a4bae6591820c45bfbb3b1eda3c5e37db37556185d129d15",
+ "applicable_session": "2026-12-21",
+ "content_sha256": "0a019e1d3a25fb17bbbecaf2d7ad999163bec76ee017a411209db73edb8b6480",
  "kind": "positions",
  "mode": "paper",
- "orders_sha256": "4ebb606ff9afaf6f9c2bc17804d2180d961808623387237503c7d0748be6ab8b",
- "positions": [],
+ "orders_sha256": "ce294e2e02895ad995fc9cf3f9320030f88713b6b8ff0ad28c8163e43ee83eef",
+ "positions": [
+  {
+   "broker": {
+    "account_label": null,
+    "entry_order_id": null,
+    "stop_order_id": null
+   },
+   "cancelled_shares": null,
+   "exits": [],
+   "fees_usd": null,
+   "fills": [],
+   "notes": null,
+   "planned": {
+    "limit_price": 130.42,
+    "protective_stop": 127.41,
+    "shares": 12,
+    "stop_price": 129.13
+   },
+   "status": "not_submitted",
+   "submitted_at": null,
+   "submitted_shares": null,
+   "symbol": "RYTM",
+   "ticket_id": "2026-12-18:anticipation:RYTM",
+   "ticket_sha256": "ac3c295fc2de42f33fbc1307ff7a4590ba1f61045bca92dfe4303975a9c2c25c"
+  },
+  {
+   "broker": {
+    "account_label": null,
+    "entry_order_id": null,
+    "stop_order_id": null
+   },
+   "cancelled_shares": null,
+   "exits": [],
+   "fees_usd": null,
+   "fills": [],
+   "notes": null,
+   "planned": {
+    "limit_price": 11.84,
+    "protective_stop": 11.59,
+    "shares": 150,
+    "stop_price": 11.72
+   },
+   "status": "not_submitted",
+   "submitted_at": null,
+   "submitted_shares": null,
+   "symbol": "PERI",
+   "ticket_id": "2026-12-18:anticipation:PERI",
+   "ticket_sha256": "62d8a00988845377ff7cc8470d0a292ac321487e90539b31e4c247532e6ef7c2"
+  },
+  {
+   "broker": {
+    "account_label": null,
+    "entry_order_id": null,
+    "stop_order_id": null
+   },
+   "cancelled_shares": null,
+   "exits": [],
+   "fees_usd": null,
+   "fills": [],
+   "notes": null,
+   "planned": {
+    "limit_price": 57.74,
+    "protective_stop": 55.59,
+    "shares": 17,
+    "stop_price": 57.17
+   },
+   "status": "not_submitted",
+   "submitted_at": null,
+   "submitted_shares": null,
+   "symbol": "CART",
+   "ticket_id": "2026-12-18:anticipation:CART",
+   "ticket_sha256": "7603a00e2483727139137b716ef24cae5bff4868b20da6ab5e57eb87a6a2e3a5"
+  }
+ ],
  "privacy": "a filled copy holds the owner's real orders and fills: keep it private and never commit it to the public repository",
  "schema": "docs/operations/orders-schema.json#/$defs/positions",
- "session": "2026-12-17",
+ "session": "2026-12-18",
  "version": 6
 }

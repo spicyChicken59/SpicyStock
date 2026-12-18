@@ -1700,6 +1700,156 @@
    },
    "date": "2026-12-09",
    "regime": "yellow"
+  },
+  {
+   "evidence_ref": {
+    "version": 1,
+    "id": "578209f19cd9a30fa0825d80fe0ecf63f1586cdb3b0ae7c1a02e8aabeda32f17",
+    "context_sha256": "2d433e040941dcc2013147556ca4853f7b23499cc4a6f5e80925bc1f3e1faf12",
+    "plan_sha256": "dce347b7f71c0f867191c142876ae1097008987e9f6f2ffd4f6fcb1ad4312e6e",
+    "pick_sha256": "2e25d2a6d8570559a30d383b06d94f7417f997faae2c88f2c1c3f142b7e1831d"
+   },
+   "ticker": "CART",
+   "kind": "anticipation",
+   "grade": "watch",
+   "score": 1.0575,
+   "entry_ref": 57.17,
+   "entry_low": null,
+   "entry_high": null,
+   "day2_spent_above": null,
+   "limit_basis": null,
+   "trigger": 57.17,
+   "limit": 57.74,
+   "stop": 55.59,
+   "shares": 17,
+   "targets": {
+    "low_pct": 8.0,
+    "high_pct": 20.0,
+    "low": 61.74,
+    "high": 68.6,
+    "note": "above $40 he measures the move in dollars: $5-25",
+    "dollar_low": 62.17,
+    "dollar_high": 82.17
+   },
+   "order_json": {
+    "symbol": "CART",
+    "action": "buy",
+    "quantity": 17,
+    "order_type": "stop_limit",
+    "stop_price": 57.17,
+    "limit_price": 57.74,
+    "time_in_force": "day",
+    "conditional": "one_triggers_the_other",
+    "then": {
+     "action": "sell",
+     "quantity": 17,
+     "order_type": "stop",
+     "stop_price": 55.59,
+     "time_in_force": "gtc"
+    }
+   },
+   "date": "2026-12-18",
+   "regime": "yellow"
+  },
+  {
+   "evidence_ref": {
+    "version": 1,
+    "id": "00d9e0572250a39fbebb38a17d2af65c836d76ba1a94f60fcef6bd44f2cd1e32",
+    "context_sha256": "2d433e040941dcc2013147556ca4853f7b23499cc4a6f5e80925bc1f3e1faf12",
+    "plan_sha256": "c70303f56c978982f8e83c7e25dd9650f1c8c5ff48b877c5afce41b98e3ea541",
+    "pick_sha256": "a88df53e8d9815d128cee824b64ef3b86ea00acb024536c0207004309322619c"
+   },
+   "ticker": "PERI",
+   "kind": "anticipation",
+   "grade": "watch",
+   "score": 1.1447,
+   "entry_ref": 11.72,
+   "entry_low": null,
+   "entry_high": null,
+   "day2_spent_above": null,
+   "limit_basis": null,
+   "trigger": 11.72,
+   "limit": 11.84,
+   "stop": 11.59,
+   "shares": 150,
+   "targets": {
+    "low_pct": 8.0,
+    "high_pct": 20.0,
+    "low": 12.66,
+    "high": 14.06,
+    "note": null,
+    "dollar_low": null,
+    "dollar_high": null
+   },
+   "order_json": {
+    "symbol": "PERI",
+    "action": "buy",
+    "quantity": 150,
+    "order_type": "stop_limit",
+    "stop_price": 11.72,
+    "limit_price": 11.84,
+    "time_in_force": "day",
+    "conditional": "one_triggers_the_other",
+    "then": {
+     "action": "sell",
+     "quantity": 150,
+     "order_type": "stop",
+     "stop_price": 11.59,
+     "time_in_force": "gtc"
+    }
+   },
+   "date": "2026-12-18",
+   "regime": "yellow"
+  },
+  {
+   "evidence_ref": {
+    "version": 1,
+    "id": "dab3dfa0017453b6d2b0503d4063d1b3bc36df19f58eab2a7490cc7e1a936a6d",
+    "context_sha256": "2d433e040941dcc2013147556ca4853f7b23499cc4a6f5e80925bc1f3e1faf12",
+    "plan_sha256": "340264e8b0dfdab64b1ccfdb1f1b5fdd41e8d76a1bcd94718445934116135546",
+    "pick_sha256": "d561cbcd7127fe49d8618abbd11bff5d924404edf2e84aca1203779917e220db"
+   },
+   "ticker": "RYTM",
+   "kind": "anticipation",
+   "grade": "watch",
+   "score": 1.2072,
+   "entry_ref": 129.13,
+   "entry_low": null,
+   "entry_high": null,
+   "day2_spent_above": null,
+   "limit_basis": null,
+   "trigger": 129.13,
+   "limit": 130.42,
+   "stop": 127.41,
+   "shares": 12,
+   "targets": {
+    "low_pct": 8.0,
+    "high_pct": 20.0,
+    "low": 139.46,
+    "high": 154.96,
+    "note": "above $40 he measures the move in dollars: $5-25",
+    "dollar_low": 134.13,
+    "dollar_high": 154.13
+   },
+   "order_json": {
+    "symbol": "RYTM",
+    "action": "buy",
+    "quantity": 12,
+    "order_type": "stop_limit",
+    "stop_price": 129.13,
+    "limit_price": 130.42,
+    "time_in_force": "day",
+    "conditional": "one_triggers_the_other",
+    "then": {
+     "action": "sell",
+     "quantity": 12,
+     "order_type": "stop",
+     "stop_price": 127.41,
+     "time_in_force": "gtc"
+    }
+   },
+   "date": "2026-12-18",
+   "regime": "yellow"
   }
  ]
 }

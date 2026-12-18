@@ -1,25 +1,59 @@
 {
- "applicable_session": "2026-12-18",
- "cancel_all": false,
- "cancel_all_reason": null,
- "content_sha256": "422ac8b9f49045a0b2e907c95112538c484d15279330aea37d24b00f9c71ea04",
- "data_sha256": "e4dec44eb4f0b15d4e387b9fa534b2216bf9a441b0b619e21ad6c2bbe589785a",
+ "applicable_session": "2026-12-21",
+ "cancel_all": true,
+ "cancel_all_reason": "morning_check_pending",
+ "content_sha256": "1446044b4a0a9b2175e9635d14a3e88028c4d008daa14567c32c0ef05f040209",
+ "data_sha256": "3c46429ee7979e5148aad1be1ffa5e7231f43f80af412d3199f87b17208489b3",
  "kind": "orders_morning",
  "mode": "paper",
- "morning_bound": true,
- "morning_generated_at": "2026-12-18T14:20:32.172628+00:00",
- "morning_sha256": "190dba86de09ca469101ae715b2ed7b99bd4af3d7e4045158fafdb5ecfc468c5",
- "morning_status": "no_tickets",
- "observation_run_id": "50314030459",
- "orders_sha256": "4ebb606ff9afaf6f9c2bc17804d2180d961808623387237503c7d0748be6ab8b",
+ "morning_bound": false,
+ "morning_generated_at": null,
+ "morning_sha256": null,
+ "morning_status": null,
+ "observation_run_id": null,
+ "orders_sha256": "ce294e2e02895ad995fc9cf3f9320030f88713b6b8ff0ad28c8163e43ee83eef",
  "schema": "docs/operations/orders-schema.json#/$defs/orders_morning",
- "session": "2026-12-17",
- "status": "checked",
+ "session": "2026-12-18",
+ "status": "pending",
  "summary": {
-  "cancel": 0,
+  "cancel": 3,
   "go": 0,
-  "tickets": 0
+  "tickets": 3
  },
- "tickets": [],
+ "tickets": [
+  {
+   "decision": "cancel",
+   "observed": null,
+   "reasons": [
+    "morning_check_pending"
+   ],
+   "symbol": "RYTM",
+   "ticket_id": "2026-12-18:anticipation:RYTM",
+   "ticket_sha256": "ac3c295fc2de42f33fbc1307ff7a4590ba1f61045bca92dfe4303975a9c2c25c",
+   "valid_until": "2026-12-21T10:00:00-05:00"
+  },
+  {
+   "decision": "cancel",
+   "observed": null,
+   "reasons": [
+    "morning_check_pending"
+   ],
+   "symbol": "PERI",
+   "ticket_id": "2026-12-18:anticipation:PERI",
+   "ticket_sha256": "62d8a00988845377ff7cc8470d0a292ac321487e90539b31e4c247532e6ef7c2",
+   "valid_until": "2026-12-21T10:00:00-05:00"
+  },
+  {
+   "decision": "cancel",
+   "observed": null,
+   "reasons": [
+    "morning_check_pending"
+   ],
+   "symbol": "CART",
+   "ticket_id": "2026-12-18:anticipation:CART",
+   "ticket_sha256": "7603a00e2483727139137b716ef24cae5bff4868b20da6ab5e57eb87a6a2e3a5",
+   "valid_until": "2026-12-21T10:00:00-05:00"
+  }
+ ],
  "version": 6
 }
