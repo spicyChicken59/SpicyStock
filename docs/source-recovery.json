@@ -1,24 +1,24 @@
 {
   "schema_version": 1,
-  "collection_started_at": "2026-12-18T14:19:55.301027+00:00",
-  "generated_at": "2026-12-18T14:19:58.088564+00:00",
-  "observation_run_id": "50313899488",
-  "previous_observation_sha256": "7a4b2aa7cf09d7c6674404e7ebbc13a376054c371a6292f77df8ca98c71ce154",
+  "collection_started_at": "2026-12-19T13:31:14.476536+00:00",
+  "generated_at": "2026-12-19T13:31:16.298626+00:00",
+  "observation_run_id": "50493334767",
+  "previous_observation_sha256": "b5884c5883554645b1875299adeae05f6574aeef5d292ca47be1432aaf27d3a1",
   "dry_run": false,
   "publication": {
-    "data_sha256": "e4dec44eb4f0b15d4e387b9fa534b2216bf9a441b0b619e21ad6c2bbe589785a",
-    "context_sha256": "4936dacd6fac13607c7c767122e2e851e8b2ace80c51ce2132286329196a9a28",
-    "run_id": "50181932425",
+    "data_sha256": "3c46429ee7979e5148aad1be1ffa5e7231f43f80af412d3199f87b17208489b3",
+    "context_sha256": "2d433e040941dcc2013147556ca4853f7b23499cc4a6f5e80925bc1f3e1faf12",
+    "run_id": "50409321483",
     "rules_version": "6297a0070471",
-    "measured_session": "2026-12-17",
-    "applicable_session": "2026-12-18",
-    "published_at": "2026-12-17T23:20:36.681687+00:00",
+    "measured_session": "2026-12-18",
+    "applicable_session": "2026-12-21",
+    "published_at": "2026-12-18T23:20:39.932023+00:00",
     "reader_projection_version": 1,
-    "reader_sha256": "1671de0243dabaababfbd152e122f277a4c64af7fe77ffbef415f4cfd3ccf313"
+    "reader_sha256": "5f1f16fd6607bf06a0cd9abeda12619aab9875b84b52d2a37532eb37d46f173d"
   },
   "frozen": {
-    "session": "2026-12-17",
-    "expected_session": "2026-12-17",
+    "session": "2026-12-18",
+    "expected_session": "2026-12-18",
     "feed": "sip",
     "adjustment": "split",
     "timeframe": "1Day",
@@ -28,27 +28,27 @@
     "universe_snapshot_sha256": "baf1d483afdf2cdd4101ea95314b2a233b3716d59446abcd8d8da6d6b0cc1c39",
     "universe_size": 4744,
     "intended_identity": "7d9b96793e460913",
-    "coverage_sha256": "5e8821edec503c83fa8a61186ca086e60d90fb76ded605558cccc20de3eef370",
+    "coverage_sha256": "3e77b1fcf406ba33c46e8ba34353565f0e41719a1fd754e0c2d3ebde1f883ca3",
     "rules_version": "6297a0070471"
   },
   "window": {
-    "next_session": "2026-12-18",
-    "next_open_at": "2026-12-18T09:30:00-05:00",
+    "next_session": "2026-12-21",
+    "next_open_at": "2026-12-21T09:30:00-05:00",
     "before_next_open": true
   },
   "original": {
     "acceptance_status": "degraded",
     "intended_stocks": 4744,
-    "ready_stocks": 4733,
-    "fraction": 0.997681281618887,
+    "ready_stocks": 4730,
+    "fraction": 0.9970489038785835,
     "complete_intended": false,
     "capacity_excluded": 0,
-    "stale": 11,
-    "stale_stocks": 11,
+    "stale": 14,
+    "stale_stocks": 14,
     "tolerance_verdict": "tolerated",
     "tolerance_reasons": [],
     "gaps": {
-      "stale": 11,
+      "stale": 14,
       "no_bars": 0,
       "dropped": 0,
       "unfetched_budget": 0,
@@ -65,22 +65,25 @@
   "deficits": {
     "categories": {
       "stale": {
-        "count": 11,
-        "identity": "44625b7b4560101b",
+        "count": 14,
+        "identity": "94785ff2b17ff725",
         "named": true,
         "source": "record",
         "names": [
+          "APLM",
           "AYTU",
-          "BEBE",
+          "BGM",
           "BMHL",
-          "CHNR",
+          "CNEY",
+          "GLE",
+          "HTLM",
           "IRDM",
           "KELYB",
-          "LIVE",
+          "LUD",
           "MGN",
-          "NCEW",
-          "PETZ",
-          "PLRZ"
+          "MKTX",
+          "SNTG",
+          "TRSG"
         ],
         "benchmark_in_population": false
       },
@@ -133,11 +136,11 @@
         "benchmark_in_population": false
       }
     },
-    "named_stocks": 11,
+    "named_stocks": 14,
     "unnamed_frames": 0,
     "ledger": {
-      "path": "quality-ledger/v1/e4dec44eb4f0b15d4e387b9fa534b2216bf9a441b0b619e21ad6c2bbe589785a.json.gz",
-      "sha256": "78194d8d905f971b1a29d522d39686c36a731ad0aa6b7e2b73f85e560705bb74",
+      "path": "quality-ledger/v1/3c46429ee7979e5148aad1be1ffa5e7231f43f80af412d3199f87b17208489b3.json.gz",
+      "sha256": "e53552280fc391f95be0a2537b199f9ce6b023532910f3b153e3be98ca1b81f5",
       "used": false
     }
   },
@@ -166,17 +169,20 @@
   "status": "partial",
   "reason": null,
   "requested": [
+    "APLM",
     "AYTU",
-    "BEBE",
+    "BGM",
     "BMHL",
-    "CHNR",
+    "CNEY",
+    "GLE",
+    "HTLM",
     "IRDM",
     "KELYB",
-    "LIVE",
+    "LUD",
     "MGN",
-    "NCEW",
-    "PETZ",
-    "PLRZ"
+    "MKTX",
+    "SNTG",
+    "TRSG"
   ],
   "source": {
     "provider": "Alpaca",
@@ -185,16 +191,26 @@
     "timeframe": "1Day",
     "status": "ok",
     "error_kind": null,
-    "checked_at": "2026-12-18T14:19:58.073979+00:00",
+    "checked_at": "2026-12-19T13:31:16.283678+00:00",
     "batch_attempts": 1,
-    "symbols_requested": 11,
+    "symbols_requested": 14,
     "window": {
       "basis": "reconstructed_from_application_arguments_not_observed_wire_request",
-      "start": "2025-10-27T00:00:00+00:00",
-      "end": "2026-12-17T23:59:59+00:00"
+      "start": "2025-10-28T00:00:00+00:00",
+      "end": "2026-12-18T23:59:59+00:00"
     }
   },
   "rows": [
+    {
+      "ticker": "APLM",
+      "category": "stale",
+      "original_ending": "2026-12-17",
+      "outcome": "recovered",
+      "ending": "2026-12-18",
+      "ready_fault": null,
+      "volume": 0,
+      "flat": true
+    },
     {
       "ticker": "AYTU",
       "category": "stale",
@@ -206,11 +222,11 @@
       "flat": null
     },
     {
-      "ticker": "BEBE",
+      "ticker": "BGM",
       "category": "stale",
-      "original_ending": "2026-12-16",
+      "original_ending": "2026-12-17",
       "outcome": "recovered",
-      "ending": "2026-12-17",
+      "ending": "2026-12-18",
       "ready_fault": null,
       "volume": 0,
       "flat": true
@@ -218,19 +234,39 @@
     {
       "ticker": "BMHL",
       "category": "stale",
-      "original_ending": "2026-12-16",
+      "original_ending": "2026-12-17",
       "outcome": "recovered",
-      "ending": "2026-12-17",
+      "ending": "2026-12-18",
       "ready_fault": null,
       "volume": 0,
       "flat": true
     },
     {
-      "ticker": "CHNR",
+      "ticker": "CNEY",
       "category": "stale",
-      "original_ending": "2026-12-16",
+      "original_ending": "2026-12-17",
       "outcome": "recovered",
-      "ending": "2026-12-17",
+      "ending": "2026-12-18",
+      "ready_fault": null,
+      "volume": 0,
+      "flat": true
+    },
+    {
+      "ticker": "GLE",
+      "category": "stale",
+      "original_ending": "2026-12-17",
+      "outcome": "recovered",
+      "ending": "2026-12-18",
+      "ready_fault": null,
+      "volume": 0,
+      "flat": true
+    },
+    {
+      "ticker": "HTLM",
+      "category": "stale",
+      "original_ending": "2026-12-17",
+      "outcome": "recovered",
+      "ending": "2026-12-18",
       "ready_fault": null,
       "volume": 0,
       "flat": true
@@ -248,19 +284,19 @@
     {
       "ticker": "KELYB",
       "category": "stale",
-      "original_ending": "2026-12-16",
+      "original_ending": "2026-12-17",
       "outcome": "recovered",
-      "ending": "2026-12-17",
+      "ending": "2026-12-18",
       "ready_fault": null,
       "volume": 0,
       "flat": true
     },
     {
-      "ticker": "LIVE",
+      "ticker": "LUD",
       "category": "stale",
-      "original_ending": "2026-12-16",
+      "original_ending": "2026-12-17",
       "outcome": "recovered",
-      "ending": "2026-12-17",
+      "ending": "2026-12-18",
       "ready_fault": null,
       "volume": 0,
       "flat": true
@@ -268,54 +304,54 @@
     {
       "ticker": "MGN",
       "category": "stale",
-      "original_ending": "2026-12-16",
+      "original_ending": "2026-12-17",
       "outcome": "recovered",
-      "ending": "2026-12-17",
+      "ending": "2026-12-18",
       "ready_fault": null,
       "volume": 0,
       "flat": true
     },
     {
-      "ticker": "NCEW",
+      "ticker": "MKTX",
       "category": "stale",
-      "original_ending": "2026-12-16",
+      "original_ending": "2026-12-17",
       "outcome": "recovered",
-      "ending": "2026-12-17",
+      "ending": "2026-12-18",
       "ready_fault": null,
       "volume": 0,
       "flat": true
     },
     {
-      "ticker": "PETZ",
+      "ticker": "SNTG",
       "category": "stale",
-      "original_ending": "2026-12-16",
+      "original_ending": "2026-12-17",
       "outcome": "recovered",
-      "ending": "2026-12-17",
+      "ending": "2026-12-18",
       "ready_fault": null,
       "volume": 0,
       "flat": true
     },
     {
-      "ticker": "PLRZ",
+      "ticker": "TRSG",
       "category": "stale",
-      "original_ending": "2026-12-16",
+      "original_ending": "2026-12-17",
       "outcome": "recovered",
-      "ending": "2026-12-17",
+      "ending": "2026-12-18",
       "ready_fault": null,
       "volume": 0,
       "flat": true
     }
   ],
   "recovered": {
-    "requested": 11,
-    "arrived": 9,
-    "session_ready": 9,
+    "requested": 14,
+    "arrived": 12,
+    "session_ready": 12,
     "arrived_not_ready": 0,
     "still_stale": 2,
     "still_missing": 0,
     "not_returned": 0,
-    "zero_volume": 9,
-    "flat": 9
+    "zero_volume": 12,
+    "flat": 12
   },
   "coverage": {
     "scan": "not_run",
@@ -337,5 +373,5 @@
     "scheduled_dispatch_is_best_effort",
     "prior_session_followup_is_separate"
   ],
-  "sentence": "Source recovery for the 2026-12-17 publication: its 11 stocks without a usable 2026-12-17 bar, named in full, were asked for again at 9:19 AM ET on Fri 18 Dec, before the 2026-12-18 open, in 1 call to the bars endpoint; 9 now carry a 2026-12-17 bar that passes the session rules (9 with zero volume); 2 still end before it (AYTU, IRDM). The publication stays 4733 of 4744 intended stocks ready; its measurements, grades, plans and tickets are unchanged, and why a bar was absent is not established."
+  "sentence": "Source recovery for the 2026-12-18 publication: its 14 stocks without a usable 2026-12-18 bar, named in full, were asked for again at 8:31 AM ET on Sat 19 Dec, before the 2026-12-21 open, in 1 call to the bars endpoint; 12 now carry a 2026-12-18 bar that passes the session rules (12 with zero volume); 2 still end before it (AYTU, IRDM). The publication stays 4730 of 4744 intended stocks ready; its measurements, grades, plans and tickets are unchanged, and why a bar was absent is not established."
 }
