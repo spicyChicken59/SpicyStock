@@ -1850,6 +1850,156 @@
    },
    "date": "2026-12-18",
    "regime": "yellow"
+  },
+  {
+   "evidence_ref": {
+    "version": 1,
+    "id": "2367e8bb1c4efaa1dee0384d28e52338a3dc36b6987e4386aa2ea921400238bb",
+    "context_sha256": "2815ae73a5ebbd3be55585eea67f4620d832106f0aea91042fbc7f685eea5563",
+    "plan_sha256": "ebf787123360d83aa19dbf6274958aa5e7a5b82daa921faf0a555bf2223fc67e",
+    "pick_sha256": "c4303e58161814b0f79c38cacabbc8594bc0324314b3f23e40d6ccd30222b360"
+   },
+   "ticker": "CART",
+   "kind": "anticipation",
+   "grade": "watch",
+   "score": 1.054,
+   "entry_ref": 57.08,
+   "entry_low": null,
+   "entry_high": null,
+   "day2_spent_above": null,
+   "limit_basis": null,
+   "trigger": 57.08,
+   "limit": 57.65,
+   "stop": 55.89,
+   "shares": 21,
+   "targets": {
+    "low_pct": 8.0,
+    "high_pct": 20.0,
+    "low": 61.65,
+    "high": 68.5,
+    "note": "above $40 he measures the move in dollars: $5-25",
+    "dollar_low": 62.08,
+    "dollar_high": 82.08
+   },
+   "order_json": {
+    "symbol": "CART",
+    "action": "buy",
+    "quantity": 21,
+    "order_type": "stop_limit",
+    "stop_price": 57.08,
+    "limit_price": 57.65,
+    "time_in_force": "day",
+    "conditional": "one_triggers_the_other",
+    "then": {
+     "action": "sell",
+     "quantity": 21,
+     "order_type": "stop",
+     "stop_price": 55.89,
+     "time_in_force": "gtc"
+    }
+   },
+   "date": "2026-12-21",
+   "regime": "yellow"
+  },
+  {
+   "evidence_ref": {
+    "version": 1,
+    "id": "44ec1e6500faa7265b5b1870760f51f9e6ca2416fb3bfb44442dae600444873e",
+    "context_sha256": "2815ae73a5ebbd3be55585eea67f4620d832106f0aea91042fbc7f685eea5563",
+    "plan_sha256": "75754c9f6503fec569ab37945ec6049fc80bf1f36f9fa85d0b80e6d92aa58666",
+    "pick_sha256": "1d648adfca1ab04a8ffb45adf263607ae35c8bfa187e2e9e0209b9aa1cc96644"
+   },
+   "ticker": "STN",
+   "kind": "anticipation",
+   "grade": "watch",
+   "score": 1.1537,
+   "entry_ref": 91.31,
+   "entry_low": null,
+   "entry_high": null,
+   "day2_spent_above": null,
+   "limit_basis": null,
+   "trigger": 91.31,
+   "limit": 92.22,
+   "stop": 88.56,
+   "shares": 10,
+   "targets": {
+    "low_pct": 8.0,
+    "high_pct": 20.0,
+    "low": 98.61,
+    "high": 109.57,
+    "note": "above $40 he measures the move in dollars: $5-25",
+    "dollar_low": 96.31,
+    "dollar_high": 116.31
+   },
+   "order_json": {
+    "symbol": "STN",
+    "action": "buy",
+    "quantity": 10,
+    "order_type": "stop_limit",
+    "stop_price": 91.31,
+    "limit_price": 92.22,
+    "time_in_force": "day",
+    "conditional": "one_triggers_the_other",
+    "then": {
+     "action": "sell",
+     "quantity": 10,
+     "order_type": "stop",
+     "stop_price": 88.56,
+     "time_in_force": "gtc"
+    }
+   },
+   "date": "2026-12-21",
+   "regime": "yellow"
+  },
+  {
+   "evidence_ref": {
+    "version": 1,
+    "id": "3f63c1e8cb5630a9634e88cadbef7fd07b71682fc2bb3987f54c3cdd065e547b",
+    "context_sha256": "2815ae73a5ebbd3be55585eea67f4620d832106f0aea91042fbc7f685eea5563",
+    "plan_sha256": "3b6b62096337d6f47bf491d6b038a30f6edf2a9273db3a526fb61b0054817c8f",
+    "pick_sha256": "e7a5b109c4a9139b4ff9838f82b601db9ef82b574fc37e5b344e57dce2858866"
+   },
+   "ticker": "YUMC",
+   "kind": "anticipation",
+   "grade": "watch",
+   "score": 1.0991,
+   "entry_ref": 52.61,
+   "entry_low": null,
+   "entry_high": null,
+   "day2_spent_above": null,
+   "limit_basis": null,
+   "trigger": 52.61,
+   "limit": 53.14,
+   "stop": 51.21,
+   "shares": 19,
+   "targets": {
+    "low_pct": 8.0,
+    "high_pct": 20.0,
+    "low": 56.82,
+    "high": 63.13,
+    "note": "above $40 he measures the move in dollars: $5-25",
+    "dollar_low": 57.61,
+    "dollar_high": 77.61
+   },
+   "order_json": {
+    "symbol": "YUMC",
+    "action": "buy",
+    "quantity": 19,
+    "order_type": "stop_limit",
+    "stop_price": 52.61,
+    "limit_price": 53.14,
+    "time_in_force": "day",
+    "conditional": "one_triggers_the_other",
+    "then": {
+     "action": "sell",
+     "quantity": 19,
+     "order_type": "stop",
+     "stop_price": 51.21,
+     "time_in_force": "gtc"
+    }
+   },
+   "date": "2026-12-21",
+   "regime": "yellow"
   }
  ]
 }
