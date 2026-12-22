@@ -1,20 +1,20 @@
 {
  "applicable_session": "2026-12-22",
- "cancel_all": true,
- "cancel_all_reason": "morning_check_pending",
- "content_sha256": "66d9d35769380d6603ce46acb0967f6e7055ad1e184193e6b0390296fb1db5bd",
+ "cancel_all": false,
+ "cancel_all_reason": null,
+ "content_sha256": "095cd5b0c5290d41270f77a247747189c29b73b03a7c72cddb5603dde3ea42c3",
  "data_sha256": "9f0bd17354f9935b84e35d8a3636a767875ea9cc373324f86283ef6d01c4a88f",
  "kind": "orders_morning",
  "mode": "paper",
- "morning_bound": false,
- "morning_generated_at": null,
- "morning_sha256": null,
- "morning_status": null,
- "observation_run_id": null,
+ "morning_bound": true,
+ "morning_generated_at": "2026-12-22T14:20:41.120848+00:00",
+ "morning_sha256": "23f8359e4bff386c754031cbd1563da0375300f983690becc79f09ec3fadef21",
+ "morning_status": "partial",
+ "observation_run_id": "51080491880",
  "orders_sha256": "7e8bc061c11366c4e6f92854973cd98e05d2df258d53af0e9107d152437aa924",
  "schema": "docs/operations/orders-schema.json#/$defs/orders_morning",
  "session": "2026-12-21",
- "status": "pending",
+ "status": "checked",
  "summary": {
   "cancel": 3,
   "go": 0,
@@ -23,9 +23,21 @@
  "tickets": [
   {
    "decision": "cancel",
-   "observed": null,
+   "observed": {
+    "ask": 104.88,
+    "bid": 69.25,
+    "price_checks": {
+     "ask": "above_limit",
+     "trade": "unknown"
+    },
+    "quote_at": "2026-12-22T14:19:58.647654+00:00",
+    "quote_status": "recent",
+    "trade_at": "2026-12-21T20:59:59.196726+00:00",
+    "trade_price": 90.705,
+    "trade_status": "stale"
+   },
    "reasons": [
-    "morning_check_pending"
+    "gap_above_limit"
    ],
    "symbol": "STN",
    "ticket_id": "2026-12-21:anticipation:STN",
@@ -34,9 +46,21 @@
   },
   {
    "decision": "cancel",
-   "observed": null,
+   "observed": {
+    "ask": 59.97,
+    "bid": 44.18,
+    "price_checks": {
+     "ask": "above_limit",
+     "trade": "unknown"
+    },
+    "quote_at": "2026-12-22T14:19:58.221305+00:00",
+    "quote_status": "recent",
+    "trade_at": "2026-12-21T20:59:59.914963+00:00",
+    "trade_price": 51.57,
+    "trade_status": "stale"
+   },
    "reasons": [
-    "morning_check_pending"
+    "gap_above_limit"
    ],
    "symbol": "YUMC",
    "ticket_id": "2026-12-21:anticipation:YUMC",
@@ -45,9 +69,21 @@
   },
   {
    "decision": "cancel",
-   "observed": null,
+   "observed": {
+    "ask": 59.07,
+    "bid": 53.2,
+    "price_checks": {
+     "ask": "above_limit",
+     "trade": "unknown"
+    },
+    "quote_at": "2026-12-22T14:19:58.250607+00:00",
+    "quote_status": "recent",
+    "trade_at": "2026-12-21T21:00:00.051133+00:00",
+    "trade_price": 56.26,
+    "trade_status": "stale"
+   },
    "reasons": [
-    "morning_check_pending"
+    "gap_above_limit"
    ],
    "symbol": "CART",
    "ticket_id": "2026-12-21:anticipation:CART",
