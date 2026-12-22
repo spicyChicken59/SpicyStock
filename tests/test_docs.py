@@ -716,9 +716,10 @@ def test_the_mail_names_the_day_two_line_only_when_it_is_not_the_limit():
 # Both read the committed docs/ for the page and its assets, which is their subject. The agent feed's own state on
 # main is not: the publisher builds and verifies the rest of the site over a feed problem (agent_files()), so a
 # feed problem on main must not turn every pull request red through these two. They collect it and hold the list.
-PAGE_ASSETS = ("index.html", "data.json", "reader.json", "picks.json", "morning.json", "brief.json",
-               "orders-morning.json", "feed.js", "feed.css",
+PAGE_ASSETS = ("index.html", "data.json", "picks.json", "feed.js", "feed.css",
                "design-system/sc.css", "design-system/sc-theme.js")
+#: the published records docs/feed.js reads
+FEED_RECORDS = ("reader.json", "data.json", "morning.json", "orders-morning.json", "brief.json")
 
 
 def gate_files(root: Path = ROOT) -> set:
@@ -738,7 +739,9 @@ def page_references(root: Path = ROOT) -> set:
 
 def test_the_publication_gate_fetches_every_asset_the_page_cannot_work_without():
     verified = gate_files()
-    for name in PAGE_ASSETS:
+    feed = (ROOT / "docs" / "feed.js").read_text()
+    assert set(re.findall(r"'([\w-]+\.json)'", feed)) == set(FEED_RECORDS)
+    for name in (*PAGE_ASSETS, *FEED_RECORDS):
         assert name in verified, f"publication never fetches {name}; readers could get a stale one"
 
 
