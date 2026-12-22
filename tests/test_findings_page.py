@@ -242,4 +242,5 @@ def test_the_publication_gate_fetches_both_study_files():
     # a feed problem on main is collected, as the publisher collects it: this holds the study's files
     files = publish_dashboard.public_files(ROOT, [])
     assert "historical-findings.json" in files and "historical-validation.json" in files
-    assert "app-findings.js" in files
+    # their reader is the earlier page, which the site's page names, so the gate fetches it too
+    assert "desk.html" in files and "app-findings.js" in INDEX
