@@ -66,7 +66,7 @@ async function server() {
       if ((await stat(file)).isDirectory()) file = path.join(file, 'index.html');
       let raw = await readFile(overrides[url.pathname] || file);
       // the shell names the deployed morning endpoint; an offline check never reads it
-      if (file === path.join(ROOT, 'docs', 'index.html')) raw = offline(raw.toString('utf8'));
+      if (file === path.join(ROOT, 'docs', 'desk.html')) raw = offline(raw.toString('utf8'));
       response.writeHead(200, { 'content-type': mime[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
       response.end(raw);
     } catch { response.writeHead(404); response.end('not found'); }
@@ -114,7 +114,7 @@ async function launch(browser, base, fixture, { width = 1280, theme = 'dark', ca
     window.__inspectionCopies = 0;
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => { window.__inspectionCopies++; } } });
   }, { now: fixture.now, dataUrl: canonical || !fixture.reader ? '/decision-publication.json' : null, theme });
-  await page.goto(base + '/docs/index.html#/explore/setting-up', { waitUntil: 'load' });
+  await page.goto(base + '/docs/desk.html#/explore/setting-up', { waitUntil: 'load' });
   await page.waitForFunction(() => document.documentElement.hasAttribute('data-ss-rendered') && SCStock.observations.facts().recordHash && !SCStock.observations.facts().pending);
   return { page, context, requests, errors, state };
 }
@@ -242,7 +242,7 @@ async function revealCases(browser, base) {
       const second = await context.newPage();
       second.on('pageerror', error => secondErrors.push(error.message));
       await second.addInitScript(now => { window.SCStock = { now }; }, fixture.now);
-      await second.goto(base + '/docs/index.html' + route, { waitUntil: 'load' });
+      await second.goto(base + '/docs/desk.html' + route, { waitUntil: 'load' });
       await second.waitForFunction(() => window.SCStock?.model && SCStock.observations.facts().recordHash && !SCStock.observations.facts().pending);
       const removed = await second.evaluate(ticker => {
         const saved = SCStock.follow.list().find(row => row.ticker === ticker);

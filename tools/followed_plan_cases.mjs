@@ -86,7 +86,7 @@ export async function checkFollowedPlan({browser, base, data, open, check, eq, s
   // this tab's plan selection; a stale edit cannot resurrect a removed item.
   const tab = await app.context.newPage();
   await tab.addInitScript(() => {window.SCStock = {dataUrl:'/tests/fixtures/page/full.json', now:'2026-09-10T22:31:00Z'};});
-  await tab.goto(base + '/docs/index.html'); await tab.waitForFunction(() => document.documentElement.dataset.ssRendered);
+  await tab.goto(base + '/docs/desk.html'); await tab.waitForFunction(() => document.documentElement.dataset.ssRendered);
   await Promise.all([
     page.evaluate(id => SCStock.follow.commit('setShares', id, 8), id),
     tab.evaluate(id => SCStock.follow.commit('setAnnotation', id, 'amount', '88.88'), id)

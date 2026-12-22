@@ -35,7 +35,9 @@ the place a trade is decided. The layers:
    (`docs/brief.json`, `docs/brief.md`): the model tickets, the candidates as
    research rows, the market gate rule by rule, the event registry's age, the
    model's own record, and a fixed list of what none of it establishes. It
-   keeps My setups: saving a setup and watching it change over days. It
+   keeps My setups: saving a setup and watching it change over days (since
+   22 December 2026 on `docs/desk.html` only: the site's page is the one-screen
+   Signal & Health Feed, and Mo keeps his watchlists in DeepVue). It
    recommends nothing to buy and reads no account.
 2. **An outside analyst** (a bot such as Grok or Muse, run by Mo) takes the
    brief, researches the candidates, looks at Mo's Fidelity account, sizes

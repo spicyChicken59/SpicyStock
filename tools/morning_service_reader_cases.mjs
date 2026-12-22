@@ -18,7 +18,7 @@ const CLOCK_LEAD_MS = 60000;
 
 export async function checkMorningServiceReader({ browser, base, open, check, eq, shotsDir }) {
   console.log('-- optional morning receipt service: fixed private-free reads and bounded polling');
-  const html = await readFile(path.join(ROOT, 'docs/index.html'), 'utf8');
+  const html = await readFile(path.join(ROOT, 'docs/desk.html'), 'utf8');
   const raw = await readFile(path.join(ROOT, 'tests/fixtures/morning/full-publication.json'), 'utf8');
   const redRaw = await readFile(path.join(ROOT, 'tests/fixtures/morning/red-publication.json'), 'utf8');
   const observed = JSON.parse(await readFile(path.join(ROOT, 'tests/fixtures/morning/observed.json')));
@@ -64,7 +64,7 @@ export async function checkMorningServiceReader({ browser, base, open, check, eq
             return fetch.apply(this, arguments);
           };
         });
-        await page.route('**/docs/index.html', route => route.fulfill({ contentType: 'text/html', body: withEndpoint(html, endpoint) }));
+        await page.route('**/docs/desk.html', route => route.fulfill({ contentType: 'text/html', body: withEndpoint(html, endpoint) }));
         await page.route('**/service-publication.json', route => route.fulfill({ contentType: 'application/json', body: options.raw || raw }));
         if (options.projected) {
           // The production load: the compact reader and its sidecar, never the canonical record.

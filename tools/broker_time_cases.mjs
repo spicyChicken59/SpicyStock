@@ -299,7 +299,7 @@ export async function checkBrokerTime({ browser, base, open, check, eq, shotsDir
         other.on('request', request => otherRequests.push([request.url(), request.method(), request.postData()]));
         await other.addInitScript(dataUrl => { window.SCStock = { dataUrl }; }, '/' + SOURCE + '/publication.json');
         await other.route('**/morning.json', route => route.fulfill({ contentType: 'application/json', body: sidecar }));
-        await other.goto(base + '/docs/index.html', { waitUntil: 'load' });
+        await other.goto(base + '/docs/desk.html', { waitUntil: 'load' });
         await other.waitForFunction(() => document.documentElement.getAttribute('data-ss-rendered'));
         const changed = await other.evaluate(async key => {
           const item = SCStock.handoff.list()[0];

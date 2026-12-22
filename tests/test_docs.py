@@ -365,7 +365,7 @@ def test_the_method_file_names_every_module_that_holds_a_rule():
 def test_the_walkthroughs_evidence_line_is_the_method_files():
     """The one number the walkthrough's evidence paragraph carries is the
     study's sample, and knowledge/method.md is where it is sourced."""
-    page = (ROOT / "docs" / "index.html").read_text()
+    page = (ROOT / "docs" / "desk.html").read_text()
     assert "n = 10,947" in page and "n=10,947" in METHOD
     assert "gates remove the losing half" in page and "remove the losing half" in METHOD
 
@@ -716,10 +716,9 @@ def test_the_mail_names_the_day_two_line_only_when_it_is_not_the_limit():
 # Both read the committed docs/ for the page and its assets, which is their subject. The agent feed's own state on
 # main is not: the publisher builds and verifies the rest of the site over a feed problem (agent_files()), so a
 # feed problem on main must not turn every pull request red through these two. They collect it and hold the list.
-PAGE_ASSETS = ("index.html", "data.json", "picks.json",
-               "app.js", "app.css", "app-chart.js", "app-map.js", "app-follow.js",
-               "design-system/sc.css", "design-system/sc-charts.js",
-               "design-system/sc-theme.js", "design-system/sc-motion.js")
+PAGE_ASSETS = ("index.html", "data.json", "reader.json", "picks.json", "morning.json", "brief.json",
+               "orders-morning.json", "feed.js", "feed.css",
+               "design-system/sc.css", "design-system/sc-theme.js")
 
 
 def gate_files(root: Path = ROOT) -> set:
@@ -733,7 +732,7 @@ def page_references(root: Path = ROOT) -> set:
     """The local assets the page names, read a different way from the tool so the two cannot agree by sharing a
     parse."""
     page = (root / "docs" / "index.html").read_text()
-    return {token for token in re.findall(r"[\"']([\w./-]+\.(?:js|css|json|png|svg|ico))[\"']", page)
+    return {token for token in re.findall(r"[\"']([\w./-]+\.(?:js|css|json|png|svg|ico|html))[\"']", page)
             if "://" not in token and not token.startswith("/")}
 
 
@@ -741,6 +740,15 @@ def test_the_publication_gate_fetches_every_asset_the_page_cannot_work_without()
     verified = gate_files()
     for name in PAGE_ASSETS:
         assert name in verified, f"publication never fetches {name}; readers could get a stale one"
+
+
+def test_the_page_names_no_file_a_night_can_remove():
+    """The evening run removes strategy.html on a night it cannot write it, and
+    the gate refuses a page naming a file the checkout lacks, so the feed links
+    it from its script alone."""
+    from src import strategy_page
+    assert strategy_page.FILE not in page_references()
+    assert f"'{strategy_page.FILE}'" in (ROOT / "docs" / "feed.js").read_text()
 
 
 def test_the_publication_gate_covers_every_local_reference_the_page_makes():

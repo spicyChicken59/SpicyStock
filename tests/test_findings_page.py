@@ -22,7 +22,7 @@ MODULE = ROOT / "docs" / "app-findings.js"
 SOURCE = MODULE.read_text(encoding="utf-8")
 BODY = SOURCE.split("(function (w) {", 1)[1]
 APP = (ROOT / "docs" / "app.js").read_text(encoding="utf-8")
-INDEX = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+INDEX = (ROOT / "docs" / "desk.html").read_text(encoding="utf-8")
 CSS = (ROOT / "docs" / "app.css").read_text(encoding="utf-8")
 README = re.sub(r"\s+", " ", (ROOT / "README.md").read_text(encoding="utf-8"))
 

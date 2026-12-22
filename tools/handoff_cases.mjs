@@ -179,7 +179,7 @@ export async function checkHandoff({ browser, base, open, check, eq, shotsDir })
     await prepare(page); await page.locator('[data-handoff-report] > summary').click();
     await set(page, { submitted_quantity: '2', filled_quantity: '1', exited_quantity: '0' });
     const other = await context.newPage();
-    await other.goto(base + '/docs/index.html'); await other.waitForFunction(() => document.documentElement.getAttribute('data-ss-rendered'));
+    await other.goto(base + '/docs/desk.html'); await other.waitForFunction(() => document.documentElement.getAttribute('data-ss-rendered'));
     await other.evaluate(async () => { const item = SCStock.handoff.list()[0]; await SCStock.handoff.report(item.id, { ...item.report, submitted_quantity: '2', filled_quantity: '2', exited_quantity: '0' }, item.revision); });
     await page.waitForFunction(() => SCStock.handoff.list()[0].report.filled_quantity === 2);
     await page.waitForTimeout(100);

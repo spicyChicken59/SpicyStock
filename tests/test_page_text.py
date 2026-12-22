@@ -186,9 +186,9 @@ def test_the_record_archives_the_minute_bar_rule_the_record_view_names():
 
 # ---------------------------------------------------------------- the brief's links
 def test_the_footer_links_the_brief_at_run_time_and_the_shell_names_neither_file():
-    """The publication gate reads every href off docs/index.html and refuses a
+    """The publication gate reads every href off docs/desk.html and refuses a
     file the checkout lacks, so the pair is linked by the script alone."""
-    shell = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+    shell = (ROOT / "docs" / "desk.html").read_text(encoding="utf-8")
     assert "brief.md" not in shell and "brief.json" not in shell
     files = re.findall(r"\['([\w.]+)', '([^']+)'\]", re.search(r"const BRIEF_FILES = \[(.*?)\];", PAGE).group(1))
     assert files == [("brief.md", "analyst brief"), ("brief.json", "brief.json")]

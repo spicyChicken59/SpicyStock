@@ -344,12 +344,13 @@ evening run after the brief was added to SpicyStock, on or after
 
 ### 3.2 The page
 
-`https://spicychicken59.github.io/SpicyStock/` is the owner's view of the
-same record: Latest scan, My setups, Record, Market and Method. It needs a
-browser that runs scripts. Use it when you can, to look at a chart or to
-see what he sees. A stock's own view is
+`https://spicychicken59.github.io/SpicyStock/` is the owner's one-screen view of
+the same record: Market Breadth, 4% Bursts and Tight Anticipation. It needs a
+browser that runs scripts. Use it when you can, to see what he sees; it
+draws no charts. It opens with one stock's row marked at
 `https://spicychicken59.github.io/SpicyStock/#/explore/bursts/<TICKER>`
-(or `setting-up` in place of `bursts`). The page and the brief come from
+(or `setting-up` in place of `bursts`). A stock only the dollar scan found
+has no row there. The page and the brief come from
 the same record. If they disagree, say so and report it (section 15).
 
 ### 3.3 The morning receipt

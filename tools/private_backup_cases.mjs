@@ -294,7 +294,7 @@ export async function checkPrivateBackup({ browser, base, open, check, eq, shots
       try {
         const preview = await page.evaluate(raw => { const result = SCStock.handoff.previewBackup(raw); window.__backupCasPreview = result.preview; return { ok: result.ok }; }, mixedRaw);
         check('CAS: valid empty destination preview is available', preview.ok);
-        const peer = await context.newPage(); await peer.goto(base + '/docs/index.html'); await peer.waitForFunction(() => !!SCStock.handoff?.restoreBackup);
+        const peer = await context.newPage(); await peer.goto(base + '/docs/desk.html'); await peer.waitForFunction(() => !!SCStock.handoff?.restoreBackup);
         const peerResult = await peer.evaluate(async raw => { const p = SCStock.handoff.previewBackup(raw); return SCStock.handoff.restoreBackup(p.preview); }, originals[0]);
         check('CAS: real second browser tab restores under its lock', peerResult.ok);
         const prior = await stored(page);

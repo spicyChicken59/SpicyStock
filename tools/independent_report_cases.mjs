@@ -258,7 +258,7 @@ export async function checkIndependentReports({ browser, base, open, check, eq, 
       await field(page, 'average_price').fill('30.123456'); await field(page, 'average_price').focus();
       await page.evaluate(() => { window.__casDirty = document.querySelector('[data-handoff-field="average_price"]'); });
       const peer = await context.newPage();
-      await peer.goto(base + '/docs/index.html'); await peer.waitForFunction(() => SCStock.handoff?.list().length === 1);
+      await peer.goto(base + '/docs/desk.html'); await peer.waitForFunction(() => SCStock.handoff?.list().length === 1);
       const peerResult = await peer.evaluate(async id => { const item = SCStock.handoff.find(id); return SCStock.handoff.report(id, { ...item.report, average_price: '32.12' }, item.revision); }, item.id);
       check('CAS: actual second browser view saves the current revision', peerResult.ok);
       await save(page);

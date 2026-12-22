@@ -202,7 +202,7 @@ image keeps no proxy certificate.
    event restrictions survive. Never wipe or replace the database to clear a limit.
 5. Only after the real TLS route and browser behavior are verified, release its
    exact HTTPS URL ending `/morning.json` in the existing
-   `spicystock-morning-endpoint` meta tag in `docs/index.html`. Keep the tag empty
+   `spicystock-morning-endpoint` meta tag in `docs/desk.html`. Keep the tag empty
    until then. Every offline check serves a copy of the shell with the tag
    blanked (`tools/offline_shell.mjs`), so no check reads the live service in place
    of its fixtures; the page smoke holds the copy it serves to that. Use the normal reviewed Pages release and verify phone/desktop

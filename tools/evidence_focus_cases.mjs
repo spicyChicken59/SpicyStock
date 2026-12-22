@@ -202,8 +202,8 @@ if (process.argv.includes('--dom')) {
   const shell = JSON.parse(await readFile(path.join(ROOT, 'tests/fixtures/page/full.json')));
   let failures = 0;
   for (const width of [1440, 390]) for (const row of excerpt.bursts) {
-    const dom = new JSDOM(offline(await readFile(path.join(ROOT, 'docs/index.html'), 'utf8')), {
-      url: 'https://focus.test/docs/index.html#/explore/bursts/' + row.ticker,
+    const dom = new JSDOM(offline(await readFile(path.join(ROOT, 'docs/desk.html'), 'utf8')), {
+      url: 'https://focus.test/docs/desk.html#/explore/bursts/' + row.ticker,
       runScripts: 'outside-only', pretendToBeVisual: true, virtualConsole: new VirtualConsole()
     });
     const w = dom.window; w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder;

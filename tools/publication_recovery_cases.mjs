@@ -61,7 +61,7 @@ export async function checkPublicationRecovery({ browser, check, eq, shotsDir })
       const file = path.join(ROOT, decodeURIComponent(url.pathname));
       let body = await readFile(override || file);
       // the shell names the deployed morning endpoint; this suite reads its own fixture receipt
-      if (file === path.join(ROOT, 'docs', 'index.html')) body = offline(body.toString('utf8'));
+      if (file === path.join(ROOT, 'docs', 'desk.html')) body = offline(body.toString('utf8'));
       res.writeHead(200, { 'content-type': mime[path.extname(file)] || 'application/octet-stream' }); res.end(body);
     } catch { res.writeHead(404); res.end('not found'); }
   });
@@ -89,7 +89,7 @@ export async function checkPublicationRecovery({ browser, check, eq, shotsDir })
       if (storageMode === 'no-locks') Object.defineProperty(navigator, 'locks', { value: undefined });
     }, { source, seed: options.seed, storageMode: options.storageMode });
     if (options.beforeLoad) await options.beforeLoad(page, source);
-    await page.goto(base + '/docs/index.html#/explore/setting-up/COIL', { waitUntil: 'domcontentloaded' });
+    await page.goto(base + '/docs/desk.html#/explore/setting-up/COIL', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => !!document.querySelector('#check-updates') && !document.querySelector('#morning-open').disabled);
     return { page, context, control, source, errors: () => {
       let budget = expected.length;

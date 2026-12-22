@@ -173,7 +173,7 @@ export async function checkStockFinder({ browser, base, open, check, eq, shotsDi
     const second = await context.newPage(), secondErrors = [];
     second.on('pageerror', error => secondErrors.push(error.message));
     await second.addInitScript(({ dataUrl, now }) => { window.SCStock = { dataUrl, now }; }, { dataUrl: FIXTURE, now: NOW });
-    await second.goto(base + '/docs/index.html#/explore/setting-up/' + coil.ticker, { waitUntil: 'load' }); await rendered(second);
+    await second.goto(base + '/docs/desk.html#/explore/setting-up/' + coil.ticker, { waitUntil: 'load' }); await rendered(second);
     const removed = await second.evaluate(async ticker => {
       const saved = SCStock.follow.list().find(row => row.ticker === ticker);
       return saved ? SCStock.follow.remove(saved.id) : { ok: false, error: 'Fixture setup not found in shared store.' };
@@ -198,16 +198,16 @@ export async function checkStockFinder({ browser, base, open, check, eq, shotsDi
 
   // A cached shell can predate this optional shortcut while requesting newer
   // JavaScript. Removing only the shortcut must not break the existing reader.
-  const olderShell = offline(await readFile(path.join(ROOT, 'docs/index.html'), 'utf8'))
+  const olderShell = offline(await readFile(path.join(ROOT, 'docs/desk.html'), 'utf8'))
     .replace(/<button[^>]*id="find-stock"[^>]*>Find a stock<\/button>/, '');
   const oldContext = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
   try {
     const page = await oldContext.newPage(), errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await restrict(oldContext, base, (route, url) => url.pathname === '/docs/index.html'
+    await restrict(oldContext, base, (route, url) => url.pathname === '/docs/desk.html'
       ? route.fulfill({ contentType: 'text/html', body: olderShell }) : route.continue());
     await page.addInitScript(({ dataUrl, now }) => { window.SCStock = { dataUrl, now }; }, { dataUrl: FIXTURE, now: NOW });
-    await page.goto(base + '/docs/index.html', { waitUntil: 'load' });
+    await page.goto(base + '/docs/desk.html', { waitUntil: 'load' });
     const usable = await page.waitForFunction(() => window.SCStock?.model && document.querySelector('#detail-h2'), null, { timeout: 5000 }).then(() => true, () => false);
     check('an older shell without optional finder still loads the stock reader', usable);
     eq('older-shell control actually excludes only the new finder', await page.locator('#find-stock').count(), 0);
@@ -241,7 +241,7 @@ export async function checkStockFinder({ browser, base, open, check, eq, shotsDi
     });
     await page.addInitScript(({ source, now }) => { window.SCStock = { dataUrl: source, now }; }, { source, now: NOW });
     try {
-      await page.goto(base + '/docs/index.html', { waitUntil: 'domcontentloaded' });
+      await page.goto(base + '/docs/desk.html', { waitUntil: 'domcontentloaded' });
       await page.waitForFunction(() => window.SCStock?.checkUpdates && !document.querySelector('#morning-open').disabled);
       await outcome(page, firstMode === 'hold' ? 'checking' : 'failed');
       check(firstMode + ': finder remains disabled before a usable publication', await page.locator('#find-stock').isDisabled());

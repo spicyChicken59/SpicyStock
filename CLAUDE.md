@@ -376,7 +376,7 @@ reaches zero settles there, and `record.r_multiple()` weights by quantity.
 The page and the mail say "open model plans" and "model allocation over
 configured sizing assumptions", never what the reader holds.
 
-The suite now collects 9247 tests, the chart check remains separate, and the page smoke walks twelve fixtures. Historical measurement: 1107 tests, the chart check, and the page smoke
+The suite now collects 9248 tests, the chart check remains separate, and the page smoke walks twelve fixtures. Historical measurement: 1107 tests, the chart check, and the page smoke
 over eleven fixtures walked through every view, stock, lens, search, the
 chooser and what its lens hides, the comparison and the pins a lens no
 longer shows, the map's own Compare column, the recorded evidence, the
@@ -16938,3 +16938,40 @@ ZIM draft" with the date.
 
 **Not claimable:** the hint on a real phone's font; that the ZIM deal is
 pending today.
+
+## Checkpoint, 22 Dec 2026 -- the site's page is one screen, the Signal & Health Feed
+
+**The owner's instruction.** Mo watches in DeepVue now. He asked for the
+GitHub Pages frontend as one fast screen: a health line, the Stockbee breadth
+panel, and two ticker tables with copy buttons, with My setups, the model
+outcomes, the walkthrough and the sizing tables gone from the main page. No
+JSON contract, scan rule or publish job was to move, and none did.
+
+**What it is.** `docs/index.html` with `docs/feed.js` and `docs/feed.css`
+(README, *The page*). It reads `reader.json` (falling back to `data.json`),
+`morning.json`, `orders-morning.json` and `brief.json`, uses each companion
+only when it names the record on screen, and computes nothing of the market.
+- The go or cancel is `orders-morning.json`'s; `morning.json` carries none.
+- A burst without a ticket has no levels in the record, so its trigger and
+  stop are the brief's research levels.
+- `#/explore/<stage>/<TICKER>` links in the brief and the agent feed mark that
+  row.
+- The page reads no Railway receipt: the static morning file only.
+
+**The earlier page moved, whole, to `docs/desk.html`.** Setups and trade
+reports saved in a browser (`spicystock:following:v1`,
+`spicystock:handoff:v1`) have no other reader or backup button. The feed links
+it only in a browser that holds some. Its modules, its suites and the tests
+that hold its words to `src/` are unchanged but for the file name. Deleting it
+is Mo's decision, after any backup he wants.
+
+**Two things the publication gate holds the page to.** It refuses HTML naming
+a file the checkout lacks, `./` included; and the evening run removes
+`strategy.html` on a night it cannot write it, so the page links that file
+from its script. It verifies `desk.html` itself but not that page's modules,
+which only `index.html` references would add.
+
+**Checks.** `tools/feed_cases.mjs`, the page smoke's `feed` suite: the
+committed files at 1280, 820, 390 and 320 px with no console error or warning,
+and fixture cases for tickets, copying, the morning states, the health flags,
+the light, links and missing files.

@@ -88,7 +88,46 @@ Record view replays those nights one at a time from
 builds from the committed evidence files and binds to their digests; the
 page prints its figures as the file writes them and adds no figure of its own.
 
-## What the page says
+## The page
+
+`docs/index.html` is one screen, the **Signal & Health Feed**, built to sit
+beside DeepVue. `docs/feed.js` draws it from the published files and computes
+nothing of the market. It has three blocks:
+
+1. **Health bar.** The run's status (`ok`, `degraded` or `partial`, opening to
+   its problem messages), when the evening record was published and when the
+   morning check ran (both Chicago time), the share of intended stocks with
+   usable bars, and the date of the Nasdaq listings. The date is amber when
+   the listings are one or two sessions older than the latest trading
+   session, and red from three. A record that is itself behind is flagged the
+   same way, after the evening's retry slot has passed.
+2. **Market breadth.** The GREEN, YELLOW or RED light, the go-live gate and
+   its conditions, and six counts from the record: stocks up 4%, stocks down
+   4%, the 5-day and 10-day ratios, stocks up 50% in a month, and the share
+   above the 40-day average.
+3. **Candidates.** Two tables. **4% Bursts** lists what the 4% scan found
+   (`scan` is `burst` or `both`) at $5 and up: A+ and A first, every grade on
+   request. **Tight Anticipation** lists `watchlist.top`, with the also-quiet
+   setups on request. Each row carries the ticker, the grade or setup, the
+   trigger, the stop's distance, the morning go or cancel, and why there is no
+   ticket or what to check. No share counts are shown. **Copy Tickers** copies
+   the rows a table is showing, comma-separated; **Copy All Feed Tickers**
+   copies both tables without repeats.
+
+It reads `reader.json` (the same record without its bar history, about a third
+of `data.json`'s download) and falls back to `data.json`. The morning go or
+cancel is `orders-morning.json`'s: `morning.json` carries the check's time and
+its quotes, never a decision. A burst without a ticket has no levels in the
+record, so its trigger and stop are the ones `brief.json` works out with the
+scanner's own rule; `>4%` means no stop fits inside the 4% line. Each of those
+files is used only when it names the record on screen. Links from the mail and
+the brief (`#/explore/bursts/<TICKER>`) mark that stock's row.
+
+The earlier page, described next, is `docs/desk.html`. Setups and trade
+reports saved in a browser can only be read there, so the feed's footer links
+it in a browser that holds some, and nowhere else.
+
+## What the earlier page says (`docs/desk.html`)
 
 **Morning desk.** The masthead's preparation button opens the published session's entry
 window in America/Chicago, publication and market state, separate reaction and
@@ -850,7 +889,7 @@ sort and expanded evidence; loading a new record replaces the old scan rows.
    screen), says a changed rules digest can reflect membership alone, says
    SpicyStock is a view and a daily output that places no order, and links
    the rule sheet (`knowledge/rules.md`). The footer links the analyst brief
-   (`brief.md`, `brief.json`) at run time; `docs/index.html` names neither
+   (`brief.md`, `brief.json`) at run time; `docs/desk.html` names neither
    file. The page does not ask whether they exist, so each link's title says
    it answers 404 until the first evening run that writes the pair, and on a
    night the pair could not be written. Nearby help opens on hover, keyboard focus or deliberate
@@ -1814,7 +1853,7 @@ receipt has been read.
 
 An optional deployment adapter reads one fixed public HTTPS `/morning.json`
 endpoint from the committed `spicystock-morning-endpoint` meta tag in
-`docs/index.html`. It names the Railway service,
+`docs/desk.html`. It names the Railway service,
 `https://spicystock-production.up.railway.app/morning.json` (deployed and read
 from outside on 31 October 2026; [the Railway runbook](docs/operations/morning-railway.md)
 records what was read); empty, the site reads the same-origin static file and
@@ -3838,7 +3877,8 @@ src/            history.py (public recovery and coverage)
                 brief.py (the analyst's daily brief: brief.json and brief.md, a function of the record's bytes, the pick ledger's bytes and the run's model-record block; no clock, no network)
                 model_record.py (a reading of the model's own record for the daily brief: tickets against distinct setups, the model account each ticket was sized against, a stop booked at the stop beside its close and its low; held to the scorecard's rows, changes nothing; python -m src.model_record --docs docs)
                 grader.py · reader_authority.py · reader_coverage.py · charts.py · record.py · report.py · event_risk.py · allocation.py · morning.py · morning_halts.py · morning_service.py · morning_service_worker.py · morning_service_journal.py · morning_service_report.py · morning_host.py · morning_host_wsgi.py · reader.py · issuer_evidence.py
-docs/           index.html · app.js · app.css · app-reading.js · app-method.js · app-chart.js · app-map.js · app-follow.js · app-findings.js · app-morning.js · app-cash-preview.js · app-handoff.js · app-handoff-ui.js · app-observations.js · app-reader.js · app-issuer-evidence.js · app-stop-research.js · app-research-observations.js · app-research-outcomes.js · design-system/
+docs/           index.html · feed.js · feed.css (the Signal & Health Feed, the site's page)
+                desk.html · app.js · app.css · app-reading.js · app-method.js · app-chart.js · app-map.js · app-follow.js · app-findings.js · app-morning.js · app-cash-preview.js · app-handoff.js · app-handoff-ui.js · app-observations.js · app-reader.js · app-issuer-evidence.js · app-stop-research.js · app-research-observations.js · app-research-outcomes.js · design-system/
                 data.json · picks.json (the record) · charts/ (gitignored)
                 reader.json · reader-observations/ (derived browser projection and deferred public history)
                 stop-research.json · stop-research/ (registered comparison and immutable cohorts)

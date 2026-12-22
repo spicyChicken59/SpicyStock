@@ -5,275 +5,46 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#111F31">
-<!-- Optional deployment-owned public HTTPS /morning.json endpoint. Empty keeps the static same-origin receipt. -->
-<meta name="spicystock-morning-endpoint" content="https://spicystock-production.up.railway.app/morning.json">
-<title>SpicyStock</title>
-<meta name="description" content="SpicyStock — the evening verdict for the next session's momentum plans: the market, the stocks setting up and the bursts, each with its annotated chart, its conditions and its conditional ticket.">
+<title>SpicyStock · Signal &amp; Health Feed</title>
+<meta name="description" content="SpicyStock's nightly feed on one screen: scan health, Stockbee market breadth, and the 4% burst and tight anticipation tickers, ready to paste into DeepVue.">
 <!-- SpicyChicken Design System · exact local snapshot recorded in design-system/provenance.json -->
 <link rel="icon" href="design-system/assets/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" href="design-system/assets/sc-avatar-tile.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="design-system/assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Instrument+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="design-system/sc.css">
+<link rel="stylesheet" href="feed.css">
 <script src="design-system/sc-theme.js"></script>
-<script src="design-system/sc-charts.js"></script>
-<script src="design-system/sc-motion.js" defer></script>
-<link rel="stylesheet" href="app.css">
-<script src="app-chart.js"></script>
-<script src="app-map.js"></script>
-<script src="app-follow.js"></script>
-<script src="app-reading.js"></script>
-<script src="app-method.js"></script>
-<script src="app-findings.js"></script>
-<script src="app-reader.js"></script>
-<script src="app-observations.js"></script>
-<script src="app-cash-preview.js"></script>
-<script src="app-handoff.js"></script>
-<script src="app-handoff-ui.js"></script>
-<script src="app-issuer-evidence.js"></script>
-<script src="app-research-observations.js"></script>
-<script src="app-stop-research.js"></script>
-<script src="app-research-outcomes.js"></script>
-<script src="app-morning.js"></script>
-<script src="app.js" defer></script>
+<script src="feed.js" defer></script>
 </head>
 <body>
-<a class="sc-skip" href="#main">Skip to content</a>
-<header class="sc-masthead ss-masthead">
-  <a class="sc-brand" href="#/explore">
+<header class="fd-head">
+  <a class="sc-brand" href="#">
     <img class="sc-mark" src="design-system/assets/sc-mark-color-dark.svg" alt="" width="342" height="405">
-    <span>
-      <span class="sc-brand__name">SpicyStock</span>
-      <span class="sc-brand__sub">momentum burst desk</span>
-    </span>
+    <span class="sc-brand__name">SpicyStock</span>
   </a>
-  <button type="button" class="sc-btn sc-btn--secondary sc-btn--sm ss-morning-open" id="morning-open" aria-haspopup="dialog" aria-controls="morning-desk" disabled>Morning desk</button>
-  <div class="sc-masthead__right ss-masthead__right">
-    <nav class="sc-nav ss-nav" id="nav" aria-label="Views">
-      <a href="#/explore" data-view="explore">Latest scan</a>
-      <a href="#/setups" data-view="setups">My setups</a>
-      <a href="#/record" data-view="record">Record</a>
-      <a href="#/market" data-view="market">Market</a>
-      <a href="#/method" data-view="method">Method</a>
-    </nav>
-    <span class="ss-status" id="status-slot" aria-live="polite"><span class="sc-chip sc-chip--neutral">loading</span></span>
-    <span class="sc-sep" aria-hidden="true"></span>
-    <div class="sc-theme-toggle" role="group" aria-label="Theme">
-      <button type="button" data-theme="dark">Dark</button>
-      <button type="button" data-theme="light">Light</button>
-      <button type="button" data-theme="auto">Auto</button>
-    </div>
-  </div>
+  <div class="fd-health" id="health" role="status" aria-label="Scan health"><span class="fd-health__item">Loading the latest scan…</span></div>
 </header>
-
-<dialog id="morning-desk"></dialog>
-<main class="sc-wrap sc-wrap--wide sc-page ss-page" id="main">
-  <div id="status-line" hidden></div>
-
-  <!-- 01 · Explore: the market in one line, then the stocks -->
-  <section class="ss-view" id="view-explore" data-view="explore" aria-labelledby="cover-h1">
-    <div class="ss-orientation" aria-label="About SpicyStock">
-      <p><strong>Review short-term momentum setups.</strong> First check market/data, then choose a stock: inspect evidence → conditional plan or wait.</p>
-      <p class="ss-orientation__boundary">Recorded snapshot, not live prices. SpicyStock places no trades and does not know your holdings.</p>
-      <button class="sc-btn sc-btn--secondary sc-btn--sm ss-stock-finder" type="button" id="find-stock" disabled aria-haspopup="dialog" aria-controls="chooser">Find a stock</button>
-    </div>
-    <div class="sc-card ss-market" id="market-bar">
-      <div class="ss-market__verdict">
-        <div class="sc-eyebrow" id="cover-eyebrow">spicystock · evening run</div>
-        <h1 class="ss-market__h1" id="cover-h1">Reading the published record…</h1>
-        <p class="ss-market__dek" id="cover-dek"></p>
-        <p class="ss-market__regime" id="cover-regime"></p>
-      </div>
-      <div class="ss-market__side">
-        <dl class="ss-market__facts" id="market-facts"></dl>
-        <div class="ss-market__foot">
-          <p class="ss-market__links" id="market-links"></p>
-          <div class="ss-refresh" id="market-refresh"></div>
-        </div>
-      </div>
-    </div>
-    <div id="demo-notice" hidden></div>
-    <section class="sc-card ss-decision-gates" id="decision-gates" aria-label="Decision gates"></section>
-
-    <div class="ss-band" id="stage-band">
-      <div class="ss-stages" id="stages" role="group" aria-label="Choose a stage"></div>
-      <div class="ss-lens" id="lens" role="group" aria-label="Narrow this stage"></div>
-    </div>
-
-    <div class="ss-tray" id="compare-tray" role="group" aria-label="Pinned for comparison" hidden></div>
-
-    <div class="ss-workspace" id="workspace">
-      <aside class="ss-picks" id="picks" aria-labelledby="picks-h2">
-        <div class="ss-picks__head">
-          <h2 class="sc-eyebrow ss-picks__title" id="picks-h2">stocks</h2>
-          <form class="ss-search" id="search-form" role="search">
-            <label class="sc-sr-only" for="search">Find a stock by ticker</label>
-            <input class="sc-input ss-search__input" id="search" type="search" list="ticker-options" placeholder="ticker" autocomplete="off" spellcheck="false" autocapitalize="characters">
-            <datalist id="ticker-options"></datalist>
-            <button class="sc-btn sc-btn--secondary sc-btn--sm" type="submit">Go</button>
-          </form>
-          <button class="sc-btn sc-btn--secondary sc-btn--sm ss-choose" type="button" id="choose-open" aria-haspopup="dialog" aria-controls="chooser">Choose stock</button>
-          <div class="sc-tabs ss-discover" id="discover" role="group" aria-label="Show the bursts as" hidden></div>
-          <div class="ss-updates" id="following-jump-box" hidden>
-            <a class="sc-link--quiet ss-follow-jump" id="following-jump" href="#following">Following · 0</a>
-            <span class="sc-hint ss-updates__line" id="following-updates" hidden></span>
-          </div>
-          <p class="sc-hint ss-picks__status" id="picks-status" role="status" aria-live="polite"></p>
-        </div>
-        <div class="ss-picks__list" id="pick-list" role="list" aria-label="Stocks in this stage"></div>
-      </aside>
-      <section class="ss-detail" id="detail" aria-labelledby="detail-h2" tabindex="-1"></section>
-    </div>
-
-    <details class="sc-disclosure ss-tickets" id="orders">
-      <summary id="orders-summary">Next-session tickets</summary>
-      <div class="ss-tickets__body">
-        <p class="ss-budget" id="budget"></p>
-        <div class="sc-table-scroll" id="orders-table"></div>
-      </div>
-    </details>
-
-    <details class="sc-disclosure ss-scan" id="scan">
-      <summary id="scan-summary">Everything the scan found</summary>
-      <div class="ss-scan__body">
-        <p class="sc-hint" id="scan-lede"></p>
-        <div id="scan-body"></div>
-      </div>
-    </details>
-
-  </section>
-
-  <section class="ss-view" id="view-setups" data-view="setups" aria-labelledby="following-h3" hidden>
-    <section class="sc-card ss-following" id="following" aria-labelledby="following-h3">
-      <div class="sc-card__head">
-        <div>
-          <h1 id="following-h3">My setups</h1>
-          <p class="sc-hint" id="following-hint">Saved in this browser only. Setups stay here when the scan changes. No cross-device sync. Published price movement is research, not personal P&amp;L.</p>
-          <div id="saved-help"></div>
-        </div>
-        <span id="following-count"></span>
-      </div>
-      <p class="sc-hint ss-following__status" id="following-status" role="status" aria-live="polite" hidden></p>
-      <details class="sc-disclosure ss-history" id="earlier-setups"><summary>Find earlier setup</summary><form id="history-search" class="ss-history__search"><label for="history-ticker">Ticker</label><input id="history-ticker" class="sc-input" type="search" placeholder="ATEC" maxlength="16" autocomplete="off" autocapitalize="characters"><button class="sc-btn sc-btn--secondary" type="submit">Find</button></form><p id="history-status" class="sc-hint" role="status"></p><div id="history-results"></div></details>
-      <div class="ss-following__list" id="following-list"></div>
-    </section>
-  </section>
-
-  <!-- 02 · Record: what the published model plans did, from bars alone -->
-  <section class="ss-view" id="view-record" data-view="record" aria-labelledby="record-h2" hidden>
-    <header class="sc-chapter">
-      <span class="sc-chapter__index" aria-hidden="true">02</span>
-      <div class="sc-chapter__body">
-        <h2 id="record-h2">Public-model outcomes</h2>
-        <p>What the published plans did, as a model from daily bars: a fill only at the next open inside the ticket (a first day the daily bar cannot place is read again from retained one-minute bars, where they exist), the published stop as one R, whole-share sales. A model fill at the open assumes the buy stop-limit was already resting at the broker before the open; for a burst ticket, whose buy stop is the last close, Fidelity’s acceptance of that order is unconfirmed, so a real entry may differ or not exist. An implementation of the method with explicit assumptions (the archived rules), not a brokerage record and not proof of an edge — the rules' record, not yours.</p>
-        <div id="outcome-help"></div>
-      </div>
-    </header>
-    <div class="sc-card" id="record-card"></div>
-    <div class="sc-card" id="hold" aria-labelledby="hold-h3">
-      <div class="sc-card__head">
-        <div>
-          <h3 id="hold-h3">Open model plans</h3>
-          <p class="sc-hint" id="hold-hint">Model plans from the last five sessions, walked from daily bars by the published ticket’s own rules. SpicyStock does not know what you hold: if you took a plan, this is what its rules say next; if you did not, ignore its row.</p>
-        </div>
-      </div>
-      <div id="hold-rows"></div>
-    </div>
-    <!-- research last: it loads when the view is first shown and grows, so nothing a link lands on sits under it -->
-    <section class="sc-card ss-study" id="historical-evidence" aria-label="Historical validation"></section>
-  </section>
-
-  <!-- 03 · Market: Bonde's Market Monitor in full -->
-  <section class="ss-view" id="view-market" data-view="market" aria-labelledby="breadth-h2" hidden>
-    <header class="sc-chapter">
-      <span class="sc-chapter__index" aria-hidden="true">03</span>
-      <div class="sc-chapter__body">
-        <h2 id="breadth-h2">What does the market filter permit?</h2>
-        <p>Recorded market participation across usable stock frames. This filter sets model sizing or refuses new longs; it cannot override a stock’s missing evidence, unavailable ticket or expired entry window.</p>
-      </div>
-    </header>
-    <dl class="sc-stat-strip sc-stat-strip--4 sc-stat-strip--instrument" id="breadth-deck" aria-label="Breadth for the measured session"></dl>
-    <aside class="sc-callout sc-callout--core ss-regime" id="regime"></aside>
-    <figure class="sc-card sc-evidence ss-breadth-chart" id="ratio-chart"></figure>
-    <div class="sc-grid sc-grid--3 ss-facts-grid" id="breadth-facts"></div>
-  </section>
-
-  <!-- 04 · Method: how to read the page, the run and its assumptions -->
-  <section class="ss-view" id="view-method" data-view="method" aria-labelledby="method-h2" hidden>
-    <header class="sc-chapter">
-      <span class="sc-chapter__index" aria-hidden="true">04</span>
-      <div class="sc-chapter__body">
-        <h2 id="method-h2">How to read SpicyStock</h2>
-        <p>Follow the report, interpret a local status, then inspect the recorded rules and sources.</p>
-      </div>
-    </header>
-    <button type="button" class="sc-btn sc-btn--secondary ss-method-return" id="method-return" hidden>Back to what I was reading</button>
-    <!-- the method itself, walked once over a synthetic series (docs/app-method.js); reads no record -->
-    <div class="sc-card ss-walk-card" id="walkthrough" aria-labelledby="walkthrough-h3">
-      <div class="sc-card__head"><div><h3 id="walkthrough-h3">The method, one burst at a time</h3><p class="sc-hint">Bonde’s momentum burst as SpicyStock runs it, on one synthetic series: a range-expansion day out of a quiet base, a plan written before the open, and a five-session hold with the exits decided in advance. Every step says whose number it is.</p></div></div>
-      <div id="walkthrough-mount"></div>
-      <dl class="ss-walk__marks" aria-label="Whose number is it">
-        <dt>B</dt><dd>Bonde’s own words or formula.</dd>
-        <dt>V</dt><dd>His 2018 video, one machine transcription, corroborated by an independent port.</dd>
-        <dt>P</dt><dd>This repo’s provisional proxy, with no source number behind it.</dd>
-        <dt>E</dt><dd>Third-party evidence.</dd>
-      </dl>
-      <details class="sc-disclosure" id="walkthrough-evidence"><summary>What the evidence says, and whose numbers these are</summary>
-        <div class="sc-card__body">
-          <p>Third-party evidence, none of it SpicyStock’s own. The one pre-registered test of mechanised 2LYNCH gates (n = 10,947) found that the gates remove the losing half and do not find the winning half; the raw 4% scan had no median edge at 20 days, and a burst day of 15% or more was its worst cell. Those 4% event studies are Fluxus-Trade-Lab’s. A separate backtest of a different setup, theStrat Lab’s of the nine-million-share episodic pivot, found negative expectancy without a hard low-of-day stop and a win rate that collapsed when the stop went to break-even on day 2. The plan’s caution against an early break-even stop is borrowed from that backtest and has not been measured on bursts. SpicyStock’s own record does not establish an edge: see Record.</p>
-          <p class="sc-hint">The bars are synthetic and the numbers are this build’s rules, each held to the module that reads it; the record on screen archives its own under the rules digest printed under Published run, and an older record keeps the rules it was made under. The example ticket and its replay are what the plan and record modules write for these bars, not an observed trade.</p>
-        </div>
-      </details>
-    </div>
-    <div class="sc-card" id="method-card" aria-labelledby="method-h3">
-      <div class="sc-card__head"><div><h3 id="method-h3">From discovery to a conditional plan</h3></div></div>
-      <div class="sc-doc sc-doc--flat" id="method-body"></div>
-      <details class="sc-disclosure" id="cover-record"><summary>Original scan summary and coverage</summary><div class="sc-card__body"><p id="cover-original"></p><p id="cover-coverage"></p></div></details>
-      <div class="ss-method-topics" id="method-topics"></div>
-    </div>
-    <div class="sc-card" id="run-details" aria-labelledby="run-h3">
-      <div class="sc-card__head"><div><h3 id="run-h3">Published run</h3><p class="sc-hint">Coverage, grading and delivery, as the run recorded them.</p></div></div>
-      <dl class="sc-stat-strip sc-stat-strip--instrument ss-strip" id="run-strip" aria-label="Published run"></dl>
-      <ul class="ss-notes" id="run-meta"></ul>
-    </div>
-    <div class="sc-card" id="account-card" aria-labelledby="account-h3">
-      <div class="sc-card__head"><div><h3 id="account-h3">The configured sizing assumptions</h3><p class="sc-hint">Not a balance, settled cash or buying power: the inputs every plan is sized from.</p></div></div>
-      <ul class="ss-notes" id="account-notes"></ul>
-    </div>
-  </section>
-
-  <!-- the one next action, whatever the view -->
-  <section class="sc-callout sc-callout--spice ss-next" id="next" aria-label="Next action">
-    <div class="sc-callout__label">next</div>
-    <h3 id="next-h3">Reading the published record…</h3>
-    <p id="next-p"></p>
-  </section>
+<main class="fd-main">
+  <h1 class="sc-sr-only">SpicyStock Signal &amp; Health Feed</h1>
+  <section class="sc-card fd-breadth" id="breadth" aria-label="Market Breadth" hidden></section>
+  <div class="fd-feedbar" id="feedbar" hidden>
+    <p class="fd-note" id="note" role="status" aria-live="polite"></p>
+    <button type="button" class="sc-btn sc-btn--primary" id="copy-all">Copy All Feed Tickers</button>
+  </div>
+  <section class="sc-card fd-feed" id="bursts" aria-label="4% Bursts" hidden></section>
+  <section class="sc-card fd-feed" id="tight" aria-label="Tight Anticipation" hidden></section>
 </main>
-
-<dialog class="ss-chooser" id="chooser" aria-labelledby="chooser-h2">
-  <form method="dialog" class="ss-chooser__form">
-    <div class="ss-chooser__head">
-      <h2 id="chooser-h2">Choose a stock</h2>
-      <button class="sc-btn sc-btn--ghost sc-btn--sm" type="submit" value="cancel" id="chooser-close">Close</button>
-    </div>
-    <label class="sc-sr-only" for="chooser-search">Filter by ticker</label>
-    <input class="sc-input ss-chooser__search" id="chooser-search" type="search" placeholder="type a ticker" autocomplete="off" spellcheck="false" autocapitalize="characters">
-    <p class="sc-hint" id="chooser-status" role="status" aria-live="polite"></p>
-    <div class="ss-chooser__list" id="chooser-list" role="group" aria-label="Every stock in this record"></div>
-  </form>
-</dialog>
-
-<dialog class="ss-compare" id="compare" aria-labelledby="compare-h2"></dialog>
-<dialog class="ss-saved" id="saved" aria-labelledby="saved-h2"></dialog>
-
-<footer class="sc-foot">
-  <span id="foot-line">SpicyStock · paper prices, one venue's prints, no slippage · not investment advice</span>
-  <a class="sc-watermark" href="https://github.com/spicyChicken59" rel="author">
-    <img class="sc-mark" src="design-system/assets/sc-mark-mono-cream.svg" alt="" width="342" height="405">
-    <span class="sc-watermark__name">SpicyChicken</span>
-  </a>
+<footer class="fd-foot">
+  <span>Paper only · not investment advice</span>
+  <a id="rules-link">Rules</a>
+  <a href="desk.html" id="desk-link" hidden>Your saved records</a>
+  <span class="sc-theme-toggle" role="group" aria-label="Theme">
+    <button type="button" data-theme="dark">Dark</button>
+    <button type="button" data-theme="light">Light</button>
+    <button type="button" data-theme="auto">Auto</button>
+  </span>
 </footer>
 </body>
 </html>

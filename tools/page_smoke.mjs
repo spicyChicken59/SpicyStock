@@ -1,6 +1,8 @@
 #!/usr/bin/env node
-/* Open docs/index.html against every fixture the pipeline generated and read
-   the page back through a real browser: the status chip, the market bar,
+/* The site's page is docs/index.html, checked by the `feed` suite
+   (feed_cases.mjs). The rest opens the earlier page, docs/desk.html, against
+   every fixture the pipeline generated and reads
+   it back through a real browser: the status chip, the market bar,
    the two stages and their stocks, the chosen stock's chart, decision
    summary, conditions, plan and ticket, the open model plans, the
    scorecard, the tickets and the scan disclosures, the next-action box --
@@ -18,6 +20,7 @@
    Needs playwright (npm install --no-save playwright) and its chromium. */
 import { createServer } from 'node:http';
 import { offline } from './offline_shell.mjs';
+import { checkFeed } from './feed_cases.mjs';
 import { checkActionability } from './actionability_cases.mjs';
 import { checkEvidenceFocus } from './evidence_focus_cases.mjs';
 import { checkReading } from './reading_cases.mjs';
@@ -203,7 +206,7 @@ const TRADE_GRADES = ['A+', 'A'];   // the grades the run gives an order (pipeli
 const args = process.argv.slice(2);
 const shotsDir = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : null;
 // --only <name[,name]> runs just those suites (variant names, or lens/compare/
-// evidence/map/reach/mobile/modes/following/through/session/refresh/volume/mapscale/ticket/states/walkthrough/findings/funnel/stock-finder/earnings/admission/page-text/strategy). It is for
+// evidence/map/reach/mobile/modes/following/through/session/refresh/volume/mapscale/ticket/states/walkthrough/findings/funnel/stock-finder/earnings/admission/page-text/strategy/feed). It is for
 // judging a mutant in a minute; CI and the milestone gate run everything.
 const only = args.includes('--only') ? String(args[args.indexOf('--only') + 1] || '').split(',').filter(Boolean) : null;
 const runs = (name) => !only || only.includes(name);
@@ -244,10 +247,10 @@ async function serve() {
         : url.pathname === '/docs/app-observations.js' ? process.env.SCSTOCK_OBSERVATIONS
         : url.pathname === '/docs/app-findings.js' ? process.env.SCSTOCK_FINDINGS
         : url.pathname === '/docs/app-chart.js' ? process.env.SCSTOCK_CHART
-        : url.pathname === '/docs/index.html' ? process.env.SCSTOCK_INDEX : null;
+        : url.pathname === '/docs/desk.html' ? process.env.SCSTOCK_INDEX : null;
       let body = await readFile(override || file);
       // the shell names the deployed morning endpoint; an offline check never reads it
-      if (file === path.join(ROOT, 'docs', 'index.html')) body = offline(body.toString('utf8'));
+      if (file === path.join(ROOT, 'docs', 'desk.html')) body = offline(body.toString('utf8'));
       res.writeHead(200, { 'content-type': MIME[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
       res.end(body);
     } catch (e) {
@@ -287,7 +290,7 @@ async function open(browser, base, dataUrl, now, width, opts) {
     if (lens || sort) try { localStorage.setItem('spicystock:lens:v1', JSON.stringify({ bursts: lens || null, 'setting-up': lens || null, sort: sort || null })); } catch (e) { /* no storage */ }
   }, { dataUrl, now, theme: opts.theme, lens: opts.lens || null, sort: opts.sort || null });
   if (opts.beforeLoad) await opts.beforeLoad(page, context);
-  await page.goto(base + '/docs/index.html' + (opts.hash || ''), { waitUntil: 'load' });
+  await page.goto(base + '/docs/desk.html' + (opts.hash || ''), { waitUntil: 'load' });
   await page.waitForFunction(() => document.documentElement.getAttribute('data-ss-rendered'), null, { timeout: 15000 });
   await page.waitForTimeout(250);
   return { context, page, errors: new Proxy(errors, { get(target, prop) { return prop === 'length' || typeof target[prop] !== 'function' ? settle(target, aborted)[prop] : target[prop].bind(settle(target, aborted)); } }), aborted };
@@ -2086,7 +2089,7 @@ async function checkFollowStates(browser, base, full, next) {
   a.on('pageerror', (e) => twoErrors.push('a: ' + e.message));
   b.on('pageerror', (e) => twoErrors.push('b: ' + e.message));
   for (const p of [a, b]) {
-    await p.goto(base + `/docs/index.html#/explore/bursts/${trade}`, { waitUntil: 'load' });
+    await p.goto(base + `/docs/desk.html#/explore/bursts/${trade}`, { waitUntil: 'load' });
     await p.waitForFunction(() => document.documentElement.getAttribute('data-ss-rendered'));
   }
   await a.click('#detail .ss-follow button[data-follow-action="add"]');
@@ -2895,7 +2898,7 @@ async function checkLens(browser, base, data) {
     // query makes it a real navigation (a goto that moves only the fragment is
     // a same-document one, and nothing re-runs)
     await o.page.addInitScript((u) => { window.SCStock = { dataUrl: u, now: '2026-09-11T22:31:00Z' }; }, p2);
-    await o.page.goto(base + `/docs/index.html?night=2#/explore/bursts/${t}`, { waitUntil: 'load' });
+    await o.page.goto(base + `/docs/desk.html?night=2#/explore/bursts/${t}`, { waitUntil: 'load' });
     await o.page.waitForFunction(() => document.documentElement.getAttribute('data-ss-rendered'));
     await o.page.waitForTimeout(400);
     eq('the page is on the next night', await o.page.evaluate(() => window.SCStock.data.run.session), next);
@@ -4671,10 +4674,10 @@ async function main() {
   const { server, base } = await serve();
   const browser = await chromium.launch();
   try {
-    // the committed shell names the deployed morning endpoint (docs/index.html);
+    // the committed shell names the deployed morning endpoint (docs/desk.html);
     // the copy this server serves names none: the tag blanked, or absent from a
     // shell that predates it (historical_journeys --baseline serves one)
-    const shell = await (await fetch(base + '/docs/index.html')).text();
+    const shell = await (await fetch(base + '/docs/desk.html')).text();
     check('the served page shell names no live morning endpoint', !/<meta name="spicystock-morning-endpoint" content="[^"]+"/.test(shell),
       (shell.match(/<meta name="spicystock-morning-endpoint"[^>]*>/) || ['no endpoint tag'])[0]);
     let full = JSON.parse(await readFile(path.join(FIXTURES, 'full.json'), 'utf8'));
@@ -4754,6 +4757,7 @@ async function main() {
       if (runs('earnings')) await checkEarnings({ browser, base, open, check, eq, shotsDir });
       if (runs('stock-finder')) await checkStockFinder({ browser, base, open, check, eq, shotsDir });
       if (runs('admission')) await checkAdmission({ browser, base, open, check, eq, shotsDir });
+      if (runs('feed')) await checkFeed({ browser, base, check, eq, shotsDir });
       if (runs('strategy')) await checkStrategyPage({ browser, base, check, eq, shotsDir });
       // --only page-text:veto (or :method, :market, :detail, :deals, :record) runs one part of it
       if (runs('page-text') || pageTextParts.length) await checkPageText({ browser, base, open, check, eq, shotsDir, parts: runs('page-text') ? null : pageTextParts });

@@ -1,5 +1,5 @@
 /* The committed page shell names the deployed morning receipt endpoint (the
-   `spicystock-morning-endpoint` meta tag in docs/index.html). An offline check
+   `spicystock-morning-endpoint` meta tag in docs/desk.html). An offline check
    reads a copy of the shell with that endpoint blanked, so no check depends on
    the live service or reads it in place of its fixtures; the one suite that
    tests the endpoint (morning_service_reader_cases.mjs) sets its own. */

@@ -37,7 +37,7 @@ async function loadChromium() {
   return null;
 }
 
-const shell = await readFile(path.join(ROOT, 'docs/index.html'), 'utf8');
+const shell = await readFile(path.join(ROOT, 'docs/desk.html'), 'utf8');
 const tag = shell.match(/<meta name="spicystock-morning-endpoint" content="([^"]*)">/);
 if (!tag || !tag[1]) { console.log('the committed shell names no morning endpoint; nothing to read'); process.exit(2); }
 const endpoint = tag[1];
