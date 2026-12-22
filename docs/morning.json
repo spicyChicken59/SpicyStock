@@ -1,21 +1,21 @@
 {
   "schema_version": 1,
-  "collection_started_at": "2026-12-21T14:20:38.980703+00:00",
-  "generated_at": "2026-12-21T14:20:42.483012+00:00",
-  "expires_at": "2026-12-21T14:25:42.483012+00:00",
-  "observation_run_id": "50820718668",
-  "previous_observation_sha256": "190dba86de09ca469101ae715b2ed7b99bd4af3d7e4045158fafdb5ecfc468c5",
+  "collection_started_at": "2026-12-22T14:20:39.511862+00:00",
+  "generated_at": "2026-12-22T14:20:41.120848+00:00",
+  "expires_at": "2026-12-22T14:25:41.120848+00:00",
+  "observation_run_id": "51080491880",
+  "previous_observation_sha256": "31c1f5e0e7d7292bc42778e3665c28f290bb31dfb6d3e3579bded904b74c4858",
   "dry_run": false,
   "publication": {
-    "data_sha256": "3c46429ee7979e5148aad1be1ffa5e7231f43f80af412d3199f87b17208489b3",
-    "context_sha256": "2d433e040941dcc2013147556ca4853f7b23499cc4a6f5e80925bc1f3e1faf12",
-    "run_id": "50409321483",
+    "data_sha256": "9f0bd17354f9935b84e35d8a3636a767875ea9cc373324f86283ef6d01c4a88f",
+    "context_sha256": "2815ae73a5ebbd3be55585eea67f4620d832106f0aea91042fbc7f685eea5563",
+    "run_id": "50923842147",
     "rules_version": "6297a0070471",
-    "measured_session": "2026-12-18",
-    "applicable_session": "2026-12-21",
-    "published_at": "2026-12-18T23:20:39.932023+00:00",
+    "measured_session": "2026-12-21",
+    "applicable_session": "2026-12-22",
+    "published_at": "2026-12-21T23:20:33.010070+00:00",
     "reader_projection_version": 1,
-    "reader_sha256": "5f1f16fd6607bf06a0cd9abeda12619aab9875b84b52d2a37532eb37d46f173d"
+    "reader_sha256": "4e25704a0484cb2acee135eba86a01f4d746db3bfe193813353c3a116a5b8366"
   },
   "policy": {
     "version": 1,
@@ -89,7 +89,7 @@
       "feed": "iex",
       "scope": "single_venue",
       "entitlement": "request_succeeded",
-      "checked_at": "2026-12-21T14:20:41.984655+00:00",
+      "checked_at": "2026-12-22T14:20:40.968022+00:00",
       "error_kind": null,
       "minimum_delay_seconds": 0
     },
@@ -98,7 +98,7 @@
       "feed": "delayed_sip",
       "scope": "consolidated_delayed",
       "entitlement": "request_succeeded",
-      "checked_at": "2026-12-21T14:20:42.059004+00:00",
+      "checked_at": "2026-12-22T14:20:40.996421+00:00",
       "error_kind": null,
       "minimum_delay_seconds": 900
     }
@@ -109,15 +109,15 @@
       "source_url": "https://www.nasdaqtrader.com/rss.aspx?feed=tradehalts",
       "scope": "Nasdaq and other exchange-listed securities reported in this RSS snapshot; absence is not clearance.",
       "status": "fresh",
-      "checked_at": "2026-12-21T14:20:42.467440Z",
-      "fetched_at": "2026-12-21T14:20:42.467376Z",
-      "source_published_at": "2026-12-21T14:20:18Z",
-      "expires_at": "2026-12-21T14:23:18Z",
-      "source_sha256": "b6bb7cbd6de81f322fcbd8dc8a7fce819ace034d3d5829588229b6adc45b37e1",
-      "http_date": "Mon, 21 Dec 2026 14:20:41 GMT",
-      "item_count": 31,
-      "source_age_seconds": 24.46744,
-      "receipt_age_seconds": 6.4e-05,
+      "checked_at": "2026-12-22T14:20:41.106755Z",
+      "fetched_at": "2026-12-22T14:20:41.106706Z",
+      "source_published_at": "2026-12-22T14:20:29Z",
+      "expires_at": "2026-12-22T14:23:29Z",
+      "source_sha256": "dd4926d33b5dc4cc610f333caabdd086019086446350bb2e6a55b7d2d7bc7c9d",
+      "http_date": "Tue, 22 Dec 2026 14:20:40 GMT",
+      "item_count": 21,
+      "source_age_seconds": 12.106755,
+      "receipt_age_seconds": 4.9e-05,
       "reason": "Snapshot retrieved; unmatched names are not cleared."
     },
     "issuer_news": {
@@ -134,33 +134,33 @@
   "corporate_resolutions": [],
   "rows": [
     {
-      "ticker": "RYTM",
+      "ticker": "STN",
       "kind": "anticipation",
-      "evidence_id": "dab3dfa0017453b6d2b0503d4063d1b3bc36df19f58eab2a7490cc7e1a936a6d",
-      "plan_sha256": "340264e8b0dfdab64b1ccfdb1f1b5fdd41e8d76a1bcd94718445934116135546",
+      "evidence_id": "44ec1e6500faa7265b5b1870760f51f9e6ca2416fb3bfb44442dae600444873e",
+      "plan_sha256": "75754c9f6503fec569ab37945ec6049fc80bf1f36f9fa85d0b80e6d92aa58666",
       "levels": {
-        "trigger": 129.13,
-        "limit": 130.42,
-        "stop": 127.41,
-        "entry_low": 129.13,
+        "trigger": 91.31,
+        "limit": 92.22,
+        "stop": 88.56,
+        "entry_low": 91.31,
         "day2_spent_above": null
       },
       "trade": {
         "status": "stale",
-        "timestamp": "2026-12-18T20:59:51.384547+00:00",
-        "age_seconds": 235251.098465,
-        "price": 127.55,
+        "timestamp": "2026-12-21T20:59:59.196726+00:00",
+        "age_seconds": 62441.924122,
+        "price": 90.705,
         "exchange": "V",
         "conditions": [
-          "@"
+          " "
         ]
       },
       "quote": {
         "status": "recent",
-        "timestamp": "2026-12-21T14:19:58.957345+00:00",
-        "age_seconds": 43.525667,
-        "bid": 109.77,
-        "ask": 145.64,
+        "timestamp": "2026-12-22T14:19:58.647654+00:00",
+        "age_seconds": 42.473194,
+        "bid": 69.25,
+        "ask": 104.88,
         "bid_size": 100.0,
         "ask_size": 100.0,
         "bid_exchange": "V",
@@ -168,8 +168,8 @@
         "conditions": [
           "R"
         ],
-        "spread_usd": 35.87,
-        "spread_pct": 28.08817196
+        "spread_usd": 35.63,
+        "spread_pct": 40.923448
       },
       "price_checks": {
         "trade": "unknown",
@@ -177,12 +177,12 @@
       },
       "delayed_volume": {
         "status": "prior_session",
-        "daily_timestamp": "2026-12-18T05:00:00+00:00",
-        "previous_timestamp": "2026-12-17T05:00:00+00:00",
-        "latest_trade_timestamp": "2026-12-21T13:31:40.019405+00:00",
-        "session": "2026-12-18",
-        "partial_volume": 2341277.0,
-        "previous_volume": 2060938.0,
+        "daily_timestamp": "2026-12-21T05:00:00+00:00",
+        "previous_timestamp": "2026-12-18T05:00:00+00:00",
+        "latest_trade_timestamp": "2026-12-22T00:00:00.001510+00:00",
+        "session": "2026-12-21",
+        "partial_volume": 169832.0,
+        "previous_volume": 291862.0,
         "comparison": "unknown",
         "data_through": null
       },
@@ -201,8 +201,8 @@
           "coverage": "manual_known_events_only",
           "registry_sha256": "66926faa7715277d1103c79a8225e1ec8fcc0e643b9b7c5da7f890cc949a0660",
           "registry_reviewed_on": "2026-11-25",
-          "session": "2026-12-21",
-          "symbol": "RYTM",
+          "session": "2026-12-22",
+          "symbol": "STN",
           "blocked": false,
           "status": "not_in_registry",
           "reason": "No applicable entry in the manual event registry; live news and other corporate events have not been cleared.",
@@ -212,33 +212,33 @@
       }
     },
     {
-      "ticker": "PERI",
+      "ticker": "YUMC",
       "kind": "anticipation",
-      "evidence_id": "00d9e0572250a39fbebb38a17d2af65c836d76ba1a94f60fcef6bd44f2cd1e32",
-      "plan_sha256": "c70303f56c978982f8e83c7e25dd9650f1c8c5ff48b877c5afce41b98e3ea541",
+      "evidence_id": "3f63c1e8cb5630a9634e88cadbef7fd07b71682fc2bb3987f54c3cdd065e547b",
+      "plan_sha256": "3b6b62096337d6f47bf491d6b038a30f6edf2a9273db3a526fb61b0054817c8f",
       "levels": {
-        "trigger": 11.72,
-        "limit": 11.84,
-        "stop": 11.59,
-        "entry_low": 11.72,
+        "trigger": 52.61,
+        "limit": 53.14,
+        "stop": 51.21,
+        "entry_low": 52.61,
         "day2_spent_above": null
       },
       "trade": {
         "status": "stale",
-        "timestamp": "2026-12-18T20:59:42.708041+00:00",
-        "age_seconds": 235259.774971,
-        "price": 11.65,
+        "timestamp": "2026-12-21T20:59:59.914963+00:00",
+        "age_seconds": 62441.205885,
+        "price": 51.57,
         "exchange": "V",
         "conditions": [
-          "@"
+          " "
         ]
       },
       "quote": {
         "status": "recent",
-        "timestamp": "2026-12-21T14:19:58.612528+00:00",
-        "age_seconds": 43.870484,
-        "bid": 9.69,
-        "ask": 12.88,
+        "timestamp": "2026-12-22T14:19:58.221305+00:00",
+        "age_seconds": 42.899543,
+        "bid": 44.18,
+        "ask": 59.97,
         "bid_size": 100.0,
         "ask_size": 100.0,
         "bid_exchange": "V",
@@ -246,8 +246,8 @@
         "conditions": [
           "R"
         ],
-        "spread_usd": 3.19,
-        "spread_pct": 28.26761187
+        "spread_usd": 15.79,
+        "spread_pct": 30.32165146
       },
       "price_checks": {
         "trade": "unknown",
@@ -255,12 +255,12 @@
       },
       "delayed_volume": {
         "status": "prior_session",
-        "daily_timestamp": "2026-12-18T05:00:00+00:00",
-        "previous_timestamp": "2026-12-17T05:00:00+00:00",
-        "latest_trade_timestamp": "2026-12-21T13:46:11.851625+00:00",
-        "session": "2026-12-18",
-        "partial_volume": 511999.0,
-        "previous_volume": 1552172.0,
+        "daily_timestamp": "2026-12-21T05:00:00+00:00",
+        "previous_timestamp": "2026-12-18T05:00:00+00:00",
+        "latest_trade_timestamp": "2026-12-22T08:34:50.705614+00:00",
+        "session": "2026-12-21",
+        "partial_volume": 1606510.0,
+        "previous_volume": 1346883.0,
         "comparison": "unknown",
         "data_through": null
       },
@@ -279,8 +279,8 @@
           "coverage": "manual_known_events_only",
           "registry_sha256": "66926faa7715277d1103c79a8225e1ec8fcc0e643b9b7c5da7f890cc949a0660",
           "registry_reviewed_on": "2026-11-25",
-          "session": "2026-12-21",
-          "symbol": "PERI",
+          "session": "2026-12-22",
+          "symbol": "YUMC",
           "blocked": false,
           "status": "not_in_registry",
           "reason": "No applicable entry in the manual event registry; live news and other corporate events have not been cleared.",
@@ -292,31 +292,32 @@
     {
       "ticker": "CART",
       "kind": "anticipation",
-      "evidence_id": "578209f19cd9a30fa0825d80fe0ecf63f1586cdb3b0ae7c1a02e8aabeda32f17",
-      "plan_sha256": "dce347b7f71c0f867191c142876ae1097008987e9f6f2ffd4f6fcb1ad4312e6e",
+      "evidence_id": "2367e8bb1c4efaa1dee0384d28e52338a3dc36b6987e4386aa2ea921400238bb",
+      "plan_sha256": "ebf787123360d83aa19dbf6274958aa5e7a5b82daa921faf0a555bf2223fc67e",
       "levels": {
-        "trigger": 57.17,
-        "limit": 57.74,
-        "stop": 55.59,
-        "entry_low": 57.17,
+        "trigger": 57.08,
+        "limit": 57.65,
+        "stop": 55.89,
+        "entry_low": 57.08,
         "day2_spent_above": null
       },
       "trade": {
         "status": "stale",
-        "timestamp": "2026-12-18T20:59:59.511972+00:00",
-        "age_seconds": 235242.97104,
-        "price": 56.32,
+        "timestamp": "2026-12-21T21:00:00.051133+00:00",
+        "age_seconds": 62441.069715,
+        "price": 56.26,
         "exchange": "V",
         "conditions": [
-          "@"
+          "@",
+          "T"
         ]
       },
       "quote": {
         "status": "recent",
-        "timestamp": "2026-12-21T14:19:58.023373+00:00",
-        "age_seconds": 44.459639,
+        "timestamp": "2026-12-22T14:19:58.250607+00:00",
+        "age_seconds": 42.870241,
         "bid": 53.2,
-        "ask": 59.43,
+        "ask": 59.07,
         "bid_size": 100.0,
         "ask_size": 100.0,
         "bid_exchange": "V",
@@ -324,8 +325,8 @@
         "conditions": [
           "R"
         ],
-        "spread_usd": 6.23,
-        "spread_pct": 11.06277191
+        "spread_usd": 5.87,
+        "spread_pct": 10.45693418
       },
       "price_checks": {
         "trade": "unknown",
@@ -333,12 +334,12 @@
       },
       "delayed_volume": {
         "status": "prior_session",
-        "daily_timestamp": "2026-12-18T05:00:00+00:00",
-        "previous_timestamp": "2026-12-17T05:00:00+00:00",
-        "latest_trade_timestamp": "2026-12-19T00:59:14.052995+00:00",
-        "session": "2026-12-18",
-        "partial_volume": 4359912.0,
-        "previous_volume": 1824135.0,
+        "daily_timestamp": "2026-12-21T05:00:00+00:00",
+        "previous_timestamp": "2026-12-18T05:00:00+00:00",
+        "latest_trade_timestamp": "2026-12-22T13:56:45.909975+00:00",
+        "session": "2026-12-21",
+        "partial_volume": 1997927.0,
+        "previous_volume": 4359912.0,
         "comparison": "unknown",
         "data_through": null
       },
@@ -357,7 +358,7 @@
           "coverage": "manual_known_events_only",
           "registry_sha256": "66926faa7715277d1103c79a8225e1ec8fcc0e643b9b7c5da7f890cc949a0660",
           "registry_reviewed_on": "2026-11-25",
-          "session": "2026-12-21",
+          "session": "2026-12-22",
           "symbol": "CART",
           "blocked": false,
           "status": "not_in_registry",
