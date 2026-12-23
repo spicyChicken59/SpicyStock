@@ -1,24 +1,24 @@
 {
   "schema_version": 1,
-  "collection_started_at": "2026-12-22T15:16:34.327498+00:00",
-  "generated_at": "2026-12-22T15:16:36.114923+00:00",
-  "observation_run_id": "51093080859",
-  "previous_observation_sha256": "53a5b11635de0202377b232965d0ff4096bb5a6ea6e356caa5748c53f9ee7112",
+  "collection_started_at": "2026-12-23T15:08:33.632547+00:00",
+  "generated_at": "2026-12-23T15:08:34.914590+00:00",
+  "observation_run_id": "51364535819",
+  "previous_observation_sha256": "87905e6bd0854d5af2cd5073689a192494b105e02ed4238e765be00f7b8198e5",
   "dry_run": false,
   "publication": {
-    "data_sha256": "9f0bd17354f9935b84e35d8a3636a767875ea9cc373324f86283ef6d01c4a88f",
-    "context_sha256": "2815ae73a5ebbd3be55585eea67f4620d832106f0aea91042fbc7f685eea5563",
-    "run_id": "50923842147",
+    "data_sha256": "fe4ee60d65bb23d06d6e929939d81e6135ff57f8ff320b38d752418f6c689480",
+    "context_sha256": "bd3b069f195ab8f565c5dc83e625ea702dd5c7aa5c12f4ccf0f71879ad18836c",
+    "run_id": "51196250617",
     "rules_version": "6297a0070471",
-    "measured_session": "2026-12-21",
-    "applicable_session": "2026-12-22",
-    "published_at": "2026-12-21T23:20:33.010070+00:00",
+    "measured_session": "2026-12-22",
+    "applicable_session": "2026-12-23",
+    "published_at": "2026-12-22T23:20:37.370168+00:00",
     "reader_projection_version": 1,
-    "reader_sha256": "4e25704a0484cb2acee135eba86a01f4d746db3bfe193813353c3a116a5b8366"
+    "reader_sha256": "810b5f2e7dce7de252e518b76facaf5ff3ca21006f48c1ca0f41c17a03b5af84"
   },
   "frozen": {
-    "session": "2026-12-21",
-    "expected_session": "2026-12-21",
+    "session": "2026-12-22",
+    "expected_session": "2026-12-22",
     "feed": "sip",
     "adjustment": "split",
     "timeframe": "1Day",
@@ -28,27 +28,27 @@
     "universe_snapshot_sha256": "baf1d483afdf2cdd4101ea95314b2a233b3716d59446abcd8d8da6d6b0cc1c39",
     "universe_size": 4744,
     "intended_identity": "7d9b96793e460913",
-    "coverage_sha256": "72a20efb251178dfa3985615992c2a93dc1a64135c6b03654b624519c3a87765",
+    "coverage_sha256": "e6dbfc9ff6e4ed97b3245925beb378f04d8da5704f9b5ddee35ddbe6d69fe0af",
     "rules_version": "6297a0070471"
   },
   "window": {
-    "next_session": "2026-12-22",
-    "next_open_at": "2026-12-22T09:30:00-05:00",
+    "next_session": "2026-12-23",
+    "next_open_at": "2026-12-23T09:30:00-05:00",
     "before_next_open": false
   },
   "original": {
     "acceptance_status": "degraded",
     "intended_stocks": 4744,
-    "ready_stocks": 4726,
-    "fraction": 0.9962057335581788,
+    "ready_stocks": 4724,
+    "fraction": 0.9957841483979764,
     "complete_intended": false,
     "capacity_excluded": 0,
-    "stale": 18,
-    "stale_stocks": 18,
+    "stale": 20,
+    "stale_stocks": 20,
     "tolerance_verdict": "tolerated",
     "tolerance_reasons": [],
     "gaps": {
-      "stale": 18,
+      "stale": 20,
       "no_bars": 0,
       "dropped": 0,
       "unfetched_budget": 0,
@@ -65,29 +65,31 @@
   "deficits": {
     "categories": {
       "stale": {
-        "count": 18,
-        "identity": "cef6e1752dd58fef",
+        "count": 20,
+        "identity": "8641b25c82affbc5",
         "named": true,
         "source": "record",
         "names": [
-          "ANGH",
-          "ARBB",
+          "AUBN",
           "AYTU",
           "BGM",
-          "BMHL",
-          "BRID",
+          "BOLD",
           "CHMI",
-          "CHNR",
           "CNEY",
-          "ELLO",
-          "GLE",
-          "GRNQ",
-          "GSIW",
+          "CPHC",
+          "CRIS",
+          "HTLM",
+          "IOTR",
           "IRDM",
+          "MFI",
           "MGN",
           "MKTX",
-          "PFX",
-          "TANH"
+          "NCEW",
+          "SENEB",
+          "SORA",
+          "TANH",
+          "TRAD",
+          "XPON"
         ],
         "benchmark_in_population": false
       },
@@ -140,11 +142,11 @@
         "benchmark_in_population": false
       }
     },
-    "named_stocks": 18,
+    "named_stocks": 20,
     "unnamed_frames": 0,
     "ledger": {
-      "path": "quality-ledger/v1/9f0bd17354f9935b84e35d8a3636a767875ea9cc373324f86283ef6d01c4a88f.json.gz",
-      "sha256": "c5941222b78b163ab0f5f8bc66f95978f1c4367a9f5913d683b899724ae1db70",
+      "path": "quality-ledger/v1/fe4ee60d65bb23d06d6e929939d81e6135ff57f8ff320b38d752418f6c689480.json.gz",
+      "sha256": "49f7959904e463ee369fb0b52700970bf4adac035ef9dd43d9d92415813b8158",
       "used": false
     }
   },
@@ -217,5 +219,5 @@
     "scheduled_dispatch_is_best_effort",
     "prior_session_followup_is_separate"
   ],
-  "sentence": "No source recovery for the 2026-12-21 publication at 10:16 AM ET on Tue 22 Dec: the next session opened before this check ran; nothing was fetched."
+  "sentence": "No source recovery for the 2026-12-22 publication at 10:08 AM ET on Wed 23 Dec: the next session opened before this check ran; nothing was fetched."
 }
