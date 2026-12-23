@@ -1,4 +1,4 @@
-/* The front page's own readings, for docs/index.html: the run's health in one
+/* The front page's own readings: the run's health in one
    strip, the market light with its numbers, and the scanner's levels for a stock
    without a ticket. Prints fields the run wrote and brief.json's derived levels;
    scans, grades and sizes nothing. docs/app.js places what this returns. */
@@ -16,8 +16,7 @@
   /* ---- brief.json: the levels the scanner's own planner gives a stock it wrote no plan for ---- */
   let brief = null, asked = 0, tell = () => {};
   function bound() {
-    const hash = S.observations ? S.observations.facts().canonicalHash : null;
-    return brief && hash && ((brief.identity || {}).canonical || {}).sha256 === hash ? brief : null;
+    return brief && S.canonicalHash && ((brief.identity || {}).canonical || {}).sha256 === S.canonicalHash ? brief : null;
   }
   function load() {
     const mine = ++asked;

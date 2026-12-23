@@ -2,7 +2,6 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { offline } from './offline_shell.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PANEL = '#detail .ss-chart-panel';
@@ -200,10 +199,11 @@ export async function checkEvidenceFocus({ browser, base, data, open, check, eq,
 if (process.argv.includes('--dom')) {
   const { JSDOM, VirtualConsole } = await import('jsdom');
   const shell = JSON.parse(await readFile(path.join(ROOT, 'tests/fixtures/page/full.json')));
+  const shellText = await readFile(path.join(ROOT, 'docs/index.html'), 'utf8');
   let failures = 0;
   for (const width of [1440, 390]) for (const row of excerpt.bursts) {
-    const dom = new JSDOM(offline(await readFile(path.join(ROOT, 'docs/desk.html'), 'utf8')), {
-      url: 'https://focus.test/docs/desk.html#/explore/bursts/' + row.ticker,
+    const dom = new JSDOM(shellText, {
+      url: 'https://focus.test/docs/index.html#/explore/bursts/' + row.ticker,
       runScripts: 'outside-only', pretendToBeVisual: true, virtualConsole: new VirtualConsole()
     });
     const w = dom.window; w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder;
@@ -213,7 +213,7 @@ if (process.argv.includes('--dom')) {
     w.scrollTo = () => {}; w.HTMLElement.prototype.scrollIntoView = () => {};
     w.SCStock = { now: '2026-09-18T23:00:00Z' };
     w.fetch = async url => new Response(JSON.stringify(focusRecord(shell)), { status: String(url).includes('github') ? 404 : 200 });
-    for (const file of ['docs/design-system/sc-charts.js', 'docs/app-chart.js', 'docs/app-map.js', 'docs/app-follow.js', 'docs/app-reading.js', 'docs/app-method.js', 'docs/app-findings.js', 'docs/app-reader.js','docs/app-observations.js', 'docs/app-cash-preview.js','docs/app-handoff.js','docs/app-handoff-ui.js','docs/app-issuer-evidence.js','docs/app-stop-research.js','docs/app-research-outcomes.js','docs/app-morning.js', 'docs/app.js']) {
+    for (const file of [...shellText.matchAll(/<script[^>]* src="([^"]+)"/g)].map(m => 'docs/' + m[1])) {
       const override = file === 'docs/app.js' && process.argv.includes('--app') ? process.argv[process.argv.indexOf('--app') + 1] : null;
       w.eval(await readFile(override || path.join(ROOT, file), 'utf8'));
     }

@@ -1,7 +1,6 @@
-/* The morning go / cancel, read from orders-morning.json, for docs/index.html.
+/* The morning go / cancel, read from orders-morning.json.
    Decides nothing: it prints the file the morning run publishes, and only when
-   that file names the record on screen. A cancel withdraws an order the page
-   would otherwise offer; a go never adds one. */
+   that file names the record on screen. */
 (function (w) {
   'use strict';
   const S = w.SCStock = w.SCStock || {};
@@ -17,8 +16,7 @@
 
   // the file, when it is this record's; the digest can settle after the fetch
   function bound() {
-    const facts = S.observations ? S.observations.facts() : {};
-    return file && Array.isArray(file.tickets) && facts.canonicalHash && file.data_sha256 === facts.canonicalHash ? file : null;
+    return file && Array.isArray(file.tickets) && S.canonicalHash && file.data_sha256 === S.canonicalHash ? file : null;
   }
   function load() {
     const mine = ++epoch;
@@ -39,12 +37,7 @@
     return { decision: 'cancel', word: 'morning: cancel', tone: 'danger',
       why: (t.reasons || []).map((k) => WORDS[k] || String(k).replace(/_/g, ' ')).join(', ') };
   }
-  // the reason an order is withdrawn, or null
-  function cancelled(c) {
-    const m = of(c);
-    return m && m.decision === 'cancel' ? 'The morning check cancelled this ticket' + (m.why ? ': ' + m.why : '') + '.' : null;
-  }
-  // the night in one line, for the market card and the next action
+  // the night in one line, for the health strip
   function summary(tickets) {
     const f = bound(), said = tickets.map((c) => [c, of(c)]);
     const at = f && f.status === 'checked' && f.morning_generated_at ? clock.format(new Date(f.morning_generated_at)) + ' CT' : '';
@@ -80,5 +73,5 @@
   }
 
   w.document.addEventListener('visibilitychange', () => { if (!w.document.hidden && asked && Date.now() - asked > RELOAD_AFTER_MS) load(); });
-  S.confirm = { load, of, cancelled, summary, copyButton, onChange: (f) => { tell = f; } };
+  S.confirm = { load, of, summary, copyButton, onChange: (f) => { tell = f; } };
 })(window);
