@@ -235,6 +235,11 @@
   }
   const vetoList = (vetoes, q, record) => (vetoes || []).map((v) => vetoWords(v, q, record)).join(', ');
   const STOP_BASIS = { burst_low: 'the burst day’s low', half_range: 'the burst bar’s midpoint' };
+  // Two shells load this file. docs/index.html is the site. docs/desk.html also
+  // carries the retired Morning desk and My setups, for a browser that still
+  // holds something saved with them.
+  const DESK = !!d.getElementById('morning-desk');
+  if (!SCStock.morning) SCStock.morning = { render() {}, unavailable() {}, closeForInspection() {} };
   const STAGES = ['bursts', 'setting-up'];
   const STAGE_NAME = { bursts: 'Bursts', 'setting-up': 'Setting up' };
   // The lenses: four ways to narrow a stage, each a question asked of a field
@@ -250,6 +255,7 @@
     'setting-up': [['all', 'All setups', 'every coil the anticipation scans admitted'],
       ['ticket', 'With ticket', 'a ticket written into the published record'], ['following', 'Saved in this scan', 'tonight’s candidates you already saved in this browser']]
   };
+  if (!DESK) STAGES.forEach((s) => { LENSES[s] = LENSES[s].filter((l) => l[0] !== 'following'); });
   const LENS_WORDS = { a: 'A-quality', all: 'all', ticket: 'with a ticket', following: 'following' };
   // Sorting is presentation. It is offered where the record measures the key
   // for every row (the bursts' own session), never invented for the coils.
@@ -748,6 +754,10 @@
     const tm = av.timing;
     fact('plan for', [el('span', { text: tm.known ? dateWords(tm.session) + ' · window ' + windowWords(tm) : 'not recorded' })],
       'plan', chip(tm.known ? 'entry window ' + PHASE_WORDS[av.phase] : 'entry timing unavailable', tm.known ? PHASE_TONE[av.phase] : 'warn'));
+    if (SCStock.confirm && !demo) {
+      const m = SCStock.confirm.summary(STAGES.flatMap((s) => model.stages[s]).filter((c) => c.status === 'ticket'));
+      fact('morning check', [el('span', { text: m.text })], 'morning', chip(m.word, m.tone));
+    }
     $('cover-coverage').appendChild(help('data', 'Session & coverage'));
     $('cover-coverage').appendChild(help('window', 'Entry timing'));
     renderRefresh();
@@ -1410,18 +1420,19 @@
     body.appendChild(el('p', null, [el('a', { href: '#/record', text: 'Read the historical validation and its limits' }), d.createTextNode(' · '), el('a', { href: 'input-truthfulness/2026-09-28-operating-contract.md', text: 'Operating contract v1 and source attribution' })]));
     body.appendChild(el('p', { 'data-method-role': '', text: 'SpicyStock is a view and a daily output: it lists candidates and what its rules say about them, and it places no order. An outside analyst and the owner decide what, if anything, to trade.' }));
     body.appendChild(el('p', { 'data-method-gates': '', text: gatesWords(data) }));
-    body.appendChild(el('p', { text: 'Read colours locally: a passing criterion, a favourable market filter, a saved confirmation and a positive model outcome mean different things. None establishes that a stock is profitable or that a trade was placed. The definitions below explain each context.' }));
+    body.appendChild(el('p', { text: 'Read colours locally: a passing criterion, a favourable market filter and a positive model outcome mean different things. None establishes that a stock is profitable or that a trade was placed. The definitions below explain each context.' }));
     body.appendChild(el('p', { 'class': 'sc-hint', text: 'SpicyStock implements the momentum-burst method with explicit choices. Some rules are primary-source formulas; others are later changes, community interpretations or implementation proxies. Rationale describes the method, not evidence of predictive accuracy.' }));
     body.appendChild(el('p', null, [el('a', { href: RULE_SHEET_URL, target: '_blank', rel: 'noopener', 'data-rule-sheet': '', text: 'Every rule the run applies, in order (knowledge/rules.md)' }), d.createTextNode(' · '), el('a', { href: METHOD_URL, target: '_blank', rel: 'noopener', text: 'Whose number each rule is (knowledge/method.md)' }), d.createTextNode(' · '), el('a', { href: RULEBOOK_URL, target: '_blank', rel: 'noopener', text: 'The detailed rulebook (knowledge/strategy.md)' }), d.createTextNode(' · '), el('a', { href: 'strategy.html', 'data-strategy-page': '', text: 'The strategy as the record\u2019s rules state it (strategy.html)' })]));
     body.appendChild(el('p', { 'class': 'sc-hint' }, [el('a', { href: DISCOVERY_SOURCES_URL, target: '_blank', rel: 'noopener', text: 'Current discovery sources' }), d.createTextNode(': primary 4% formula dated May 21, 2015; primary Dollar formula dated July 13, 2017. Precision and universe filters are SpicyStock choices. Historical records keep their recorded rules.')]));
     const topics = clear($('method-topics'));
     Object.entries(reading.terms).forEach(([key, term]) => {
+      if (key === 'saved' && !DESK) return;
       topics.appendChild(el('details', { 'class': 'ss-method-topic', id: 'read-' + key }, [
         el('summary', { text: term[0] }), el('p', { text: term[1] }),
         el('p', null, el('a', { href: METHOD_URL, target: '_blank', rel: 'noopener', text: 'Rule authorship and source notes' }))
       ]));
     });
-    clear($('saved-help')).appendChild(help('saved', 'What saving means'));
+    if ($('saved-help')) clear($('saved-help')).appendChild(help('saved', 'What saving means'));
     clear($('outcome-help')).appendChild(help('outcomes', 'HOLD, STOPPED & R'));
     const notes = clear($('account-notes'));
     (acct.notes || []).forEach((n) => notes.appendChild(el('li', { text: n })));
@@ -1664,7 +1675,12 @@
   //: the last refusal a copy control gave, so the reader is told it did not
   //: copy even though the surface it was on is rebuilt in the same breath
   let copyRefused = null;
+  // the morning go / cancel's refusal (docs/app-confirm.js, on the site's shell alone), and the event check's
+  const confirmed = (c) => (SCStock.confirm ? SCStock.confirm.cancelled(c) : null);
+  const morningRefusal = (c) => confirmed(c) || SCStock.observations.refusal(c);
   function candidateAvailability(c) {
+    const cancelled = confirmed(c);
+    if (cancelled && av && av.offered) return Object.assign({}, av, { offered: false, reason: cancelled, lead: 'morning check: cancel', observationBlocked: true });
     const refusal = SCStock.observations.refusal(c);
     return refusal && av && av.offered ? Object.assign({}, av, { offered: false, reason: refusal, lead: SCStock.observations.facts().pending ? 'morning check pending' : 'morning event restriction', observationBlocked: true }) : av;
   }
@@ -1674,7 +1690,7 @@
     if (!nowAv.offered) return nowAv.reason;
     const candidate = model && Object.values(model.stages).flat().find(c => c.plan === plan);
     if (!candidate) return 'This copy control belongs to an earlier publication. Inspect the current recorded plan before copying.';
-    return SCStock.observations.refusal(candidate);
+    return morningRefusal(candidate);
   }
   // A copy is an ACTION, and the clock may have moved since the button was
   // drawn: a reader who opened the disclosure at 9:55 and copied at 10:02
@@ -2356,6 +2372,8 @@
   }
   const savedHash = (id) => '#/followed/' + encodeURIComponent(id);
   function applyRoute(route, first) {
+    // an old bookmark into a retired view opens the shell that still has it
+    if (!DESK && (route.followed || route.view === 'setups')) { w.location.replace('desk.html' + w.location.hash); return; }
     helpUI.dismiss(false);
     const previousView = state.view;
     if (route.followed && readingReturn && w.location.hash === readingReturn.hash) state.view = readingReturn.view;
@@ -2477,6 +2495,15 @@
   // ---------------------------------------------------------------- Explore: the stocks in a stage
   const matches = (c, q) => !q || c.ticker.indexOf(q) >= 0 || (c.name && c.name.toUpperCase().indexOf(q) >= 0);
   function setQuery(q) { state.query = q; $('search').value = q; if (model && state.view === 'explore') { renderPicks(); renderDetail(); } }
+  // this morning's go or cancel on a ticket, in the words its file gives
+  function morningChip(c) {
+    const m = SCStock.confirm && !demo ? SCStock.confirm.of(c) : null;
+    if (!m) return null;
+    const out = chip(m.word, m.tone);
+    out.setAttribute('data-morning-decision', m.decision);
+    if (m.why) out.title = m.why;
+    return out;
+  }
   function pickItem(c) {
     // a row with no plan whose ticker is in the record's archived registry wears
     // the flag where its status chip sits (the status stays on data-status and
@@ -2487,7 +2514,8 @@
         el('span', { 'class': 'ss-pick__ticker sc-case', text: c.ticker }),
         c.grade ? chip(c.grade + (isNum(c.score) ? ' · ' + c.score.toFixed(1) : ''), 'brand', true) : null,
         c.stage === 'bursts' && readerCoverage(c.row).state !== 'accepted' ? readerChip(c.row) : null,
-        chip(sw[0], sw[1])
+        chip(sw[0], sw[1]),
+        morningChip(c)
       ]),
       el('span', { 'class': 'ss-pick__reason', text: pickReason(c) }),
       el('span', { 'class': 'ss-pick__measures' }, c.measures.map((m) => el('span', null, [m[0] + ' ', el('b', { text: m[1] })]))
@@ -2499,7 +2527,7 @@
     btn.addEventListener('focus', () => { d.querySelectorAll('#pick-list .ss-pick').forEach((p) => { p.tabIndex = p === btn ? 0 : -1; }); });
     // the Compare toggle is a SIBLING of the selection button, never inside it:
     // pinning must not choose the stock, and choosing must not pin it
-    return el('div', { 'class': 'ss-pick-item', role: 'listitem' }, [btn, el('div', { 'class': 'ss-pick__tools' }, [saveButton(c), pinButton(c, 'card')])]);
+    return el('div', { 'class': 'ss-pick-item', role: 'listitem' }, [btn, el('div', { 'class': 'ss-pick__tools' }, [DESK ? saveButton(c) : null, pinButton(c, 'card')])]);
   }
   // ---- the lens row: four ways to narrow a stage, the counts, the reset
   function lensTabs(stage) {
@@ -2632,6 +2660,17 @@
     box.appendChild(clearBtn);
     return box;
   }
+  // the tickers as DeepVue takes them: this list as it stands, or both lists under their own filters
+  let copyKey = null;
+  function renderCopy(shown) {
+    const host = $('copy-tickers');
+    if (!host || !SCStock.confirm) return;
+    const here = shown.map((c) => c.ticker), both = STAGES.flatMap((s) => lensed(s)).map((c) => c.ticker);
+    const key = here.join() + '|' + both.join();
+    if (key === copyKey && host.childElementCount) return;   // a repaint must not swallow "Copied"
+    copyKey = key;
+    clear(host).append(SCStock.confirm.copyButton('list', 'Copy these', here), SCStock.confirm.copyButton('both', 'Copy both lists', both));
+  }
   function renderPicks() {
     const stage = state.stage, list = model.stages[stage], q = state.query, host = $('pick-list');
     const lens = lensOf(stage), inLens = lensed(stage), shown = visible(stage), key = picksKey();
@@ -2661,6 +2700,7 @@
     // SHOWS has changed, because this runs on every search keystroke and a
     // rebuild under the reader would take the open replace-prompt with it.
     if (trayKey !== trayState()) renderTray();
+    renderCopy(shown);
     syncPins();
     // The title and pressed filter already name the population and lens.
     // Keep selection position compact; a ticket's unavailable status remains
@@ -2708,6 +2748,7 @@
     if (c.grade) chips.push(chip(c.grade + (isNum(c.score) ? ' · ' + c.score.toFixed(1) : ''), 'brand', true));
     if (c.stage === 'bursts') chips.push(readerChip(b));
     chips.push(chip(sw[0], sw[1]));
+    const go = morningChip(c); if (go) chips.push(go);
     // no plan and a ticker in the record's archived event registry (buildModel's dealOf)
     if (c.deal) { const flag = chip('known deal', 'warn'); flag.setAttribute('data-deal', c.deal.status); chips.push(flag); }
     if (c.stage === 'setting-up') (b.setups || []).forEach((s) => chips.push(chip(String(s), 'neutral', true)));
@@ -4125,7 +4166,8 @@
               if (!result.ok) { save.textContent = result.error; return; }
               afterFollowChange(); navigate(savedHash(result.item.id));
             });
-            preview.appendChild(save); card.appendChild(preview); inspect.hidden = true;
+            if (DESK) preview.appendChild(save);
+            card.appendChild(preview); inspect.hidden = true;
           } catch (error) {
             // one sentence per attempt: a second press replaces the last refusal rather than stacking it
             card.querySelectorAll('[role="alert"]').forEach(n => n.remove());
@@ -4200,7 +4242,7 @@
       });
     } catch (error) { status.textContent = error.message; }
   }
-  $('history-search').addEventListener('submit', findEarlier);
+  if ($('history-search')) $('history-search').addEventListener('submit', findEarlier);
 
   function followBlock(c) {
     const setup = setupForSave(c), id = SCStock.follow.identity(setup), st0 = SCStock.follow.status();
@@ -4898,7 +4940,7 @@
       box.appendChild(el('p', { 'class': 'ss-action__refused', 'data-copy-refused': '', role: 'alert', text: copyRefused.text }));
     const own = recordTradeButton(c);
     if (own) box.appendChild(own);
-    box.appendChild(followBlock(c));
+    if (DESK) box.appendChild(followBlock(c));
     return box;
   }
   // A trade the reader made themselves on a listed name: one button that opens
@@ -4956,7 +4998,7 @@
       box.appendChild(partFillNote('ss-action__broker'));
     const own = recordTradeButton(c);
     if (own) box.appendChild(own);
-    box.appendChild(followBlock(c));
+    if (DESK) box.appendChild(followBlock(c));
     return box;
   }
   function disclosure(id, title, hint, kids) {
@@ -5218,6 +5260,8 @@
     if (b.chart) kids.push(el('p', null, [el('a', { 'class': 'sc-link--quiet', href: b.chart, text: 'open the chart the grader saw' })]));
     return disclosure('disc-provenance', 'Provenance and the chart reader', c.stage === 'bursts' ? readerCoverage(b).label : 'measured', kids);
   }
+  // the morning check quotes tickets alone; any other stock's box would only say it was not asked
+  const quoted = (c) => DESK || c.status === 'ticket';
   function renderDetail() {
     const stage = state.stage, c = model.byId[state.selected[stage]], box = $('detail');
     const key = c ? c.id : 'none:' + stage;
@@ -5234,11 +5278,11 @@
       else {
         box.appendChild(detailHead(c));
         if (c.stage === 'bursts') box.appendChild(actionArea(c));
-        if (c.stage === 'bursts') box.appendChild(SCStock.observations.detail(c));
+        if (c.stage === 'bursts' && quoted(c)) box.appendChild(SCStock.observations.detail(c));
         box.appendChild(detailChart(c));
         box.appendChild(decisionSummary(c));
         if (c.stage !== 'bursts') box.appendChild(actionArea(c));
-        if (c.stage !== 'bursts') box.appendChild(SCStock.observations.detail(c));
+        if (c.stage !== 'bursts' && quoted(c)) box.appendChild(SCStock.observations.detail(c));
         box.appendChild(discChecklist(c));
         box.appendChild(discPlan(c));
         box.appendChild(discExits(c));
@@ -5275,17 +5319,17 @@
   function renderTickets(data) {
     const bursts = by(data.bursts || []), trades = (data.trades || []).map((t) => bursts[t]).filter(Boolean);
     const withOrders = trades.filter((b) => b.plan && b.plan.order_json), offered = !!(av && av.offered);
-    const restricted = withOrders.filter(b => SCStock.observations.refusal(model.byId['bursts:' + b.ticker]));
+    const restricted = withOrders.filter(b => morningRefusal(model.byId['bursts:' + b.ticker]));
     const tm = av.timing, regime = ((data.breadth || {}).regime || {}).verdict;
     // the session, not "tomorrow": the sheet is read on the day it is for
     const forDay = tm.known ? dateWords(tm.session) + '’s tickets' : 'Tickets, session undated';
-    $('orders-summary').textContent = forDay + ' · ' + (withOrders.length ? plural(withOrders.length, 'order') + (offered ? '' : ', ' + av.lead) : 'none') + (restricted.length ? ' · ' + restricted.length + ' withheld by morning event check' : '');
+    $('orders-summary').textContent = forDay + ' · ' + (withOrders.length ? plural(withOrders.length, 'order') + (offered ? '' : ', ' + av.lead) : !DESK && model.tickets['setting-up'] ? 'none from bursts, ' + model.tickets['setting-up'] + ' setting up' : 'none') + (restricted.length ? ' · ' + restricted.length + ' withheld by the morning check' : '');
     const cb = data.cash_budget || {}, acct = data.account || {};
     const budget = clear($('budget'));
     budget.appendChild(el('strong', { text: cb.sentence || ('Model allocation: next-session tickets would commit ' + usd(cb.committed_usd, 0) + ' of the configured ' + usd(acct.equity, 0) + ' · ' + plain(cb.slots_used) + ' of ' + plain(cb.slots_max) + ' slots') }));
     if (isNum(cb.at_risk_usd)) budget.appendChild(d.createTextNode(' · ' + usd(cb.at_risk_usd, 0) + ' planned price-to-stop risk'));
     budget.appendChild(d.createTextNode(' · over the configured sizing assumptions, not a balance, settled cash or buying power'));
-    restricted.forEach(b => budget.appendChild(el('p', { 'class': 'sc-note', text: b.ticker + ': ' + SCStock.observations.refusal(model.byId['bursts:' + b.ticker]) })));
+    restricted.forEach(b => budget.appendChild(el('p', { 'class': 'sc-note', text: b.ticker + ': ' + morningRefusal(model.byId['bursts:' + b.ticker]) })));
     // the cut's own reason already opens with "ticket withheld" when the stop
     // rule refused it, so the lead is dropped rather than said twice
     (cb.cut || []).forEach((c) => budget.appendChild(el('span', { 'class': 'sc-note',
@@ -5639,7 +5683,12 @@
   }
   function nextAction(data, s) {
     const result = nextActionCore(data, s), warning = inputWarning(data.run);
-    if (warning) result[1] += ' ' + warning;
+    if (SCStock.confirm && !demo && result[2] === 'orders') {
+      const m = SCStock.confirm.summary(STAGES.flatMap((stage) => model.stages[stage]).filter((c) => c.status === 'ticket'));
+      if (m.state === 'checked') result[1] = 'Morning check: ' + m.text + '. ' + result[1];
+    }
+    // the site's cover, banner and Method already carry the coverage sentence
+    if (warning && DESK) result[1] += ' ' + warning;
     return result;
   }
   function nextActionCore(data, s) {
@@ -5814,7 +5863,16 @@
       // A digest or fetch may settle after the window's DOM is disposed.
       if (!loaded || !model || !$('orders-summary')) return;
       SCStock.morning.render($('morning-desk'), current, av, model);
+      if (SCStock.confirm) { renderMarketBar(current, st); renderNext(current, st); state.picksKey = null; if (state.view === 'explore') renderPicks(); reclockHead(); }
       reclockDetail(); renderTickets(current);
+      if (comparePanels.length && state.pins.length === 2) reclockCompare();
+    });
+    if (SCStock.confirm) SCStock.confirm.onChange(() => {
+      if (!loaded || !model || !$('orders-summary')) return;
+      renderMarketBar(current, st); renderTickets(current); renderNext(current, st);
+      state.picksKey = null;
+      if (state.view === 'explore') renderPicks();
+      reclockDetail(); reclockHead();
       if (comparePanels.length && state.pins.length === 2) reclockCompare();
     });
     $('scan').addEventListener('toggle', hydrateScan);
@@ -5935,6 +5993,10 @@
   // word the clock touches (the decision summary's need item gives up its
   // part-fill note to a setting-up action bar only while the bar offers the
   // order).
+  function reclockHead() {
+    const head = $('detail') && $('detail').querySelector('.ss-detail__head'), c = model && state.stage ? model.byId[state.selected[state.stage]] : null;
+    if (head && c) { repaint(head, () => detailHead(c)); syncPins(); }
+  }
   function reclockDetail() {
     const box = $('detail'), c = model && state.stage ? model.byId[state.selected[state.stage]] : null;
     if (!box || !c) return;
@@ -6069,7 +6131,7 @@
     }
     const attempt = { controller: new AbortController(), timer: null, timedOut: false, hadPublication: loaded };
     publicationAttempt = attempt;
-    saidUpdate('checking', loaded ? null : 'Loading the published record… Saved private broker reports remain accessible.');
+    saidUpdate('checking', loaded ? null : 'Loading the published record…' + (DESK ? ' Saved private broker reports remain accessible.' : ''));
     const src = ((w.SCStock && w.SCStock.dataUrl) || 'reader.json');
     const url = bustCache ? src + (src.indexOf('?') >= 0 ? '&' : '?') + 'at=' + Date.now() : src;
     const deadline = new Promise((resolve, reject) => {
@@ -6103,9 +6165,10 @@
       .catch(() => {
         if (seq !== updateSeq) return;
         if (attempt.hadPublication) { saidUpdate(attempt.timedOut ? 'timeout' : 'failed'); return; }
+        const kept = DESK ? '; your saved private reports are still available.' : '.';
         const message = attempt.timedOut
-          ? 'The publication did not finish loading within 15 seconds. Retry when ready; your saved private reports are still available.'
-          : 'The publication could not be read. Retry when ready; your saved private reports are still available.';
+          ? 'The publication did not finish loading within 15 seconds. Retry when ready' + kept
+          : 'The publication could not be read. Retry when ready' + kept;
         failed(message);
         saidUpdate(attempt.timedOut ? 'timeout' : 'failed', message);
       })
@@ -6125,7 +6188,7 @@
   function applyUpdate(raw, bytes) {
     // identical bytes: nothing is parsed, nothing is rendered, and the
     // Following shelf is not asked to observe a session it already has
-    if (sameBytes(raw)) { saidUpdate('unchanged'); refreshRecovery(); return; }
+    if (sameBytes(raw)) { saidUpdate('unchanged'); refreshRecovery(); if (SCStock.confirm) SCStock.confirm.load(); return; }
     let next = null, projection = null;
     try { ({ data: next, projection } = SCStock.reader.parse(raw, w.SCStock.dataUrl || 'reader.json')); } catch (e) { saidUpdate(e instanceof SyntaxError ? 'failed' : 'invalid'); return; }
     if (!next || typeof next !== 'object' || next.schema_version !== 2 || !next.run ||
@@ -6240,6 +6303,9 @@
     renderRecordView(data);
     renderNext(data, st);
     renderFooter(data);
+    if (SCStock.confirm) SCStock.confirm.load();
+    const journal = $('research-journal');
+    if (journal && SCStock.researchOutcomes) { if (journal.childElementCount < 2) journal.appendChild(SCStock.researchOutcomes.mount()); SCStock.researchOutcomes.update(data); }
     // one observation pass per loaded record, BEFORE the shelf is drawn, so
     // the card and the saved detail read the same saved history rather than
     // each re-deriving one from the record
@@ -6309,6 +6375,11 @@
     // interval override is a test's, injected the way `now` and `dataUrl` are.
     if (SCStock.walkthrough && $('walkthrough-mount')) SCStock.walkthrough.mount($('walkthrough-mount'), { interval: SCStock.walkthroughInterval });
     SCStock.morning.unavailable($('morning-desk'));
+    // what an earlier page saved lives in this browser alone; the older shell is its only reader
+    const old = $('desk-link');
+    try {
+      if (old) old.hidden = !['spicystock:handoff:v1', 'spicystock:following:v1'].some((k) => { const v = JSON.parse(w.localStorage.getItem(k) || 'null'); return !!(v && Array.isArray(v.items) && v.items.length); });
+    } catch (e) { /* no store to read: nothing was saved */ }
     requestPublication(false);
   }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', boot); else boot();

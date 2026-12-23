@@ -1,6 +1,6 @@
 """Every offline check reads the page shell with its morning endpoint blanked.
 
-The committed shell (docs/desk.html) names the deployed morning receipt
+The committed shell (docs/index.html) names the deployed morning receipt
 endpoint. A tool that serves files from the checkout, or builds a DOM from the
 shell, would otherwise read the live service in place of its fixtures -- the
 publication-recovery suite did, on 31 October 2026, and timed out waiting for a
@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOLS = ROOT / "tools"
-#: tools that run a server or a DOM and never serve docs/desk.html, with the reason
+#: tools that run a server or a DOM and never serve docs/index.html, with the reason
 NEVER_SERVE_THE_SHELL = {
     "chart_check.mjs": "serves its own chart harness page, never the site shell",
 }
@@ -36,12 +36,12 @@ def test_the_exemptions_are_still_true():
     for name, why in NEVER_SERVE_THE_SHELL.items():
         text = (TOOLS / name).read_text(encoding="utf-8")
         assert STARTS.search(text), f"{name} no longer runs a server or a DOM: drop its exemption"
-        assert "desk.html" not in text, f"{name} reads desk.html now, so its exemption ({why}) is no longer true"
+        assert "index.html" not in text, f"{name} reads index.html now, so its exemption ({why}) is no longer true"
 
 
 def test_the_helper_blanks_and_sets_the_tag():
     helper = (TOOLS / "offline_shell.mjs").read_text(encoding="utf-8")
     assert 'meta name="spicystock-morning-endpoint" content="' in helper
-    shell = (ROOT / "docs" / "desk.html").read_text(encoding="utf-8")
+    shell = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
     assert shell.count('<meta name="spicystock-morning-endpoint" content="') == 1, \
         "the shell's endpoint tag must be spelled as the helper matches it, once"

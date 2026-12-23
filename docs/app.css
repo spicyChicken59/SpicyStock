@@ -125,17 +125,18 @@
    the fact it sits on, and a fact of two rows rather than three is what keeps
    the workspace on the first screen at 390 px */
 .ss-market__facts dt { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font: 500 10.5px/1.4 var(--sc-font-mono); letter-spacing: .3px; text-transform: lowercase; color: var(--sc-text-3); }
-.ss-market__facts > div[data-fact="data"], .ss-market__facts > div[data-fact="plan"] { flex: 1 1 22ch; }
+.ss-market__facts > div:is([data-fact="data"], [data-fact="plan"], [data-fact="morning"]) { flex: 1 1 22ch; }
 .ss-market__facts dd { margin: 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--sc-text); font-size: var(--sc-text-sm); }
 .ss-market__links { margin: var(--sc-s2) 0 0; font: 500 12px/1.6 var(--sc-font-mono); color: var(--sc-text-2); }
 .ss-market__links a + a { margin-left: var(--sc-s2); }
 /* Two facts about a record, told apart by eye: what was MEASURED and when it
    was published, against which session the plans are FOR and where its entry
    window stands. One green chip must never be read as covering both. */
-.ss-market__facts > div[data-fact="data"], .ss-market__facts > div[data-fact="plan"] {
+.ss-market__facts > div:is([data-fact="data"], [data-fact="plan"], [data-fact="morning"]) {
   padding-left: var(--sc-s2); border-left: 2px solid var(--sc-border); }
 .ss-market__facts > div[data-fact="data"] { border-left-color: var(--sc-text-3); }
 .ss-market__facts > div[data-fact="plan"] { border-left-color: var(--sc-brand, var(--sc-text-2)); }
+.ss-market__facts > div[data-fact="morning"] { border-left-color: var(--sc-text-3); }
 /* the one update control, on the quiet row beside the publication line it
    re-reads. A row of its own cost the workspace its place on the first screen,
    which is the weakness the milestone before this one closed. */
@@ -197,6 +198,8 @@
 .ss-search { display: flex; gap: 6px; flex: 1 1 auto; min-width: 0; }
 .ss-search__input { flex: 1 1 auto; min-width: 0; font-family: var(--sc-font-mono); text-transform: uppercase; }
 .ss-picks__status { flex: 1 1 100%; margin: 0; }
+.ss-copy { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 100%; }
+.ss-copy .sc-btn { flex: 1 1 auto; }
 .ss-choose { display: none; }
 .ss-picks__list { display: flex; flex-direction: column; gap: var(--sc-s2); }
 .ss-pick-item { display: flex; min-width: 0; }
@@ -1073,3 +1076,4 @@ p.sc-hint.ss-order__broker + p.sc-hint.ss-order__broker { margin-top: var(--sc-s
   .ss-orientation > p:first-child { grid-column: 1 / -1; }
   .ss-orientation .ss-stock-finder { align-self: center; }
 }
+#research-journal { margin-top: var(--sc-s4); }

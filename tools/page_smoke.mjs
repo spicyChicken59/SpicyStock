@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-/* The site's page is docs/index.html, checked by the `feed` suite
-   (feed_cases.mjs). The rest opens the earlier page, docs/desk.html, against
-   every fixture the pipeline generated and reads
-   it back through a real browser: the status chip, the market bar,
+/* Opens the page against every fixture the pipeline generated and reads it
+   back through a real browser. Two shells load the same scripts: docs/index.html,
+   the site, and docs/desk.html, which also carries the retired Morning desk and
+   My setups. ON_THE_DESK names the suites that use a retired part; every other
+   suite opens the site. Each reads: the status chip, the market bar,
    the two stages and their stocks, the chosen stock's chart, decision
    summary, conditions, plan and ticket, the open model plans, the
    scorecard, the tickets and the scan disclosures, the next-action box --
@@ -20,7 +21,7 @@
    Needs playwright (npm install --no-save playwright) and its chromium. */
 import { createServer } from 'node:http';
 import { offline } from './offline_shell.mjs';
-import { checkFeed } from './feed_cases.mjs';
+import { checkSite } from './site_cases.mjs';
 import { checkActionability } from './actionability_cases.mjs';
 import { checkEvidenceFocus } from './evidence_focus_cases.mjs';
 import { checkReading } from './reading_cases.mjs';
@@ -206,15 +207,24 @@ const TRADE_GRADES = ['A+', 'A'];   // the grades the run gives an order (pipeli
 const args = process.argv.slice(2);
 const shotsDir = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : null;
 // --only <name[,name]> runs just those suites (variant names, or lens/compare/
-// evidence/map/reach/mobile/modes/following/through/session/refresh/volume/mapscale/ticket/states/walkthrough/findings/funnel/stock-finder/earnings/admission/page-text/strategy/feed). It is for
+// evidence/map/reach/mobile/modes/following/through/session/refresh/volume/mapscale/ticket/states/walkthrough/findings/funnel/stock-finder/earnings/admission/page-text/strategy/site). It is for
 // judging a mutant in a minute; CI and the milestone gate run everything.
 const only = args.includes('--only') ? String(args[args.indexOf('--only') + 1] || '').split(',').filter(Boolean) : null;
+const on = (name, suite) => shell.run(ON_THE_DESK.has(name) ? 'desk.html' : 'index.html', suite);
 const runs = (name) => !only || only.includes(name);
 const pageTextParts = only ? only.filter((n) => n.startsWith('page-text:')).map((n) => n.slice('page-text:'.length)) : [];
 
 // The suites run in two lanes over one browser (main()); every line a lane
 // prints carries its letter, so a FAIL reads under its own suite's heading.
 const lane = new AsyncLocalStorage();
+// which shell open() loads: a suite in here reaches My setups, the Morning desk
+// or their storage, all of which docs/desk.html alone still has
+const shell = new AsyncLocalStorage();
+const ON_THE_DESK = new Set(['actionability', 'actionability-core', 'morning', 'status', 'review-selection', 'cashpreview', 'handoff', 'broker-time',
+  'firsttrade', 'buystop', 'issuer', 'stop-research', 'research-outcomes', 'research-observations', 'decisioninspection', 'independentreports',
+  'privatebackup', 'journalreports', 'ownertrades', 'reader-transport', 'observations', 'morning-service-reader', 'reading', 'followed-plan',
+  'publication-recovery', 'mobile', 'lens', 'following', 'through', 'refresh', 'ticket', 'inputs', 'focus', 'panes', 'historical',
+  'wait-explanations', 'stock-finder', 'page-text']);
 const say = console.log.bind(console);
 console.log = (...a) => { const l = lane.getStore(); return l ? say(`[${l}]`, ...a) : say(...a); };
 
@@ -247,10 +257,11 @@ async function serve() {
         : url.pathname === '/docs/app-observations.js' ? process.env.SCSTOCK_OBSERVATIONS
         : url.pathname === '/docs/app-findings.js' ? process.env.SCSTOCK_FINDINGS
         : url.pathname === '/docs/app-chart.js' ? process.env.SCSTOCK_CHART
-        : url.pathname === '/docs/desk.html' ? process.env.SCSTOCK_INDEX : null;
+        : url.pathname === '/docs/app-confirm.js' ? process.env.SCSTOCK_CONFIRM
+        : url.pathname === '/docs/index.html' || url.pathname === '/docs/' ? process.env.SCSTOCK_INDEX : null;
       let body = await readFile(override || file);
       // the shell names the deployed morning endpoint; an offline check never reads it
-      if (file === path.join(ROOT, 'docs', 'desk.html')) body = offline(body.toString('utf8'));
+      if (['desk.html', 'index.html'].some((f) => file === path.join(ROOT, 'docs', f))) body = offline(body.toString('utf8'));
       res.writeHead(200, { 'content-type': MIME[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
       res.end(body);
     } catch (e) {
@@ -290,7 +301,7 @@ async function open(browser, base, dataUrl, now, width, opts) {
     if (lens || sort) try { localStorage.setItem('spicystock:lens:v1', JSON.stringify({ bursts: lens || null, 'setting-up': lens || null, sort: sort || null })); } catch (e) { /* no storage */ }
   }, { dataUrl, now, theme: opts.theme, lens: opts.lens || null, sort: opts.sort || null });
   if (opts.beforeLoad) await opts.beforeLoad(page, context);
-  await page.goto(base + '/docs/desk.html' + (opts.hash || ''), { waitUntil: 'load' });
+  await page.goto(base + '/docs/' + (opts.page || shell.getStore() || 'index.html') + (opts.hash || ''), { waitUntil: 'load' });
   await page.waitForFunction(() => document.documentElement.getAttribute('data-ss-rendered'), null, { timeout: 15000 });
   await page.waitForTimeout(250);
   return { context, page, errors: new Proxy(errors, { get(target, prop) { return prop === 'length' || typeof target[prop] !== 'function' ? settle(target, aborted)[prop] : target[prop].bind(settle(target, aborted)); } }), aborted };
@@ -4674,12 +4685,14 @@ async function main() {
   const { server, base } = await serve();
   const browser = await chromium.launch();
   try {
-    // the committed shell names the deployed morning endpoint (docs/desk.html);
-    // the copy this server serves names none: the tag blanked, or absent from a
-    // shell that predates it (historical_journeys --baseline serves one)
-    const shell = await (await fetch(base + '/docs/desk.html')).text();
-    check('the served page shell names no live morning endpoint', !/<meta name="spicystock-morning-endpoint" content="[^"]+"/.test(shell),
-      (shell.match(/<meta name="spicystock-morning-endpoint"[^>]*>/) || ['no endpoint tag'])[0]);
+    // each committed shell names the deployed morning endpoint; the copies this
+    // server serves name none: the tag blanked, or absent from a shell that
+    // predates it (historical_journeys --baseline serves one)
+    for (const name of ['index.html', 'desk.html']) {
+      const served = await (await fetch(base + '/docs/' + name)).text();
+      check(name + ': the served shell names no live morning endpoint', !/<meta name="spicystock-morning-endpoint" content="[^"]+"/.test(served),
+        (served.match(/<meta name="spicystock-morning-endpoint"[^>]*>/) || ['no endpoint tag'])[0]);
+    }
     let full = JSON.parse(await readFile(path.join(FIXTURES, 'full.json'), 'utf8'));
     // Two lanes over one browser, each its own contexts. Lane A is every suite
     // that writes the smoke's own scratch records under tests/fixtures/page/
@@ -4694,73 +4707,73 @@ async function main() {
         const data = JSON.parse(await readFile(path.join(FIXTURES, `${v}.json`), 'utf8'));
         await checkVariant(browser, base, v, data);
       }
-      if (runs('actionability') || runs('actionability-core')) await checkActionability({ browser, base, data: full, open, check, eq, shotsDir, coreOnly: !!only && only.includes('actionability-core') });
-      if (runs('morning')) await checkMorning({ browser, base, data: full, open, check, eq, shotsDir });
-      if (runs('status')) await checkMorningStatus({ browser, base, open, check, eq, shotsDir });
-      if (runs('review-selection')) await checkReviewSelection({ browser, base, open, check, eq, shotsDir });
-      if (runs('cashpreview')) await checkCashPreview({ browser, base, open, check, eq, shotsDir });
-      if (runs('handoff')) await checkHandoff({ browser, base, open, check, eq, shotsDir });
-      if (runs('broker-time')) await checkBrokerTime({ browser, base, open, check, eq, shotsDir });
-      if (runs('firsttrade')) await checkFirstTrade({ browser, base, open, check, eq, shotsDir });
-      if (runs('buystop')) await checkBuyStop({ browser, base, open, check, eq, shotsDir });
-      if (runs('issuer')) await checkIssuerEvidence({ browser, base, open, check, eq, shotsDir });
-      if (runs('stop-research')) await checkStopResearch({ browser, base, open, check, eq, shotsDir });
-      if (runs('research-outcomes')) await checkResearchOutcomes({ browser, base, open, check, eq, shotsDir });
-      if (runs('research-observations')) await checkResearchObservations({ browser, base, open, check, eq, shotsDir });
-      if (runs('decisioninspection')) await checkDecisionInspection({ browser, base, check, shotsDir });
-      if (runs('independentreports')) await checkIndependentReports({ browser, base, open, check, eq, shotsDir });
-      if (runs('privatebackup')) await checkPrivateBackup({ browser, base, open, check, eq, shotsDir });
-      if (runs('journalreports')) await checkJournalReports({ browser, base, open, check, eq, shotsDir });
-      if (runs('ownertrades')) await checkOwnerTrades({ browser, base, open, check, eq, shotsDir });
-      if (runs('reader-transport')) await checkReaderTransport({ browser, base, open, check, eq, shotsDir });
-      if (runs('observations')) await checkObservations({ browser, base, open, check, eq, shotsDir });
-      if (runs('morning-service-reader')) await checkMorningServiceReader({ browser, base, open, check, eq, shotsDir });
-      if (runs('scan')) await checkDeferredScan({ browser, base, data: full, open, check, eq, shotsDir });
-      if (runs('reading')) await checkReading({ browser, base, data: full, open, check, eq, shotsDir });
-      if (runs('followed-plan')) await checkFollowedPlan({browser, base, data: full, open, check, eq, shotsDir});
-      if (runs('scorecard')) await checkScorecard({browser, base, data: full, open, check, eq, shotsDir});
-      if (runs('walkthrough')) await checkWalkthrough({ browser, base, open, check, eq, shotsDir });
-      if (runs('publication-recovery')) await checkPublicationRecovery({ browser, check, eq, shotsDir });
-      if (runs('calendar')) await checkExchangeCalendar(browser, base);
-      if (runs('provenance')) await checkPlanEvidence(browser, base);
-      if (runs('mobile')) await checkMobile(browser, base, full);
-      if (runs('modes')) await checkModes(browser, base, full);
-      if (runs('lens')) await checkLens(browser, base, full);
-      if (runs('compare')) await checkCompare(browser, base, full);
-      if (runs('evidence')) await checkEvidence(browser, base, full);
-      if (runs('map')) await checkMap(browser, base, full);
-      if (runs('reach')) await checkReach(browser, base, full);
-      if (runs('volume')) await checkVolumeReadings(browser, base, full);
-      if (runs('mapscale')) await checkMapScale(browser, base, full);
-      if (runs('following')) await checkFollowing(browser, base, full);
-      if (runs('through')) await checkFollowThrough(browser, base, full);
-      if (runs('session')) await checkSession(browser, base, full);
-      if (runs('refresh')) await checkRefresh(browser, base, full);
-      if (runs('ticket')) await checkTicketPrices(browser, base, full);
-      if (runs('states')) await checkStates(browser, base, full);
-      if (runs('grading')) await checkGradingHistory(browser, base);
-      if (runs('reader')) await checkReaderCommentary(browser, base);
-      if (runs('risk')) await checkRiskAttribution({ browser, base, open, check, eq, shotsDir });
-      if (runs('coverage')) await checkReaderCoverage({ browser, base, open, check, eq, shotsDir });
-      if (runs('inputs')) await checkInputCoverage(browser, base);
+      if (runs('actionability') || runs('actionability-core')) await on('actionability', () => checkActionability({ browser, base, data: full, open, check, eq, shotsDir, coreOnly: !!only && only.includes('actionability-core') }));
+      if (runs('morning')) await on('morning', () => checkMorning({ browser, base, data: full, open, check, eq, shotsDir }));
+      if (runs('status')) await on('status', () => checkMorningStatus({ browser, base, open, check, eq, shotsDir }));
+      if (runs('review-selection')) await on('review-selection', () => checkReviewSelection({ browser, base, open, check, eq, shotsDir }));
+      if (runs('cashpreview')) await on('cashpreview', () => checkCashPreview({ browser, base, open, check, eq, shotsDir }));
+      if (runs('handoff')) await on('handoff', () => checkHandoff({ browser, base, open, check, eq, shotsDir }));
+      if (runs('broker-time')) await on('broker-time', () => checkBrokerTime({ browser, base, open, check, eq, shotsDir }));
+      if (runs('firsttrade')) await on('firsttrade', () => checkFirstTrade({ browser, base, open, check, eq, shotsDir }));
+      if (runs('buystop')) await on('buystop', () => checkBuyStop({ browser, base, open, check, eq, shotsDir }));
+      if (runs('issuer')) await on('issuer', () => checkIssuerEvidence({ browser, base, open, check, eq, shotsDir }));
+      if (runs('stop-research')) await on('stop-research', () => checkStopResearch({ browser, base, open, check, eq, shotsDir }));
+      if (runs('research-outcomes')) await on('research-outcomes', () => checkResearchOutcomes({ browser, base, open, check, eq, shotsDir }));
+      if (runs('research-observations')) await on('research-observations', () => checkResearchObservations({ browser, base, open, check, eq, shotsDir }));
+      if (runs('decisioninspection')) await on('decisioninspection', () => checkDecisionInspection({ browser, base, check, shotsDir }));
+      if (runs('independentreports')) await on('independentreports', () => checkIndependentReports({ browser, base, open, check, eq, shotsDir }));
+      if (runs('privatebackup')) await on('privatebackup', () => checkPrivateBackup({ browser, base, open, check, eq, shotsDir }));
+      if (runs('journalreports')) await on('journalreports', () => checkJournalReports({ browser, base, open, check, eq, shotsDir }));
+      if (runs('ownertrades')) await on('ownertrades', () => checkOwnerTrades({ browser, base, open, check, eq, shotsDir }));
+      if (runs('reader-transport')) await on('reader-transport', () => checkReaderTransport({ browser, base, open, check, eq, shotsDir }));
+      if (runs('observations')) await on('observations', () => checkObservations({ browser, base, open, check, eq, shotsDir }));
+      if (runs('morning-service-reader')) await on('morning-service-reader', () => checkMorningServiceReader({ browser, base, open, check, eq, shotsDir }));
+      if (runs('scan')) await on('scan', () => checkDeferredScan({ browser, base, data: full, open, check, eq, shotsDir }));
+      if (runs('reading')) await on('reading', () => checkReading({ browser, base, data: full, open, check, eq, shotsDir }));
+      if (runs('followed-plan')) await on('followed-plan', () => checkFollowedPlan({browser, base, data: full, open, check, eq, shotsDir}));
+      if (runs('scorecard')) await on('scorecard', () => checkScorecard({browser, base, data: full, open, check, eq, shotsDir}));
+      if (runs('walkthrough')) await on('walkthrough', () => checkWalkthrough({ browser, base, open, check, eq, shotsDir }));
+      if (runs('publication-recovery')) await on('publication-recovery', () => checkPublicationRecovery({ browser, check, eq, shotsDir }));
+      if (runs('calendar')) await on('calendar', () => checkExchangeCalendar(browser, base));
+      if (runs('provenance')) await on('provenance', () => checkPlanEvidence(browser, base));
+      if (runs('mobile')) await on('mobile', () => checkMobile(browser, base, full));
+      if (runs('modes')) await on('modes', () => checkModes(browser, base, full));
+      if (runs('lens')) await on('lens', () => checkLens(browser, base, full));
+      if (runs('compare')) await on('compare', () => checkCompare(browser, base, full));
+      if (runs('evidence')) await on('evidence', () => checkEvidence(browser, base, full));
+      if (runs('map')) await on('map', () => checkMap(browser, base, full));
+      if (runs('reach')) await on('reach', () => checkReach(browser, base, full));
+      if (runs('volume')) await on('volume', () => checkVolumeReadings(browser, base, full));
+      if (runs('mapscale')) await on('mapscale', () => checkMapScale(browser, base, full));
+      if (runs('following')) await on('following', () => checkFollowing(browser, base, full));
+      if (runs('through')) await on('through', () => checkFollowThrough(browser, base, full));
+      if (runs('session')) await on('session', () => checkSession(browser, base, full));
+      if (runs('refresh')) await on('refresh', () => checkRefresh(browser, base, full));
+      if (runs('ticket')) await on('ticket', () => checkTicketPrices(browser, base, full));
+      if (runs('states')) await on('states', () => checkStates(browser, base, full));
+      if (runs('grading')) await on('grading', () => checkGradingHistory(browser, base));
+      if (runs('reader')) await on('reader', () => checkReaderCommentary(browser, base));
+      if (runs('risk')) await on('risk', () => checkRiskAttribution({ browser, base, open, check, eq, shotsDir }));
+      if (runs('coverage')) await on('coverage', () => checkReaderCoverage({ browser, base, open, check, eq, shotsDir }));
+      if (runs('inputs')) await on('inputs', () => checkInputCoverage(browser, base));
     };
     const laneB = async () => {
-      if (runs('focus')) await checkEvidenceFocus({ browser, base, data: full, open, check, eq, shotsDir });
-      if (runs('panes')) await checkExplorePanes({ browser, base, data: full, open, check, eq, shotsDir });
-      if (runs('chart-keyboard')) await checkPageChartKeyboard({ browser, base, open, check, eq, shotsDir });
-      if (runs('historical')) await checkHistoricalJourneys({ browser, base, open, check, shotsDir });
-      if (runs('wait-explanations')) await checkWaitExplanations({ browser, base, open, check, eq, shotsDir });
-      if (runs('findings')) await checkFindings({ browser, base, data: full, open, check, eq, shotsDir });
-      if (runs('funnel')) await checkFunnel({ browser, base, open, check, eq, shotsDir });
-      if (runs('service')) await checkServiceState({ browser, base, open, check, eq, shotsDir });
-      if (runs('recovery')) await checkSourceRecovery({ browser, base, open, check, eq, shotsDir });
-      if (runs('earnings')) await checkEarnings({ browser, base, open, check, eq, shotsDir });
-      if (runs('stock-finder')) await checkStockFinder({ browser, base, open, check, eq, shotsDir });
-      if (runs('admission')) await checkAdmission({ browser, base, open, check, eq, shotsDir });
-      if (runs('feed')) await checkFeed({ browser, base, check, eq, shotsDir });
-      if (runs('strategy')) await checkStrategyPage({ browser, base, check, eq, shotsDir });
+      if (runs('focus')) await on('focus', () => checkEvidenceFocus({ browser, base, data: full, open, check, eq, shotsDir }));
+      if (runs('panes')) await on('panes', () => checkExplorePanes({ browser, base, data: full, open, check, eq, shotsDir }));
+      if (runs('chart-keyboard')) await on('chart-keyboard', () => checkPageChartKeyboard({ browser, base, open, check, eq, shotsDir }));
+      if (runs('historical')) await on('historical', () => checkHistoricalJourneys({ browser, base, open, check, shotsDir }));
+      if (runs('wait-explanations')) await on('wait-explanations', () => checkWaitExplanations({ browser, base, open, check, eq, shotsDir }));
+      if (runs('findings')) await on('findings', () => checkFindings({ browser, base, data: full, open, check, eq, shotsDir }));
+      if (runs('funnel')) await on('funnel', () => checkFunnel({ browser, base, open, check, eq, shotsDir }));
+      if (runs('service')) await on('service', () => checkServiceState({ browser, base, open, check, eq, shotsDir }));
+      if (runs('recovery')) await on('recovery', () => checkSourceRecovery({ browser, base, open, check, eq, shotsDir }));
+      if (runs('earnings')) await on('earnings', () => checkEarnings({ browser, base, open, check, eq, shotsDir }));
+      if (runs('stock-finder')) await on('stock-finder', () => checkStockFinder({ browser, base, open, check, eq, shotsDir }));
+      if (runs('admission')) await on('admission', () => checkAdmission({ browser, base, open, check, eq, shotsDir }));
+      if (runs('site')) await on('site', () => checkSite({ browser, base, check, eq, shotsDir }));
+      if (runs('strategy')) await on('strategy', () => checkStrategyPage({ browser, base, check, eq, shotsDir }));
       // --only page-text:veto (or :method, :market, :detail, :deals, :record) runs one part of it
-      if (runs('page-text') || pageTextParts.length) await checkPageText({ browser, base, open, check, eq, shotsDir, parts: runs('page-text') ? null : pageTextParts });
+      if (runs('page-text') || pageTextParts.length) await on('page-text', () => checkPageText({ browser, base, open, check, eq, shotsDir, parts: runs('page-text') ? null : pageTextParts }));
     };
     // both lanes finish before the browser closes; the first to throw is the error
     const settled = await Promise.allSettled([lane.run('A', laneA), lane.run('B', laneB)]);

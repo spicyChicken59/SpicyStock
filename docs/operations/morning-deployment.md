@@ -90,7 +90,7 @@ headers. There is no public refresh, ingest, worker or write route. The module's
 WSGI/TLS substitute.
 
 After the real HTTPS route has been validated, set the existing
-`spicystock-morning-endpoint` meta tag in `docs/desk.html` to that exact HTTPS
+`spicystock-morning-endpoint` meta tag in `docs/index.html` to that exact HTTPS
 URL ending in `/morning.json`, then use the normal reviewed Pages release. Keep
 its value empty until a concrete route exists (it names the Railway route from
 31 October 2026: [the Railway runbook](morning-railway.md) records what was read). It accepts no query, fragment,

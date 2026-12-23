@@ -35,7 +35,7 @@ def prose(path: Path) -> str:
 METHOD = prose(ROOT / "knowledge" / "method.md")
 WALK_SOURCE = (ROOT / "docs" / "app-method.js").read_text()
 READING = (ROOT / "docs" / "app-reading.js").read_text()
-PAGE = (ROOT / "docs" / "desk.html").read_text()
+PAGE = (ROOT / "docs" / "index.html").read_text()
 BREADTH_RULES = ("DOWN4_ALARM", "RED_RATIO_10D", "RED_RATIO_5D", "YELLOW_RATIO_10D", "UP50_MONTH_HOT")
 
 

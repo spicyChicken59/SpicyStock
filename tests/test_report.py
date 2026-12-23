@@ -916,7 +916,7 @@ def test_the_closest_miss_is_never_a_plan_the_budget_cut():
 
 
 def test_the_hold_action_points_at_an_element_the_page_has():
-    page = (Path(__file__).resolve().parent.parent / "docs" / "desk.html").read_text()
+    page = (Path(__file__).resolve().parent.parent / "docs" / "index.html").read_text()
     for label, target in (report.HOLD_ACTION, report.ORDERS_ACTION):
         assert f'id="{target[1:]}"' in page, target
     assert report.HOLD_ACTION == ("Open model plans", "#hold")

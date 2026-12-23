@@ -170,7 +170,7 @@ def test_the_example_would_not_survive_a_bar_out_of_place():
 
 # ------------------------------------------------------------- the page ----
 def test_the_page_loads_the_walkthrough_before_the_app_and_the_docs_name_it():
-    page = (ROOT / "docs" / "desk.html").read_text()
+    page = (ROOT / "docs" / "index.html").read_text()
     assert page.index('src="app-method.js"') < page.index('src="app.js"'), "the module must load before app.js mounts it"
     assert 'id="walkthrough-mount"' in page and 'id="walkthrough"' in page
     app = (ROOT / "docs" / "app.js").read_text()

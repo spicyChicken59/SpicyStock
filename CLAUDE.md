@@ -16939,45 +16939,33 @@ ZIM draft" with the date.
 **Not claimable:** the hint on a real phone's font; that the ZIM deal is
 pending today.
 
-## Checkpoint, 22 Dec 2026 -- the site's page is one screen, the Signal & Health Feed
+## Checkpoint, 23 Dec 2026 -- the Morning desk and My setups retired, and the page fitted to DeepVue
 
-**The owner's instruction.** Mo watches in DeepVue now. He asked for the
-GitHub Pages frontend as one fast screen: a health line, the Stockbee breadth
-panel, and two ticker tables with copy buttons, with My setups, the model
-outcomes, the walkthrough and the sizing tables gone from the main page. No
-JSON contract, scan rule or publish job was to move, and none did.
+**The owner's instruction.** Mo first asked for a one-screen feed in place of
+the page, saw it, and chose to keep the page: its look, Market, Method and the
+research on Record all stay. The Morning desk and My setups go. He watches in
+DeepVue. No JSON contract, scan rule or publish job moves.
 
-**What it is.** `docs/index.html` with `docs/feed.js` and `docs/feed.css`
-(README, *The page*). It reads `reader.json` (falling back to `data.json`),
-`morning.json`, `orders-morning.json` and `brief.json`, uses each companion
-only when it names the record on screen, and computes nothing of the market.
-- The go or cancel is `orders-morning.json`'s; `morning.json` carries none.
-- A burst without a ticket has no levels in the record, so its trigger and
-  stop are the brief's research levels.
-- `#/explore/<stage>/<TICKER>` links in the brief and the agent feed mark that
-  row.
-- The page reads no Railway receipt: the static morning file only.
-- The chart came back at Mo's ask the next day: `app-chart.js` unchanged, one
-  stock picked from either table. Beside the tables it left half the screen
-  empty, so Mo asked for the old shape: from 800 px the tables are a list on
-  the left and the chosen stock's card fills the rest of one screen, zoomed to
-  its base; under 800 px it opens under the tapped row. The record carries bars for a few dozen names; the agent
-  feed's `bars.json` (60 sessions) covers every other listed stock.
+**Two shells, one app.**
+- `docs/index.html` is the site, without the retired parts and their seven
+  modules. `docs/desk.html` is the page as it was before this change.
+- `app.js` reads which it is from `#morning-desk` (`DESK`). On the site it
+  draws no save, follow, trade-report or cash control, and an old `#/setups`
+  or `#/followed/...` route opens `desk.html`.
+- Setups and reports a browser saved (`spicystock:following:v1`,
+  `spicystock:handoff:v1`) have no other reader, so the footer links
+  `desk.html` in a browser that holds some. Deleting that shell and its
+  modules is Mo's decision, after any backup he wants.
 
-**The earlier page moved, whole, to `docs/desk.html`.** Setups and trade
-reports saved in a browser (`spicystock:following:v1`,
-`spicystock:handoff:v1`) have no other reader or backup button. The feed links
-it only in a browser that holds some. Its modules, its suites and the tests
-that hold its words to `src/` are unchanged but for the file name. Deleting it
-is Mo's decision, after any backup he wants.
+**What the site adds** (README, *What the page says*): two copy-tickers
+buttons, the morning go or cancel from `orders-morning.json`
+(`docs/app-confirm.js`; a cancel withdraws the order, a go adds nothing), and
+the wider-stop journal moved from the Morning desk to Record.
 
-**Two things the publication gate holds the page to.** It refuses HTML naming
-a file the checkout lacks, `./` included; and the evening run removes
-`strategy.html` on a night it cannot write it, so the page links that file
-from its script. It verifies `desk.html` itself but not that page's modules,
-which only `index.html` references would add.
+**Checks.** The page smoke opens the site for every suite but those in
+`ON_THE_DESK`, which use a retired part. `tools/site_cases.mjs` (`site`) holds
+what the site added and retired. `tests/test_docs.py` holds the Record, Market
+and Method markup of the two shells equal.
 
-**Checks.** `tools/feed_cases.mjs`, the page smoke's `feed` suite: the
-committed files at 1280, 820, 390 and 320 px with no console error or warning,
-and fixture cases for tickets, copying, the morning states, the health flags,
-the light, links and missing files.
+**Known limit.** The publication gate reads the assets off `index.html`, so it
+verifies `desk.html` itself but not the seven modules only that shell loads.

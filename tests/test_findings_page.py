@@ -22,7 +22,7 @@ MODULE = ROOT / "docs" / "app-findings.js"
 SOURCE = MODULE.read_text(encoding="utf-8")
 BODY = SOURCE.split("(function (w) {", 1)[1]
 APP = (ROOT / "docs" / "app.js").read_text(encoding="utf-8")
-INDEX = (ROOT / "docs" / "desk.html").read_text(encoding="utf-8")
+INDEX = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
 CSS = (ROOT / "docs" / "app.css").read_text(encoding="utf-8")
 README = re.sub(r"\s+", " ", (ROOT / "README.md").read_text(encoding="utf-8"))
 
@@ -242,5 +242,4 @@ def test_the_publication_gate_fetches_both_study_files():
     # a feed problem on main is collected, as the publisher collects it: this holds the study's files
     files = publish_dashboard.public_files(ROOT, [])
     assert "historical-findings.json" in files and "historical-validation.json" in files
-    # their reader is the earlier page, which the site's page names, so the gate fetches it too
-    assert "desk.html" in files and "app-findings.js" in INDEX
+    assert "app-findings.js" in files

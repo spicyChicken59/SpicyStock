@@ -304,7 +304,7 @@
         : { ok: false, error: 'Private trade reporting is unavailable in this page.' };
       if (!result.ok) status.textContent = result.error;
     });
-    article.append(report, status);
+    if (api.handoffUI) article.append(report, status);
     host.append(article);
   }
   function reportRequest(row, source, entry) {

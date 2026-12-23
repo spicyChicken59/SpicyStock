@@ -511,7 +511,7 @@ def repository() -> str:
 
 
 def morning_endpoint() -> str:
-    page = (ROOT / "docs" / "desk.html").read_text()
+    page = (ROOT / "docs" / "index.html").read_text()
     return re.search(r'<meta name="spicystock-morning-endpoint" content="([^"]*)">', page).group(1)
 
 
