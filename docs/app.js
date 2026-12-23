@@ -2371,9 +2371,14 @@
     if (narrow()) list.scrollTop = 0; else list.scrollLeft = 0;
   }
   const savedHash = (id) => '#/followed/' + encodeURIComponent(id);
+  // an old My setups link, on the shell that no longer has the view
+  function toDesk(route) {
+    if (DESK || !(route.followed || route.view === 'setups')) return false;
+    w.location.replace('desk.html' + w.location.hash); return true;
+  }
   function applyRoute(route, first) {
     // an old bookmark into a retired view opens the shell that still has it
-    if (!DESK && (route.followed || route.view === 'setups')) { w.location.replace('desk.html' + w.location.hash); return; }
+    if (toDesk(route)) return;
     helpUI.dismiss(false);
     const previousView = state.view;
     if (route.followed && readingReturn && w.location.hash === readingReturn.hash) state.view = readingReturn.view;
@@ -6366,6 +6371,7 @@
     d.documentElement.setAttribute('data-ss-rendered', 'error');
   }
   function boot() {
+    if (toDesk(parseHash(w.location.hash))) return;   // before the record is downloaded, or it is downloaded twice
     loadPrefs();
     loadLens();
     loadDiscover();

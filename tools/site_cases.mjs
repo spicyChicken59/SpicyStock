@@ -134,6 +134,12 @@ export async function checkSite({ browser, base, check, eq, shotsDir }) {
     await o.page.waitForURL('**/docs/desk.html#/setups');
     await o.page.waitForFunction(() => !document.getElementById('view-setups').hidden);
     check('an old My setups bookmark opens the page that has it', true);
+    // only the site reads the morning file, and only once a record has loaded
+    const asked = []; o.page.on('request', (r) => asked.push(new URL(r.url()).pathname));
+    await o.page.goto(o.page.url().replace('desk.html', 'index.html'));
+    await o.page.waitForURL('**/docs/desk.html#/setups');
+    await o.page.waitForFunction(() => document.documentElement.hasAttribute('data-ss-rendered'));
+    eq('and jumps before downloading the record for a page nobody sees', asked.filter((p) => p.endsWith('/orders-morning.json')).length, 0);
     await o.close();
     const saved = await open({ storage: { 'spicystock:handoff:v1': JSON.stringify({ version: 4, items: [{}] }) } });
     eq('a browser with saved work is shown the way to it', [await saved.page.locator('#desk-link').isVisible(), await saved.page.locator('#desk-link').getAttribute('href')], [true, 'desk.html#/setups']);
