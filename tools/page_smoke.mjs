@@ -664,10 +664,11 @@ async function checkVariant(browser, base, variant, data) {
   // are about time, and each carries its own chip
   const regimeLine = await text(page, '#cover-regime');
   check(`${variant} the verdict names the regime`, regimeLine.includes(data.breadth.regime.verdict.toUpperCase()), regimeLine);
-  check(`${variant} and the ratio`, regimeLine.includes(String(data.breadth.ratio_10d)), regimeLine);
+  const lightNumbers = await text(page, '#light-numbers');
+  check(`${variant} and the ratio beside it`, lightNumbers.includes(data.breadth.ratio_10d.toFixed(2)), lightNumbers);
   const facts = await text(page, '#market-facts');
   check(`${variant} the data line names the measured session and when it published`,
-    facts.includes(dateWords(data.run.session)) && /published \d+:\d\d [AP]M ET/.test(facts), facts);
+    facts.includes(dateWords(data.run.session)) && /published \d+:\d\d [AP]M CT/.test(facts), facts);
   check(`${variant} the plan line names the session the plans are for`,
     facts.includes(dateWords(data.run.timing.applicable_session)), facts);
   check(`${variant} and the two carry one chip each, so neither covers the other`,
@@ -783,7 +784,7 @@ async function checkVariant(browser, base, variant, data) {
     await page.locator(`#pick-list .ss-pick[data-ticker="${data.bursts[0].ticker}"]`).focus();
     await page.keyboard.press('ArrowDown');
     check(`${variant} ArrowDown moves focus to the next card`, (await active(page)).endsWith('/' + data.bursts[1].ticker), await active(page));
-    eq(`${variant} arrow keys do not choose by themselves`, await hash(page), `#/explore/bursts/${data.bursts[0].ticker}`);
+    eq(`${variant} and ArrowDown flips the chart to it`, await hash(page), `#/explore/bursts/${data.bursts[1].ticker}`);
     await page.keyboard.press('Enter');
     await page.waitForTimeout(150);
     eq(`${variant} Enter chooses the focused card`, await hash(page), `#/explore/bursts/${data.bursts[1].ticker}`);
@@ -1540,7 +1541,7 @@ async function checkStates(browser, base, data) {
       if (field === 'bursts.summary') {
         const first = data.bursts[0];
         check('the dropped-summary burst is a ticket, so the card check below can fail', (data.trades || []).includes(first.ticker) && !!first.plan.order_line, first.ticker);
-        eq('without a summary a ticket\'s card says so and never prints its order line', await text(page, `#pick-list .ss-pick[data-ticker="${first.ticker}"] .ss-pick__reason`), 'No summary recorded.');
+        { const row = await text(page, `#pick-list .ss-pick[data-ticker="${first.ticker}"]`); check('without a summary a ticket\'s row still says ticket and never prints its order line', /ticket/.test(row) && !/OTO|stop-limit/i.test(row), row); }
         // the chooser opens on a phone (at 1280 its button is not shown and its
         // list is never filled), so it is read there, where it lists every stock
         const phone = await open(browser, base, dropPath, FRESH_NOW, 390);
@@ -1568,7 +1569,7 @@ async function checkStates(browser, base, data) {
         await page.click('#discover .sc-tab[data-discover="cards"]'); await page.waitForTimeout(150);
         await openAll(page, 'details');
         const r = await readings(page, first.ticker);
-        check('the card, the detail line and the scan table print the checklist’s copy', r.card.includes('vol ' + q.toFixed(1) + '×') && r.sub.includes('on ' + q.toFixed(1) + '× prior-session volume') && r.table.includes(q.toFixed(1) + '× vol'), [r.card, r.sub, r.table]);
+        check('the card, the detail line and the scan table print the checklist’s copy', r.card.includes(q.toFixed(1) + '× vol') && r.sub.includes('on ' + q.toFixed(1) + '× prior-session volume') && r.table.includes(q.toFixed(1) + '× vol'), [r.card, r.sub, r.table]);
         check('the measurements say the ratio was read from the checklist', r.facts.includes(q.toFixed(1) + '× volume') && r.facts.includes('read from the checklist'), r.facts.slice(0, 300));
         eq('the chart’s burst label carries the checklist’s copy', r.labels, [(Math.round(q * 10) / 10) + '× vol']);
       }
@@ -1602,7 +1603,7 @@ async function checkStates(browser, base, data) {
     [await text(page, '#cover-h1'), await page.getAttribute('html', 'data-ss-rendered')],
     ['The record could not be read.', 'error']);
   eq('and the re-reading refuses outright', await page.evaluate(() => window.SCStock.reclock()), false);
-  eq('missing record: no stages to choose', await count(page, '#stages [data-empty="record"]'), 1);
+  eq('missing record: no stages to choose', await count(page, '.ss-feed__head [data-empty="record"]'), 1);
   await page.locator('#nav a[data-view="record"]').click();
   await page.waitForTimeout(150);
   eq('missing record: the views still switch', await visibleView(page), ['view-record']);
@@ -2265,7 +2266,7 @@ async function checkVolumeReadings(browser, base, data) {
     await m.page.click('#discover .sc-tab[data-discover="cards"]'); await m.page.waitForTimeout(150);
     await openAll(m.page, 'details');
     const r = await readings(m.page, first.ticker);
-    check(`${name}: the card, the detail line and the scan table say the ratio is missing`, r.card.includes('vol —') && r.sub.includes('on —× prior-session volume') && r.table.includes('—× vol'), [r.card, r.sub, r.table]);
+    check(`${name}: the card, the detail line and the scan table say the ratio is missing`, r.card.includes('—× vol') && r.sub.includes('on —× prior-session volume') && r.table.includes('—× vol'), [r.card, r.sub, r.table]);
     check(`${name}: the measurements say the ratio was not recorded`, r.facts.includes('—× volume') && r.facts.includes('volume ratio not recorded'), r.facts.slice(0, 300));
     eq(`${name}: the chart’s burst label carries no ratio`, r.labels, []);
     eq(`${name}: page errors`, m.errors, []);
@@ -2282,7 +2283,7 @@ async function checkVolumeReadings(browser, base, data) {
     await m.page.click('#discover .sc-tab[data-discover="cards"]'); await m.page.waitForTimeout(150);
     await openAll(m.page, 'details');
     const r = await readings(m.page, first.ticker);
-    check('a zero ratio prints as 0.0×, never as missing', r.card.includes('vol 0.0×') && r.sub.includes('on 0.0× prior-session volume') && r.table.includes('0.0× vol') && r.facts.includes('0.0× volume') && !r.facts.includes('not recorded') && !r.facts.includes('read from the checklist'), [r.card, r.sub, r.table]);
+    check('a zero ratio prints as 0.0×, never as missing', r.card.includes('0.0× vol') && r.sub.includes('on 0.0× prior-session volume') && r.table.includes('0.0× vol') && r.facts.includes('0.0× volume') && !r.facts.includes('not recorded') && !r.facts.includes('read from the checklist'), [r.card, r.sub, r.table]);
     eq('the chart’s burst label carries the zero', r.labels, ['0× vol']);
     eq('zero ratio page errors', m.errors, []);
     await m.close();
@@ -2297,7 +2298,7 @@ async function checkVolumeReadings(browser, base, data) {
     await openAll(m.page, 'details');
     const r = await readings(m.page, first.ticker);
     check('the measurements print the row’s own ratio and the checklist’s disagreeing copy beside it', r.facts.includes(own.toFixed(1) + '× volume') && r.facts.includes('the checklist’s block says ' + other.toFixed(2) + '× volume'), r.facts.slice(0, 300));
-    check('the card and the detail line print the row’s own ratio', r.card.includes('vol ' + own.toFixed(1) + '×') && r.sub.includes('on ' + own.toFixed(1) + '× prior-session volume'), [r.card, r.sub]);
+    check('the card and the detail line print the row’s own ratio', r.card.includes(own.toFixed(1) + '× vol') && r.sub.includes('on ' + own.toFixed(1) + '× prior-session volume'), [r.card, r.sub]);
     eq('disagreeing copy page errors', m.errors, []);
     await m.close();
   }
@@ -3569,12 +3570,12 @@ async function checkSession(browser, base, full) {
 
   // ---- the compact area tells the two facts apart
   eq('the market area has one line for the data and one for the plan',
-    await page.locator('#market-facts > div').evaluateAll((e) => e.map((x) => x.dataset.fact)), ['data', 'plan']);
-  check('with the regime beside the verdict it belongs to', !!(await count(page, '#cover-regime .sc-chip')), 'no regime chip on the verdict');
+    await page.locator('#market-facts > div').evaluateAll((e) => e.map((x) => x.dataset.fact)), ['data', 'plan', 'bars', 'directory']);
+  eq('with the light over the verdict it belongs to', await text(page, '#cover-regime .ss-light__word'), next.breadth.regime.verdict.toUpperCase());
   const dataLine = await said(page, '#market-facts [data-fact="data"]'), planLine = await said(page, '#market-facts [data-fact="plan"]');
   check('the data line names the measured session and the publication time',
-    dataLine.includes(dateWords(next.run.session)) && /published \d+:\d\d [AP]M ET/.test(dataLine), dataLine);
-  check('and carries the freshness chip, which covers it and nothing else', dataLine.includes('fresh'), dataLine);
+    dataLine.includes(dateWords(next.run.session)) && /published \d+:\d\d [AP]M CT/.test(dataLine), dataLine);
+  check('and the masthead carries the freshness chip, which covers it and nothing else', (await said(page, '#status-slot')).includes('fresh'), await said(page, '#status-slot'));
   check('the plan line names the applicable session and the window',
     planLine.includes(forDay) && planLine.includes('9:30–10:00 AM ET'), planLine);
   check('and its own chip says the window ended, beside a fresh data line',
@@ -3629,7 +3630,7 @@ async function checkSession(browser, base, full) {
       n > 0 && nextP.startsWith(want) && !/stop|after a fill/i.test(nextP.slice(want.length)), nextP);
   }
   check('the last observed data timestamp stays visible inside the window',
-    /published \d+:\d\d [AP]M ET/.test(await said(page, '#market-facts [data-fact="data"]')), await said(page, '#market-facts [data-fact="data"]'));
+    /published \d+:\d\d [AP]M CT/.test(await said(page, '#market-facts [data-fact="data"]')), await said(page, '#market-facts [data-fact="data"]'));
   check('the action bar names the window it fills inside, and never "tomorrow"',
     (await said(page, '.ss-action')).includes(next.run.timing.applicable_session) && !/tomorrow/i.test(await said(page, '.ss-action')), await said(page, '.ss-action'));
 

@@ -376,7 +376,7 @@ reaches zero settles there, and `record.r_multiple()` weights by quantity.
 The page and the mail say "open model plans" and "model allocation over
 configured sizing assumptions", never what the reader holds.
 
-The suite now collects 9248 tests, the chart check remains separate, and the page smoke walks twelve fixtures. Historical measurement: 1107 tests, the chart check, and the page smoke
+The suite now collects 9251 tests, the chart check remains separate, and the page smoke walks twelve fixtures. Historical measurement: 1107 tests, the chart check, and the page smoke
 over eleven fixtures walked through every view, stock, lens, search, the
 chooser and what its lens hides, the comparison and the pins a lens no
 longer shows, the map's own Compare column, the recorded evidence, the
@@ -16961,6 +16961,24 @@ DeepVue. No JSON contract, scan rule or publish job moves.
 buttons, the morning go or cancel from `orders-morning.json`
 (`docs/app-confirm.js`; a cancel withdraws the order, a go adds nothing), and
 the wider-stop journal moved from the Morning desk to Record.
+
+**The front page takes the mock's layout** (the same day, on Mo's word that the
+main page may change as long as nothing good is lost). `HOME` in `app.js` is
+`SCStock.home` (`docs/app-home.js`), which only the site loads:
+- a health strip, the light with its numbers, then both lists beside the chosen
+  stock, sized to the window (`fitWorkspace()`);
+- `#pick-list` and `#lens` move into the working stage's list; the other list
+  draws the same rows as `.ss-peek`. The arrow keys flip the chart (`flip()`);
+- a burst with no plan shows `brief.json`'s derived levels, bound by the
+  record's digest and labelled the scanner's own, not an order;
+- on a wide screen a ticket's chart comes before its order card, with **See the
+  order** beside the prices; on a phone the order card still comes first.
+
+Nothing was removed to make room: the map, Compare, the evidence marks, the
+decision answers and the four disclosures are under the chart as before.
+`docs/desk.html` keeps the old layout. A chart whose view is hidden is no longer
+redrawn at a fallback width (`app-chart.js`), which had moved the reading
+position on the way back from Method.
 
 **Checks.** The page smoke opens the site for every suite but those in
 `ON_THE_DESK`, which use a retired part. `tools/site_cases.mjs` (`site`) holds

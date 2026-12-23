@@ -78,7 +78,7 @@ export async function checkReading({ browser, base, data, open, check, eq, shots
   // a restore that never runs still reaches the named check and fails it.
   await p.waitForFunction(() => document.activeElement && document.activeElement.matches('[data-help-topic="chart"]'), null, { timeout: 5000 }).catch(() => {});
   const back = await box(p); eq('Method returns to the same stock route', back.hash, before.hash);
-  check('Method restores page and detail reading position', Math.abs(back.page - before.page) < 2 && Math.abs(back.detail - before.detail) < 2, { before, back });
+  check('Method restores page and detail reading position', Math.abs(back.page - before.page) < 2 && Math.abs(back.detail - before.detail) < 2, JSON.stringify({ before, back }));
   eq('return does not reopen stale help', await p.locator('#ss-reading-help').count(), 0);
 
   // Same route context through Compare's modal top layer, then save and revisit.

@@ -255,8 +255,17 @@
     'setting-up': [['all', 'All setups', 'every coil the anticipation scans admitted'],
       ['ticket', 'With ticket', 'a ticket written into the published record'], ['following', 'Saved in this scan', 'tonight’s candidates you already saved in this browser']]
   };
+  // The site's front page (docs/app-home.js, docs/app-home.css): both lists on
+  // the left, the chosen stock on the right. docs/desk.html keeps the old one.
+  const HOME = SCStock.home || null;
+  const FOUR_MIN_PRICE = 5;   // the 4% lens leaves out bursts that closed under this many dollars
   if (!DESK) STAGES.forEach((s) => { LENSES[s] = LENSES[s].filter((l) => l[0] !== 'following'); });
-  const LENS_WORDS = { a: 'A-quality', all: 'all', ticket: 'with a ticket', following: 'following' };
+  if (HOME) {
+    LENSES.bursts.splice(1, 0, ['four', '4% scan', 'every burst the 4% scan found that closed at $' + FOUR_MIN_PRICE + ' or more, whatever its grade; the dollar scan’s own finds are under All']);
+    const short = { a: 'A+ / A', four: '4%', all: 'All', ticket: 'Ticket' };
+    STAGES.forEach((s) => LENSES[s].forEach((l) => { l[1] = short[l[0]]; }));
+  }
+  const LENS_WORDS = { a: 'A-quality', four: '4% scan, $5 and up', all: 'all', ticket: 'with a ticket', following: 'following' };
   // Sorting is presentation. It is offered where the record measures the key
   // for every row (the bursts' own session), never invented for the coils.
   const SORTS = [['rank', 'rank', 'the run’s own order'], ['gain', 'gain', 'the session’s gain, largest first'], ['volume', 'volume', 'volume against the previous session, largest first']];
@@ -650,7 +659,7 @@
     const line = clear($('status-line'));
     if (!st.sentence) { line.hidden = true; return; }
     const alarm = st.state !== 'closed';
-    const block = el('div', { 'class': (alarm ? 'sc-notice' : 'sc-callout sc-callout--core') + ' ss-notice', role: alarm ? 'alert' : null });
+    const block = el('div', { 'class': (alarm ? 'sc-notice' : 'sc-callout sc-callout--core') + ' ss-notice', 'data-state': st.state, role: alarm ? 'alert' : null });
     block.appendChild(el('div', { 'class': alarm ? 'sc-eyebrow' : 'sc-callout__label', text: st.state === 'degraded' ? 'degraded' : st.state === 'closed' ? 'market closed' : st.state === 'pending' ? 'pending' : st.state === 'failed' ? 'no verdict' : st.state === 'unknown' ? 'calendar unavailable' : 'stale' }));
     if (st.state === 'degraded') {
       (st.problems && st.problems.length ? st.problems : [null]).forEach((k) => block.appendChild(el('p', { text: k ? PROBLEMS[k] : st.sentence })));
@@ -742,21 +751,30 @@
     const size = reg.size_multiplier;
     const sizeWords = size === 1 ? 'full size' : size === 0 ? 'no new longs' : isNum(size) ? 'size at ' + (size * 100).toFixed(0) + '%' : '';
     const regimeLine = clear($('cover-regime'));
-    regimeLine.appendChild(chip((reg.verdict || 'unknown').toUpperCase(), REGIME_TONE[reg.verdict] || 'neutral', true));
-    regimeLine.appendChild(el('span', { text: sizeWords + (isNum(b.ratio_10d) ? ' · 10-day ratio ' + plain(b.ratio_10d) : '') }));
+    if (HOME) renderLight(regimeLine, data, sizeWords);
+    else {
+      regimeLine.appendChild(chip((reg.verdict || 'unknown').toUpperCase(), REGIME_TONE[reg.verdict] || 'neutral', true));
+      regimeLine.appendChild(el('span', { text: sizeWords + (isNum(b.ratio_10d) ? ' · 10-day ratio ' + plain(b.ratio_10d) : '') }));
+    }
     regimeLine.appendChild(help('market', 'Market'));
     // The two facts, apart. "data through" is what was measured and when it
     // was published; the publication chip belongs HERE and covers this line
     // alone. "plan for" is the session the plans are for and where its entry
     // window stands, which no freshness chip can answer.
-    fact('data through', [el('span', { text: dateWords(run.session) + (run.session_state === 'closed' ? ' · closed on ' + dateWords(run.expected_session) : '') + ' · published ' + timeET(run.published_at) })],
+    const publishedAt = HOME && HOME.clockCT(run.published_at) ? HOME.clockCT(run.published_at) + ' CT' : timeET(run.published_at);
+    fact(HOME ? 'evening' : 'data through', [el('span', { text: dateWords(run.session) + (run.session_state === 'closed' ? ' · closed on ' + dateWords(run.expected_session) : '') + ' · published ' + publishedAt })],
       'data', chip(st.chip, st.tone, st.keepCase));
     const tm = av.timing;
-    fact('plan for', [el('span', { text: tm.known ? dateWords(tm.session) + ' · window ' + windowWords(tm) : 'not recorded' })],
+    fact('plan for', [el('span', { text: tm.known ? dateWords(tm.session) + ' · window ' + windowWords(tm) + (HOME ? ' (' + HOME.clockCT(tm.opens.toISOString()) + ' CT)' : '') : 'not recorded' })],
       'plan', chip(tm.known ? 'entry window ' + PHASE_WORDS[av.phase] : 'entry timing unavailable', tm.known ? PHASE_TONE[av.phase] : 'warn'));
     if (SCStock.confirm && !demo) {
       const m = SCStock.confirm.summary(STAGES.flatMap((s) => model.stages[s]).filter((c) => c.status === 'ticket'));
       fact('morning check', [el('span', { text: m.text })], 'morning', chip(m.word, m.tone));
+    }
+    if (HOME) {
+      const bars = HOME.bars(run), dir = HOME.directory(run, dateWords);
+      const plainOr = (x) => [x.tone ? chip(x.text, x.tone, true) : el('span', { text: x.text })];
+      fact('bars', plainOr(bars), 'bars'); fact('Nasdaq list', plainOr(dir), 'directory');
     }
     $('cover-coverage').appendChild(help('data', 'Session & coverage'));
     $('cover-coverage').appendChild(help('window', 'Entry timing'));
@@ -776,6 +794,21 @@
     // 390 px, which is what leaves room for the update control beside them
     links.appendChild(el('a', { 'class': 'sc-link--quiet', href: '#/market', text: 'market' }));
     links.appendChild(el('a', { 'class': 'sc-link--quiet', href: '#/method', text: 'method' }));
+  }
+
+  // the light, its date and size, the six numbers behind it, and whether the
+  // go-live gate still holds the night to paper: each a field the run wrote
+  function renderLight(line, data, sizeWords) {
+    const b = data.breadth || {}, verdict = String((b.regime || {}).verdict || 'unknown');
+    $('light').setAttribute('data-light', ['green', 'yellow', 'red'].indexOf(verdict) >= 0 ? verdict : 'unknown');
+    line.appendChild(el('span', { 'class': 'ss-light__dot', 'aria-hidden': 'true' }));
+    line.appendChild(el('strong', { 'class': 'ss-light__word', text: verdict.toUpperCase() }));
+    line.appendChild(el('span', { 'class': 'ss-light__day', text: dateWords(b.date || (data.run || {}).session) + (sizeWords ? ' · ' + sizeWords : '') }));
+    const g = HOME.gate(data.run || {}), box = clear($('light-gate'));
+    box.appendChild(el('a', { 'class': 'ss-gate__link', href: '#/record', title: 'The go-live gate, in Record' }, [chip(g.ready ? 'go-live ready' : 'paper only', g.ready ? 'good' : 'neutral')]));
+    if (g.criteria.length) box.appendChild(el('ul', null, g.criteria.map((c) => el('li', { 'data-met': String(c.met), text: (c.met ? '✓ ' : '✗ ') + c.text }))));
+    const nums = clear($('light-numbers'));
+    HOME.numbers(b).forEach((n) => nums.appendChild(el('div', null, [el('dt', { text: n[0] }), el('dd', { text: n[1] })])));
   }
 
   function barBasis(run) {
@@ -1808,6 +1841,9 @@
   }
   function chartOptionsFor(c, series, height) {
     const o = c.stage === 'bursts' ? burstChartOptions(c.row, series, height) : coilChartOptions(c.row, series, height);
+    // a tonight's burst the run wrote no plan for shows the scanner's own levels; the words above the chart say they are no order
+    const own = HOME && c.stage === 'bursts' && !c.plan && !text(c.signalSession) ? HOME.levels(c) : null;
+    if (own && isNum(own.stop)) { o.stop = own.stop; o.trigger = own.trigger; o.entryLow = own.trigger; o.entryHigh = own.limit; }
     // Focus may end before the signal: never label its last candle a burst.
     if (c.stage === 'bursts') o.burstIndex = idxOf(series, signalDate(c));
     if (series.length && c.series.length && series[series.length - 1].date !== c.series[c.series.length - 1].date) o.futureSlots = 0;
@@ -2191,6 +2227,7 @@
   }
   function lensPass(c, lens) {
     if (lens === 'a') return aQuality(c);
+    if (lens === 'four') return c.row.scan !== 'dollar' && isNum(c.row.close) && c.row.close >= FOUR_MIN_PRICE;
     if (lens === 'ticket') return c.status === 'ticket';
     if (lens === 'following') return isFollowed(c);
     return true;
@@ -2464,9 +2501,110 @@
     loadRecovery(li, recovery.lineData);
   }
 
+  // ---------------------------------------------------------------- the front page's two lists
+  // One list is the working one (#pick-list, with its filters); the other shows
+  // the same rows under its own remembered filter. Choosing a row there makes
+  // that list the working one, in place.
+  const feedOf = (stage) => $('stages').querySelector('[data-feed="' + stage + '"]');
+  let peekKey = null, refocus = false;
+  function rowWhy(c) {
+    const l = HOME.levels(c), offered = c.status === 'ticket', bits = [];
+    if (!offered) bits.push(c.quiet ? 'also quiet, on no list tonight' : noTicketWhy(c) || statusWords(c.status)[0]);
+    if (l.noStop && !offered) bits.push('no stop fits inside 4%');
+    if (c.deal) bits.push('known deal');
+    return cap(bits.concat(HOME.flags(c, current)).join(' · '));
+  }
+  function rowBody(c) {
+    const l = HOME.levels(c), b = c.row, burst = c.stage === 'bursts';
+    const setup = burst ? pct(b.gain_pct) + ' · ' + volumeTimes(b) + '× vol' : plain(b.quiet_days) + ' quiet days';
+    const lead = burst ? c.grade || '—' : (b.setups || []).join(' · ') || 'quiet';
+    const why = rowWhy(c), sw = statusWords(c.status);
+    // a plain "no ticket" is what every reason already says; any other status wears its chip
+    const told = [NO_TICKET === sw[0] || sw[0] === 'watch' || (c.status !== 'ticket' && saysNoTicket(why)) ? null : chip(sw[0], sw[1]), morningChip(c)].filter(Boolean);
+    return [
+      el('span', { 'class': 'ss-pick__row' }, [
+        el('span', { 'class': 'ss-pick__ticker sc-case', text: c.ticker }),
+        el('span', { 'class': 'ss-pick__setup' }, [el('b', { text: lead }), ' ', el('small', { text: setup })]),
+        el('span', { 'class': 'ss-pick__num', 'data-level': 'trigger', text: usd(l.trigger) }),
+        el('span', { 'class': 'ss-pick__num', 'data-level': 'stop', text: HOME.stopWords(l) })]),
+      el('span', { 'class': 'ss-pick__reason' }, told.concat([told.length && why ? ' ' : '', why]))];
+  }
+  function columnHead() {
+    return el('div', { 'class': 'ss-cols', 'aria-hidden': 'true' }, ['Ticker', 'Grade / setup', 'Trigger', 'Stop %'].map((t) => el('span', { text: t })));
+  }
+  function placeFeeds() {
+    const on = feedOf(state.stage), other = STAGES.find((s) => s !== state.stage), off = feedOf(other);
+    if ($('pick-list').parentNode !== on || !on.querySelector('.ss-cols')) {
+      d.querySelectorAll('#stages .ss-peek-list, #stages .ss-cols, #stages .ss-feed__lens').forEach((n) => n.remove());
+      on.append($('lens'), columnHead(), $('pick-list'));
+      off.append(el('div', { 'class': 'ss-feed__lens' }), columnHead(), el('div', { 'class': 'ss-peek-list', role: 'list', 'aria-label': STAGE_NAME[other] }));
+      peekKey = null;
+    }
+    STAGES.forEach((s) => feedOf(s).setAttribute('data-active', String(s === state.stage)));
+  }
+  function renderPeek() {
+    const stage = STAGES.find((s) => s !== state.stage), host = feedOf(stage).querySelector('.ss-peek-list'), lensBox = feedOf(stage).querySelector('.ss-feed__lens');
+    const shown = visible(stage), key = stage + '|' + lensOf(stage) + '|' + sortOf(stage) + '|' + state.query + '|' + homeKey();
+    if (key === peekKey) return;
+    peekKey = key;
+    const top = host.scrollTop;
+    clear(lensBox).appendChild(lensTabs(stage, true));
+    clear(host);
+    if (!shown.length) host.appendChild(el('p', { 'class': 'sc-hint', text: state.query ? 'No match for ‘' + state.query + '’ here.' : model.stages[stage].length ? 'Nothing under this filter tonight.' : 'Nothing in ' + STAGE_NAME[stage] + ' tonight.' }));
+    shown.forEach((c, i) => {
+      const b = el('button', { 'class': 'ss-peek', type: 'button', 'data-peek': c.ticker, tabindex: i ? '-1' : '0' }, rowBody(c));
+      b.addEventListener('click', () => flip(c));
+      host.appendChild(el('div', { role: 'listitem', 'class': 'ss-peek-item' }, [b]));
+    });
+    host.scrollTop = top;
+  }
+  // the lists and the chart fill what the strip and the light leave of the window
+  function fitWorkspace() {
+    const ws = $('workspace');
+    if (HOME && ws && !$('view-explore').hidden) ws.style.setProperty('--ss-top', Math.round(ws.getBoundingClientRect().top + w.scrollY) + 'px');
+  }
+  // choose a row and keep the keyboard on it, so the arrow keys flip the chart
+  function flip(c) {
+    refocus = true;
+    const hash = routeHash(c.stage, c.id);
+    try { if (w.location.hash !== hash) w.history.replaceState(null, '', hash); } catch (e) { /* a file: URL may refuse */ }
+    applyRoute(parseHash(hash));
+  }
+  // what the brief and the morning file add to a row; a change redraws the lists and the levels
+  const homeKey = () => (HOME ? JSON.stringify(STAGES.map((s) => model.stages[s].slice(0, 40).map((c) => [HOME.levels(c).stop, HOME.levels(c).source, (SCStock.confirm.of(c) || {}).decision]))) : '');
+  let homeSeen = null;
+  function refreshHome() {
+    if (!HOME || !loaded || !model || !$('stages')) return;
+    const key = homeKey();
+    if (key === homeSeen) return;
+    homeSeen = key; state.picksKey = null;
+    if (state.view !== 'explore') { state.detailKey = null; return; }
+    renderPicks();
+    const c = model.byId[state.selected[state.stage]];
+    if (c && !c.plan && HOME.levels(c).source === 'derived' && !$('detail').contains(d.activeElement)) { state.detailKey = null; renderDetail(); }
+  }
+  // the chosen stock's prices in one line above its chart
+  function levelsRow(c) {
+    const l = HOME.levels(c), why = rowWhy(c), m = SCStock.confirm && !demo ? SCStock.confirm.of(c) : null;
+    const cell = (label, key, value, small) => el('div', { 'data-level': key }, [el('dt', { text: label }), el('dd', null, [value, small ? ' ' : null, small ? el('small', { text: small }) : null])]);
+    const plan = c.plan || {}, offered = c.status === 'ticket' && candidateAvailability(c).offered;
+    let order = null;
+    if (offered) {
+      order = el('button', { 'class': 'sc-btn sc-btn--secondary sc-btn--sm ss-levels__order', type: 'button', 'data-to-order': '', text: 'See the order' });
+      order.addEventListener('click', () => { const act = $('detail').querySelector('.ss-action'), to = act && act.querySelector('.ss-action__controls button, [data-open]'); if (to) to.focus({ preventScroll: true }); if (act) act.scrollIntoView({ block: 'center' }); });
+    }
+    return el('div', { 'class': 'ss-levels', 'data-levels': l.source }, [
+      el('dl', null, [cell('close', 'close', usd(c.row.close)), cell('trigger / pivot', 'trigger', usd(l.trigger)), cell('limit', 'limit', usd(l.limit)),
+        cell('stop', 'stop', l.noStop ? 'none inside 4%' : usd(l.stop), l.noStop ? '' : isNum(l.pct) ? l.pct.toFixed(2) + '%' : ''),
+        offered && isNum(plan.shares) ? cell('size', 'size', num(plan.shares) + ' sh') : null,
+        cell('morning check', 'morning', m ? m.word : '—', m && m.why ? m.why : ''), order]),
+      c.status !== 'ticket' ? el('p', { 'class': 'ss-levels__why' }, [saysNoTicket(why) ? '' : el('strong', { text: 'No ticket. ' }), why ? sentence(why) : '',
+        l.source === 'derived' && isNum(l.stop) ? ' These are the scanner’s own levels, not an order.' : '']) : null]);
+  }
+
   // ---------------------------------------------------------------- Explore: the stages
   function buildStages() {
-    const box = clear($('stages'));
+    const box = HOME ? null : clear($('stages'));
     STAGES.forEach((s) => {
       const list = model.stages[s], n = list.length, tickets = model.tickets[s];
       const sub = s === 'bursts'
@@ -2481,7 +2619,7 @@
         el('span', { 'class': 'ss-stage__sub', text: sub })
       ]);
       btn.addEventListener('click', () => { state.gesture = true; navigate(routeHash(s, state.selected[s])); });
-      box.appendChild(btn);
+      if (HOME) clear(feedOf(s).querySelector('.ss-feed__head')).appendChild(btn); else box.appendChild(btn);
     });
   }
   function syncStages() {
@@ -2492,6 +2630,7 @@
     STAGES.forEach((s) => model.stages[s].forEach((c) => { if (!seen[c.ticker]) { seen[c.ticker] = true; list.appendChild(el('option', { value: c.ticker, label: STAGE_NAME[s] })); } }));
   }
   function renderExplore() {
+    fitWorkspace();
     syncStages();
     renderPicks();
     renderDetail();
@@ -2510,6 +2649,13 @@
     return out;
   }
   function pickItem(c) {
+    if (HOME) {
+      const row = el('button', { 'class': 'ss-pick', type: 'button', 'data-id': c.id, 'data-ticker': c.ticker, 'data-status': c.status, 'data-rank': String(c.rank), 'aria-pressed': 'false', 'aria-controls': 'detail', tabindex: '-1' }, rowBody(c));
+      if (c.deal) row.setAttribute('data-deal', c.deal.status);
+      row.addEventListener('click', () => { state.gesture = true; navigate(routeHash(c.stage, c.id)); });
+      row.addEventListener('focus', () => { d.querySelectorAll('#pick-list .ss-pick').forEach((p) => { p.tabIndex = p === row ? 0 : -1; }); });
+      return el('div', { 'class': 'ss-pick-item', role: 'listitem' }, [row, el('div', { 'class': 'ss-pick__tools' }, [pinButton(c, 'card')])]);
+    }
     // a row with no plan whose ticker is in the record's archived registry wears
     // the flag where its status chip sits (the status stays on data-status and
     // in the detail), so the card is no taller for it
@@ -2535,8 +2681,8 @@
     return el('div', { 'class': 'ss-pick-item', role: 'listitem' }, [btn, el('div', { 'class': 'ss-pick__tools' }, [DESK ? saveButton(c) : null, pinButton(c, 'card')])]);
   }
   // ---- the lens row: four ways to narrow a stage, the counts, the reset
-  function lensTabs(stage) {
-    const box = el('div', { 'class': 'sc-tabs ss-lens__tabs', role: 'group', 'aria-labelledby': 'lens-label' });
+  function lensTabs(stage, peek) {
+    const box = el('div', { 'class': 'sc-tabs ss-lens__tabs', role: 'group', 'aria-labelledby': peek ? null : 'lens-label', 'aria-label': peek ? 'Show in ' + STAGE_NAME[stage] : null });
     const now = lensOf(stage);
     LENSES[stage].forEach((l) => {
       const n = lensCount(stage, l[0]);
@@ -2570,7 +2716,7 @@
   }
   // Cards keeps the filters beside its search while the candidates scroll.
   // Desktop Map keeps the original full-width composition and stage band.
-  const lensHome = () => (narrow() || state.stage !== 'bursts' || discover !== 'map' ? $('picks').querySelector('.ss-picks__head') : $('stage-band'));
+  const lensHome = () => (HOME ? null : narrow() || state.stage !== 'bursts' || discover !== 'map' ? $('picks').querySelector('.ss-picks__head') : $('stage-band'));
   function renderLens(stage) {
     const host = $('lens');
     if (!host) return;
@@ -2671,14 +2817,22 @@
     const host = $('copy-tickers');
     if (!host || !SCStock.confirm) return;
     const here = shown.map((c) => c.ticker), both = STAGES.flatMap((s) => lensed(s)).map((c) => c.ticker);
-    const key = here.join() + '|' + both.join();
+    const key = STAGES.map((s) => visible(s).map((c) => c.ticker).join()).join('|') + '|' + here.join() + '|' + both.join();
     if (key === copyKey && host.childElementCount) return;   // a repaint must not swallow "Copied"
     copyKey = key;
-    clear(host).append(SCStock.confirm.copyButton('list', 'Copy these', here), SCStock.confirm.copyButton('both', 'Copy both lists', both));
+    if (HOME) {
+      clear(host).append(SCStock.confirm.copyButton('both', 'Copy both lists', both));
+      STAGES.forEach((s) => {
+        const head = feedOf(s).querySelector('.ss-feed__head'), old = head.querySelector('[data-copy-tickers]');
+        if (old) old.remove();
+        head.appendChild(SCStock.confirm.copyButton(s, 'Copy', visible(s).map((c) => c.ticker)));
+      });
+    } else clear(host).append(SCStock.confirm.copyButton('list', 'Copy these', here), SCStock.confirm.copyButton('both', 'Copy both lists', both));
   }
   function renderPicks() {
     const stage = state.stage, list = model.stages[stage], q = state.query, host = $('pick-list');
     const lens = lensOf(stage), inLens = lensed(stage), shown = visible(stage), key = picksKey();
+    if (HOME) placeFeeds();
     renderLens(stage);
     renderDiscover(stage);
     // the stage's own total stays beside the subset, always
@@ -2706,6 +2860,7 @@
     // rebuild under the reader would take the open replace-prompt with it.
     if (trayKey !== trayState()) renderTray();
     renderCopy(shown);
+    if (HOME) renderPeek();
     syncPins();
     // The title and pressed filter already name the population and lens.
     // Keep selection position compact; a ticket's unavailable status remains
@@ -2723,6 +2878,7 @@
     const context = key + '|' + (sel ? sel.id : '');
     if (state.pickContext !== context) revealSelectedPick();
     state.pickContext = context;
+    if (refocus) { refocus = false; const row = host.querySelector('.ss-pick[aria-pressed="true"]'); if (row) row.focus({ preventScroll: true }); }
   }
   function resolveSearch(q) {
     const stage = state.stage, here = model.stages[stage], hereMatch = here.filter((c) => matches(c, q));
@@ -2874,7 +3030,8 @@
     return { series: all.slice(from, to), range: 'focus', note: item.label.toLowerCase() + ' with nearby recorded sessions · temporary focus', fallback: false };
   }
 
-  const chartHeight = () => (narrow() ? 300 : 400);
+  // on the front page the chart takes what its pane has left under the name and the prices
+  const chartHeight = () => (narrow() ? 300 : HOME && desktopCards() ? Math.max(320, Math.min(470, Math.floor(($('workspace').clientHeight - 226) / 20) * 20)) : 400);
   // the plan's levels in one line beside the chart, the aim named even when it sits outside the visible range
   function referenceLine(c, g) {
     const plan = c.plan || {}, parts = [], burst = c.stage === 'bursts';
@@ -2886,6 +3043,8 @@
     if (burst && isNum(plan.entry_low) && isNum(trig) && Math.abs(plan.entry_low - trig) / trig > 0.005) parts.push('zone low ' + usd(plan.entry_low));
     const t = plan.targets || {};
     if (isNum(t.low) && isNum(t.high)) parts.push('aim +' + plain(t.low_pct) + '% ' + usd(t.low) + ' / +' + plain(t.high_pct) + '% ' + usd(t.high) + (g && g.target && g.target.offscale ? ' (outside the visible range)' : ''));
+    const own = HOME && burst && !c.plan && !text(c.signalSession) ? HOME.levels(c) : null;
+    if (own && isNum(own.stop)) return 'The scanner’s own levels, not an order: stop ' + usd(own.stop) + ' · trigger ' + usd(own.trigger) + ' · limit ' + usd(own.limit);
     return parts.length ? 'Levels: ' + parts.join(' · ') : 'No plan levels for this name.';
   }
   // One chart, owned by whoever built it. The host, its observers and its
@@ -5282,12 +5441,15 @@
       if (!c) box.appendChild(detailEmpty(stage));
       else {
         box.appendChild(detailHead(c));
-        if (c.stage === 'bursts') box.appendChild(actionArea(c));
-        if (c.stage === 'bursts' && quoted(c)) box.appendChild(SCStock.observations.detail(c));
+        // the front page shows the prices, then the chart, then the order; on a phone a burst's order comes before its chart
+        const act = c.stage === 'bursts' && (!HOME || (c.status === 'ticket' && narrow()));
+        if (HOME && !(act && candidateAvailability(c).offered)) box.appendChild(levelsRow(c));
+        if (act) box.appendChild(actionArea(c));
+        if (c.stage === 'bursts' && quoted(c) && (act || !HOME)) box.appendChild(SCStock.observations.detail(c));
         box.appendChild(detailChart(c));
         box.appendChild(decisionSummary(c));
-        if (c.stage !== 'bursts') box.appendChild(actionArea(c));
-        if (c.stage !== 'bursts' && quoted(c)) box.appendChild(SCStock.observations.detail(c));
+        if (!act) box.appendChild(actionArea(c));
+        if ((c.stage !== 'bursts' || (HOME && !act)) && quoted(c)) box.appendChild(SCStock.observations.detail(c));
         box.appendChild(discChecklist(c));
         box.appendChild(discPlan(c));
         box.appendChild(discExits(c));
@@ -5868,10 +6030,15 @@
       // A digest or fetch may settle after the window's DOM is disposed.
       if (!loaded || !model || !$('orders-summary')) return;
       SCStock.morning.render($('morning-desk'), current, av, model);
+      refreshHome();
       if (SCStock.confirm) { renderMarketBar(current, st); renderNext(current, st); state.picksKey = null; if (state.view === 'explore') renderPicks(); reclockHead(); }
       reclockDetail(); renderTickets(current);
       if (comparePanels.length && state.pins.length === 2) reclockCompare();
     });
+    if (HOME) {
+      HOME.onChange(refreshHome);
+      if (w.ResizeObserver) { const watch = new w.ResizeObserver(fitWorkspace); ['status-line', 'health', 'market-bar', 'decision-gates', 'compare-tray'].forEach((id) => { if ($(id)) watch.observe($(id)); }); }
+    }
     if (SCStock.confirm) SCStock.confirm.onChange(() => {
       if (!loaded || !model || !$('orders-summary')) return;
       renderMarketBar(current, st); renderTickets(current); renderNext(current, st);
@@ -5907,6 +6074,14 @@
       picks[j].focus({ preventScroll: true });
       revealPick(picks[j]);
     });
+    // the front page's arrows: up and down flip the chart, and run on from one list into the other
+    if (HOME) $('stages').addEventListener('keydown', (e) => {
+      const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0, row = d.activeElement && d.activeElement.closest && d.activeElement.closest('.ss-pick, .ss-peek');
+      if (!step || !row || !model) return;
+      const rows = STAGES.flatMap((s) => visible(s)), at = rows.findIndex((c) => c.ticker === (row.getAttribute('data-ticker') || row.getAttribute('data-peek')) && (c.stage === state.stage) === row.classList.contains('ss-pick'));
+      e.preventDefault(); e.stopPropagation();
+      if (rows[at + step]) flip(rows[at + step]);
+    }, true);
     $('detail').addEventListener('focusin', (e) => {
       if (desktopCards() && e.target !== $('detail')) revealWithin(e.target, $('detail'), false);
     });
@@ -6005,6 +6180,7 @@
   function reclockDetail() {
     const box = $('detail'), c = model && state.stage ? model.byId[state.selected[state.stage]] : null;
     if (!box || !c) return;
+    if (box.querySelector('.ss-levels')) repaint(box.querySelector('.ss-levels'), () => levelsRow(c));
     repaint(box.querySelector('.ss-decision'), () => decisionSummary(c));
     repaint(box.querySelector('.ss-action'), () => actionArea(c));
     repaint($('disc-plan'), () => discPlan(c));
@@ -6309,6 +6485,7 @@
     renderNext(data, st);
     renderFooter(data);
     if (SCStock.confirm) SCStock.confirm.load();
+    if (HOME) { homeSeen = null; HOME.load(); }
     const journal = $('research-journal');
     if (journal && SCStock.researchOutcomes) { if (journal.childElementCount < 2) journal.appendChild(SCStock.researchOutcomes.mount()); SCStock.researchOutcomes.update(data); }
     // one observation pass per loaded record, BEFORE the shelf is drawn, so
@@ -6353,7 +6530,9 @@
     clear($('status-slot')).appendChild(chip('no record', 'danger'));
     $('next-h3').textContent = 'Do not place any order from this page.';
     $('next-p').textContent = 'The published reader did not load; check the run log.';
-    clear($('stages')).appendChild(el('div', { 'class': 'ss-picks__empty', 'data-empty': 'record', text: 'No record loaded: there are no stages to choose from.' }));
+    const noStages = el('div', { 'class': 'ss-picks__empty', 'data-empty': 'record', text: 'No record loaded: there are no stages to choose from.' });
+    if (HOME) { STAGES.forEach((s) => clear(feedOf(s).querySelector('.ss-feed__head'))); feedOf('bursts').querySelector('.ss-feed__head').appendChild(noStages); }
+    else clear($('stages')).appendChild(noStages);
     clear($('pick-list')).appendChild(el('div', { 'class': 'ss-picks__empty', 'data-empty': 'record', text: 'No record, no stocks.' }));
     clear($('detail')).appendChild(el('div', { 'class': 'ss-chart-empty', 'data-detail': 'error' }, [el('strong', { text: 'No record. ' }), 'The page could not read its publication, so there is nothing to explore. Check the run log; do not place any order from this page.']));
     $('picks-status').textContent = 'No record loaded.';

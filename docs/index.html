@@ -21,6 +21,7 @@
 <script src="design-system/sc-charts.js"></script>
 <script src="design-system/sc-motion.js" defer></script>
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="app-home.css">
 <script src="app-chart.js"></script>
 <script src="app-map.js"></script>
 <script src="app-follow.js"></script>
@@ -31,6 +32,7 @@
 <script src="app-observations.js"></script>
 <script src="app-research-outcomes.js"></script>
 <script src="app-confirm.js"></script>
+<script src="app-home.js"></script>
 <script src="app.js" defer></script>
 </head>
 <body>
@@ -65,36 +67,30 @@
 
   <!-- 01 · Explore: the market in one line, then the stocks -->
   <section class="ss-view" id="view-explore" data-view="explore" aria-labelledby="cover-h1">
-    <div class="ss-orientation" aria-label="About SpicyStock">
-      <p><strong>Tonight’s momentum list, ready for DeepVue.</strong> Check the market light, choose a stock to see its chart and plan, then copy the tickers.</p>
-      <p class="ss-orientation__boundary">Recorded snapshot, not live prices. SpicyStock places no trades and does not know your holdings.</p>
+    <div class="ss-health" id="health" role="group" aria-label="Tonight’s run">
+      <dl class="ss-market__facts" id="market-facts"></dl>
       <button class="sc-btn sc-btn--secondary sc-btn--sm ss-stock-finder" type="button" id="find-stock" disabled aria-haspopup="dialog" aria-controls="chooser">Find a stock</button>
+      <div class="ss-refresh" id="market-refresh"></div>
     </div>
     <div class="sc-card ss-market" id="market-bar">
+      <div class="ss-light" id="light">
+        <p class="ss-market__regime" id="cover-regime"></p>
+        <div class="ss-gate" id="light-gate"></div>
+      </div>
+      <dl class="ss-numbers" id="light-numbers" aria-label="Tonight’s market breadth"></dl>
       <div class="ss-market__verdict">
         <div class="sc-eyebrow" id="cover-eyebrow">spicystock · evening run</div>
         <h1 class="ss-market__h1" id="cover-h1">Reading the published record…</h1>
         <p class="ss-market__dek" id="cover-dek"></p>
-        <p class="ss-market__regime" id="cover-regime"></p>
-      </div>
-      <div class="ss-market__side">
-        <dl class="ss-market__facts" id="market-facts"></dl>
-        <div class="ss-market__foot">
-          <p class="ss-market__links" id="market-links"></p>
-          <div class="ss-refresh" id="market-refresh"></div>
-        </div>
+        <p class="ss-market__links" id="market-links"></p>
       </div>
     </div>
     <div id="demo-notice" hidden></div>
     <section class="sc-card ss-decision-gates" id="decision-gates" aria-label="Decision gates"></section>
 
-    <div class="ss-band" id="stage-band">
-      <div class="ss-stages" id="stages" role="group" aria-label="Choose a stage"></div>
-      <div class="ss-lens" id="lens" role="group" aria-label="Narrow this stage"></div>
-    </div>
-
     <div class="ss-tray" id="compare-tray" role="group" aria-label="Pinned for comparison" hidden></div>
 
+    <!-- the two lists on the left, the chosen stock on the right -->
     <div class="ss-workspace" id="workspace">
       <aside class="ss-picks" id="picks" aria-labelledby="picks-h2">
         <div class="ss-picks__head">
@@ -110,9 +106,23 @@
           <div class="ss-copy" id="copy-tickers" role="group" aria-label="Copy tickers for DeepVue"></div>
           <p class="sc-hint ss-picks__status" id="picks-status" role="status" aria-live="polite"></p>
         </div>
-        <div class="ss-picks__list" id="pick-list" role="list" aria-label="Stocks in this stage"></div>
+        <div class="ss-feeds" id="stages" role="group" aria-label="Choose a stage">
+          <section class="ss-feed" data-feed="bursts" aria-label="Bursts">
+            <div class="ss-feed__head"></div>
+            <div class="ss-lens" id="lens" role="group" aria-label="Narrow this stage"></div>
+            <div class="ss-picks__list" id="pick-list" role="list" aria-label="Stocks in this stage"></div>
+          </section>
+          <section class="ss-feed" data-feed="setting-up" aria-label="Setting up">
+            <div class="ss-feed__head"></div>
+          </section>
+        </div>
       </aside>
       <section class="ss-detail" id="detail" aria-labelledby="detail-h2" tabindex="-1"></section>
+    </div>
+
+    <div class="ss-orientation" aria-label="About SpicyStock">
+      <p><strong>Tonight’s momentum list, ready for DeepVue.</strong> Check the market light, choose a stock to see its chart and plan, then copy the tickers.</p>
+      <p class="ss-orientation__boundary">Recorded snapshot, not live prices. SpicyStock places no trades and does not know your holdings.</p>
     </div>
 
     <details class="sc-disclosure ss-tickets" id="orders">

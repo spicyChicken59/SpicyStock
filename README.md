@@ -99,9 +99,23 @@ site's footer links it only in such a browser, and an old `#/setups` or
 saving, private broker reports and the coverage sentence in the next-action
 message describes `docs/desk.html`; the rest describes both. The site adds:
 
-- **Copy tickers.** **Copy these** copies the list on screen as filtered, and
-  **Copy both lists** the bursts and the setting-up stocks under their own
-  filters, comma-separated, each name once.
+- **The front page** (`docs/app-home.js`, `docs/app-home.css`). One screen on a
+  computer: the run's health in a strip (evening, plan day, morning check, bars,
+  the age of the Nasdaq list), the market light with its numbers and the go-live
+  gate, both lists on the left and the chosen stock on the right. The up and
+  down arrows flip the chart and run from one list into the other. Every row
+  gives the grade or setup, the trigger, the stop as a percentage and the
+  record's own reason there is no ticket. A burst without a plan shows
+  `brief.json`'s derived levels, in its row, above its chart and on it, said to
+  be the scanner's own and not an order, and only when that file names the
+  record on screen. The **4%** filter keeps the 4% scan's finds that closed at
+  $5 or more. The map, Compare, the sort, the evidence marks, the conditions,
+  the plan and the provenance are where they were. On a wide screen a ticket's
+  chart comes first and **See the order** goes to its order; on a phone the
+  order comes first.
+- **Copy tickers.** Each list's **Copy** copies it as filtered, and **Copy both
+  lists** the bursts and the setting-up stocks under their own filters,
+  comma-separated, each name once.
 - **The morning go or cancel** (`docs/app-confirm.js`). It prints
   `orders-morning.json`'s decision for each ticket, on the stock, in the market
   card and in the next action, only when that file names the record on screen.
@@ -3860,7 +3874,7 @@ src/            history.py (public recovery and coverage)
                 brief.py (the analyst's daily brief: brief.json and brief.md, a function of the record's bytes, the pick ledger's bytes and the run's model-record block; no clock, no network)
                 model_record.py (a reading of the model's own record for the daily brief: tickets against distinct setups, the model account each ticket was sized against, a stop booked at the stop beside its close and its low; held to the scorecard's rows, changes nothing; python -m src.model_record --docs docs)
                 grader.py · reader_authority.py · reader_coverage.py · charts.py · record.py · report.py · event_risk.py · allocation.py · morning.py · morning_halts.py · morning_service.py · morning_service_worker.py · morning_service_journal.py · morning_service_report.py · morning_host.py · morning_host_wsgi.py · reader.py · issuer_evidence.py
-docs/           index.html (the site) · desk.html (with the retired Morning desk and My setups) · app-confirm.js · app.js · app.css · app-reading.js · app-method.js · app-chart.js · app-map.js · app-follow.js · app-findings.js · app-morning.js · app-cash-preview.js · app-handoff.js · app-handoff-ui.js · app-observations.js · app-reader.js · app-issuer-evidence.js · app-stop-research.js · app-research-observations.js · app-research-outcomes.js · design-system/
+docs/           index.html (the site) · desk.html (with the retired Morning desk and My setups) · app-home.js · app-home.css (the site's front page) · app-confirm.js · app.js · app.css · app-reading.js · app-method.js · app-chart.js · app-map.js · app-follow.js · app-findings.js · app-morning.js · app-cash-preview.js · app-handoff.js · app-handoff-ui.js · app-observations.js · app-reader.js · app-issuer-evidence.js · app-stop-research.js · app-research-observations.js · app-research-outcomes.js · design-system/
                 data.json · picks.json (the record) · charts/ (gitignored)
                 reader.json · reader-observations/ (derived browser projection and deferred public history)
                 stop-research.json · stop-research/ (registered comparison and immutable cohorts)
