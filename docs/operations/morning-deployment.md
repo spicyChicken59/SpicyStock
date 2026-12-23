@@ -89,20 +89,8 @@ headers. There is no public refresh, ingest, worker or write route. The module's
 `serve` command remains a loopback development server and is not a production
 WSGI/TLS substitute.
 
-After the real HTTPS route has been validated, set the existing
-`spicystock-morning-endpoint` meta tag in `docs/index.html` to that exact HTTPS
-URL ending in `/morning.json`, then use the normal reviewed Pages release. Keep
-its value empty until a concrete route exists (it names the Railway route from
-31 October 2026: [the Railway runbook](morning-railway.md) records what was read). It accepts no query, fragment,
-user information or private account values. The browser's visible-window polling
-reads receipts only and cannot trigger provider work. A failed dynamic read
-shows nothing of its own. Beside the dynamic route the page reads the
-same-origin static receipt the morning workflow commits, on every read; it
-shows that receipt only when it is verified for the loaded publication, never
-when it is older than a receipt already verified, and names which file the
-shown receipt came from. Positive halt and event facts are kept from both
-files, and when the newest verified file omits a restriction the other
-carries, the read is refused and the restriction stays.
+The site does not read this route: since 23 December 2026 it prints only the go or
+cancel in `orders-morning.json`, which the morning workflow writes.
 
 ## Bring-up and verification
 
@@ -121,8 +109,7 @@ carries, the read is refused and the restriction stays.
 4. Install the chosen scheduler's equivalent of the cadence above. Confirm
    restart preserves source polling, provider budgets, backoff and exclusions;
    keep replay/testing databases separate. Record actual resource usage.
-5. Release the exact browser endpoint configuration and verify phone and desktop
-   behavior, CORS, source changes, outages and visible expiry. Record actual
+5. Record actual
    pre-open arrival and quote ages during expected sessions, including no-ticket
    sessions. Ten consecutive-session acceptance remains measured operating
    evidence; installing timers does not establish it.

@@ -144,9 +144,8 @@ export async function checkWalkthrough({ browser, base, open, check, eq, shotsDi
   } });
   eq('the deliberate missing publication responds with HTTP 404', missingStatuses, [404]);
   eq('with no record the page says so', await none.page.getAttribute('html', 'data-ss-rendered'), 'error');
-  check('a missing publication provides no record or order controls', await none.page.evaluate(() =>
-    !SCStock.data && !document.querySelector('[data-copy], [data-handoff-prepare]:not(:disabled)') &&
-    document.querySelector('#next-h3').textContent === 'Do not place any order from this page.'));
+  check('a missing publication provides no stock and no chart', await none.page.evaluate(() =>
+    !SCStock.data && !document.querySelector('#pick-list .ss-pick, #detail .sc-chart--stock')));
   eq('and the walkthrough still draws every bar', await none.page.locator('#walkthrough .ss-walk__bar').count(), W.bars);
   await none.page.locator('#walkthrough [data-walk="next"]').click(); await settle(none.page, 100);
   eq('and still steps', await live(none.page), W.steps[1].reveal);

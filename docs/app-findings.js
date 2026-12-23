@@ -614,12 +614,8 @@
     const caption = el('div', { 'class': 'ss-find__caption', id: ids.caption }, [eyebrow, title, text, facts, who]);
     const ns = F.nights_summary;
     host.appendChild(el('h3', { 'class': 'ss-find__h', id: ids.head, text: 'The record, night by night' }));
-    host.appendChild(el('p', { 'class': 'sc-note', 'data-find': 'lead', text: 'Over the ' + plural(ns.nights, 'published night') + ' from ' + words(ns.from) + ' to ' + words(ns.through) +
-      ' the gate said ' + verdictCount(ns.verdicts) + ' and published ' + plural(ns.tickets_published, 'burst ticket') + ' out of ' + plural(ns.bursts, 'burst') + ' scanned' +
-      (ns.setup_tickets_published ? ', and ' + plural(ns.setup_tickets_published, 'setting-up ticket') + ', which the study does not walk' : '') + '. ' +
-      'The study then ran the production plan rules over every burst, with the gate removed and the reader not run, and for the bursts graded B, C or skip or vetoed with ' +
-      'the grade’s or the veto’s own refusal removed too, to see what each refusal was worth. Its figures are as of the records through ' + words(F.study.newest_session) +
-      '. Step through the nights or press Play; on a phone the list of nights is the precise way to one.' }));
+    host.appendChild(el('p', { 'class': 'sc-note', 'data-find': 'lead', text: plural(ns.nights, 'night') + ', ' + words(ns.from) + ' to ' + words(ns.through) + ': ' + verdictCount(ns.verdicts) + ', ' +
+      plural(ns.bursts, 'burst') + ' scanned, ' + publishedWords(ns.tickets_published, ns.setup_tickets_published) + ' published. This follows every burst as if the light had never said no, to see what saying no was worth. Press Play.' }));
     const root = el('div', { 'class': 'ss-find', 'data-find-root': '', 'data-stratum': stratum, 'aria-labelledby': ids.head, role: 'region' }, [filter, stage, side, caption]);
     host.appendChild(root);
     // the twins: the stratum's two rebuilt with it, the market's built once
@@ -853,15 +849,13 @@
     const prod = L.gates.production, cf = L.gates.no_regime_gate;
     const v = L.regimes.verdicts, green = v.green || 0;
     const sec = el('section', { 'class': 'ss-find__block', 'data-find-block': 'backtest', 'aria-labelledby': 'ss-find-backtest-h' });
-    sec.appendChild(el('p', { 'class': 'sc-eyebrow', text: 'owner-run backtest · recorded as pasted · reader not run' }));
-    sec.appendChild(el('h3', { id: 'ss-find-backtest-h', text: 'The policy over ' + plural(L.evaluated.count, 'session') + ' of the archive' }));
-    sec.appendChild(el('p', { text: 'The same nightly decision replayed over the bars of the acquisition archive, session by session, from ' + words(L.evaluated.from) +
-      ' to ' + words(L.evaluated.through) + ', on the owner’s computer. The chart reader was not run, so every ticket here is one it could still have refused. ' +
-      'The gate said ' + verdictCount(v) + (green ? '.' : ', never green, so the full-size state has not been exercised on real bars.') }));
+    sec.appendChild(el('p', { 'class': 'sc-eyebrow', text: 'backtest' }));
+    sec.appendChild(el('h3', { id: 'ss-find-backtest-h', text: 'The same rules over ' + plural(L.evaluated.count, 'earlier session') }));
+    sec.appendChild(el('p', { text: 'The nightly decision replayed session by session, ' + words(L.evaluated.from) + ' to ' + words(L.evaluated.through) + '. The light said ' + verdictCount(v) + (green ? '.' : ', never green.') }));
     // the account and the rules the pasted summary was run under, from the file's own fields:
     // a published record is sized and ruled by what IT archives, which this module never reads
-    sec.appendChild(el('p', { 'class': 'sc-note', 'data-find': 'backtest-account', text: 'Sized at the summary’s own account of $' + num(L.account.equity) + ' at ' + plain(L.account.risk_pct) +
-      '% risk a ticket, under rules ' + L.rules_version + ', burst tickets only. That account and those rules are the summary’s; a published record is sized and ruled by what it archives, which need not be these.' }));
+    const account = el('p', { 'class': 'sc-note', 'data-find': 'backtest-account', text: 'Sized at the summary’s own account of $' + num(L.account.equity) + ' at ' + plain(L.account.risk_pct) +
+      '% risk a ticket, under rules ' + L.rules_version + ', burst tickets only. That account and those rules are the summary’s; a published record is sized and ruled by what it archives, which need not be these.' });
     const strip = el('dl', { 'class': 'sc-stat-strip sc-stat-strip--4 sc-stat-strip--instrument ss-find__stats', 'data-find': 'backtest-strip' }, [
       stat(el, 'sessions', num(L.evaluated.count), short(L.evaluated.from) + ' to ' + short(L.evaluated.through)),
       stat(el, 'yellow nights', num(v.yellow || 0), num(v.red || 0) + ' red · ' + num(green) + ' green'),
@@ -889,11 +883,11 @@
     SC.tableTwin(scroll, { caption: 'The backtest’s two blocks over ' + plural(L.evaluated.count, 'session') + ', the gate removed being a counterfactual and not a policy, and the exact-lookback pass over ' +
       plural(X.evaluated.count, 'session') + ' from ' + short(X.evaluated.from) + ', as pasted', head, rows, details: false });
     sec.appendChild(scroll);
-    sec.appendChild(el('p', { 'class': 'sc-hint', 'data-find': 'backtest-source', text: '“Gate removed” is the counterfactual block, not a policy; the last two rows are the exact-lookback pass from ' +
+    const source = el('p', { 'class': 'sc-hint', 'data-find': 'backtest-source', text: '“Gate removed” is the counterfactual block, not a policy; the last two rows are the exact-lookback pass from ' +
       short(X.evaluated.from) + '. Rates print only where the pasted summary read them (' + plain(prod.settled.min_read) +
       ' settled or more); a dash is a number the summary did not carry. Two summaries, SHA-256 ' + L.source.sha256.slice(0, 12) + ' and ' + X.source.sha256.slice(0, 12) +
-      ', parsed by the backtest tool’s own grammar; the per-ticket files stay on the owner’s machine.' }));
-    const lim = el('details', { 'class': 'sc-disclosure', 'data-find': 'backtest-limits' }, [el('summary', { text: 'The backtest’s own limitations, as its summary prints them' }),
+      ', parsed by the backtest tool’s own grammar; the per-ticket files stay on the owner’s machine.' });
+    const lim = el('details', { 'class': 'sc-disclosure', 'data-find': 'backtest-limits' }, [el('summary', { text: 'What this backtest does not show' }), account, source,
       el('ul', { 'class': 'ss-find__reading' }, L.limitations.map((t) => el('li', { text: t })))]);
     sec.appendChild(lim);
     host.appendChild(sec);

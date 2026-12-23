@@ -3,8 +3,8 @@
 `orders.json` is **paper only** until the record's own gate (`run.go_live`,
 `src/go_live.py`) says both conditions below hold. Its `mode` is then
 `live` and `live_ready.value` is true; until then `mode` is `paper` and
-`live_ready.reasons` names each condition not met. The Record view prints
-the gate's sentence and each condition, met or not. An execution agent
+`live_ready.reasons` names each condition not met. The Scan view prints
+each condition, met or not, beside the light. An execution agent
 reads `live_ready` and places nothing live while it is false.
 
 The gate is **operational only** (the owner's decision of 25 November 2026).

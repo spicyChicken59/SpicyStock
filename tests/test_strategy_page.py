@@ -336,7 +336,7 @@ def test_ci_checks_the_page():
 
 def test_the_method_view_links_the_page():
     app = (ROOT / "docs" / "app.js").read_text()
-    assert "el('a', { href: 'strategy.html', 'data-strategy-page': ''" in app
+    assert "[['strategy.html', 'The full strategy, rule by rule', true]" in app and "'data-strategy-page': ''" in app
 
 
 def test_the_gate_serves_the_page_bound_to_the_committed_record_and_refuses_a_link_or_an_oversized_page(tmp_path, monkeypatch):

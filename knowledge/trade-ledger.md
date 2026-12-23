@@ -1,14 +1,13 @@
 # The trade ledger the outside analyst keeps
 
 Dated 19 November 2026. SpicyStock reads no brokerage account, so it records
-no real order, fill, stop or result. The site's Morning desk can keep the
-owner's own reports, but only in his browser and only as one summary per
-position. Until 19 November 2026 nothing held the real trades in a form that
+no real order, fill, stop or result. Until
+19 November 2026 nothing held the real trades in a form that
 can be audited against the model. This note defines the ledger that does: the
 rows, the columns that bind a row to a SpicyStock publication, how the real
-result in R and the model's R are computed and set side by side, the weekly
-reconciliation with the site's private backup, and what that backup cannot
-hold.
+result in R and the model's R are computed and set side by side, and the weekly check
+against Fidelity's own screen. (Until 23 December 2026 the site could keep a
+summary of each trade in the browser; it was never used and is gone.)
 
 **Where it lives.** With the outside analyst and the owner, outside this
 repository. This repository is public: the owner's quantities, prices,
@@ -105,7 +104,7 @@ named.
 | `ss_rules_version` | `app.rules_version`; the brief's `identity.rules_version` |
 | `ss_rules_digest_without_membership` | the brief's `rules.digest_without_membership`: the rules digest without the universe membership identity, which moves every night; the digest the weekly review compares |
 | `ss_regime` | `breadth.regime.verdict`; the brief's `market.verdict` |
-| `ss_stage` | `bursts` or `setting-up`, the page's two lists (the backup's `stage`) |
+| `ss_stage` | `bursts` or `setting-up`, the page's two lists |
 | `ss_kind` | `burst` or `anticipation`, the plan's `kind` |
 | `ss_ticket` | true only when the row's plan carries an order (`plan.order_json`); the brief lists such a row under `tickets` |
 | `ss_evidence_id` | a ticket's `plan.evidence_ref.id` (the brief's `order_entry.evidence.evidence_id`); a row without a plan, the row's `evidence.id` |
@@ -183,74 +182,11 @@ $48.80 (deviation `separate_stop`).
 | `beyond_stop_usd` | 12 × (48.80 - 48.61) = $2.28 | none | |
 | `delta_r` | -0.12 (`entry_price`, `exit_price`) | | |
 
-## 5. The weekly reconciliation with the site's private backup
+## 5. The weekly check
 
-The Morning desk keeps the owner's own reports in his browser (the store
-`spicystock:handoff:v1`, version 4). **Download private backup** writes the
-stored bytes to `spicystock-private-backup.json`. Once a week:
-
-1. The owner downloads the backup. It stays on his machine and is never
-   committed.
-2. In a checkout of this repository, on that machine:
-
-   ```sh
-   python tools/private_results.py spicystock-private-backup.json --git --json reading.json
-   ```
-
-   The tool re-derives each completed result as the page does, traces each
-   record to the publication it froze by that publication's SHA-256, searching
-   the history of `docs/data.json` (`--git`, the newest 256 commits unless
-   `--limit` says otherwise; `--publication FILE` adds a file), and prints the
-   model's replay beside it. It makes no network request and writes nothing
-   but `reading.json`. Its exit code: 0, every record re-derived and traced;
-   1, a record's publication was not found or its frozen plan is not the
-   publication's; 2, the file is not a backup the page would accept; 3, a file
-   or the history could not be read.
-3. Require `trace.status` `traced` on every record of `reading.json`. A
-   `mismatch` or a `publication_not_found` is investigated before anything
-   else is compared.
-4. For each record, the ledger's totals must equal the backup's facts:
-
-   | backup field (`records[].facts`) | ledger |
-   |---|---|
-   | `submitted_quantity`, `cancelled_quantity` | the buy order rows |
-   | `filled_quantity`, `average_price` | the sum and the share-weighted average of the fill rows |
-   | `exited_quantity`, `average_exit_price` | the sum and the share-weighted average of the exit rows |
-   | `entry_fees`, `exit_fees` | the fees of the fill rows and of the exit rows |
-   | `stop_price` | the newest stop row's `new_stop` |
-   | `account_label` | the position's `account_label` |
-   | `reported.net` (the tool's figure) | `net_usd` |
-
-5. A difference is settled from Fidelity's screen, and the side that was wrong
-   is corrected: the ledger by a new row, the site's report by the owner in the
-   Morning desk. Neither is changed silently.
-
-How a backup record maps onto the identity columns: a `planned_handoff` record
-carries `publication.sha256`, `session` and `rules_version`,
-`plan.reference.id` and `plan_sha256`, `plan.ticker` and `stage`, and the
-frozen order (`plan.order.quantity`, `stop_price` for the trigger,
-`limit_price`, `then.stop_price` for the stop). An `owner_trade` record
-carries `source.publication`, `source.ticker` and `stage`, the row as the page
-read it (`source.row`: `rank`, `grade`, `score`, `scan`, `admitted`, `status`,
-`reason`) and `source.evidence_id`.
-
-## 6. What the backup cannot hold
-
-The ledger is the primary record and the backup is the cross-check, because
-the browser store keeps one summary per position:
-
-- no row per order, so no order type, time in force or conditional form, and
-  no refused or expired order;
-- one cumulative average for the entry and one for the exit, so a two-step
-  exit is one blended figure;
-- one current stop (`stop_price`), so no stop history and no initial stop for
-  an owner trade whose stop was later moved;
-- one record per publication and name with one account label, so the same
-  name bought in two accounts cannot be held as two positions;
-- a result only for a position that is fully exited and reconciled: a partly
-  exited position has none;
-- dollars and no R: the tool's reading (version 1) prints gross, costs, net
-  and the part of a loss past the stop, and the model's replay beside them,
-  kept apart;
-- nothing a second device or a cleared browser did not keep: the store lives
-  in one browser.
+Once a week, compare the ledger with a fresh Activity & Orders view from
+Fidelity: every fill and cancel has its row, and every row its source. A
+difference is settled from Fidelity's screen and corrected by a new row, never by
+an edit. The model's R for the same ticket is in the published record;
+`python tools/positions_compare.py --positions <file> --docs docs` reads a filled
+private copy of `docs/positions-template.json` beside it on the owner's computer.

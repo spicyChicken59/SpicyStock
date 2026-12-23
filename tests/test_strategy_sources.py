@@ -116,7 +116,7 @@ def test_public_method_and_readme_do_not_assert_a_universal_four_percent_day():
     for path in ("README.md", "docs/app.js"):
         text = " ".join((ROOT / path).read_text().split())
         assert "a 4% range-expansion day out of a quiet base" not in text
-        assert "reaction-discovery.md" in text
+    assert "reaction-discovery.md" in (ROOT / "README.md").read_text()
     method = (ROOT / "knowledge/method.md").read_text()
     assert "[source contract](reaction-discovery.md)" in method
     assert "2015/2017" not in method  # those printed burst volume operators differ

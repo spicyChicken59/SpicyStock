@@ -224,7 +224,7 @@ def test_the_versions_and_the_strata_are_the_builders():
     assert bf.OUTPUT.exists()
 
 
-def test_the_page_loads_the_findings_before_the_app_and_the_harnesses_name_it():
+def test_the_page_loads_the_findings_before_the_app():
     assert INDEX.index('src="app-findings.js"') < INDEX.index('src="app.js"')
     assert "engine.mount(" in APP and "evidenceJSON('historical-findings.json'" in APP
     # the module checks the file's shape before anything is drawn, and app.js asks it to
@@ -232,8 +232,6 @@ def test_the_page_loads_the_findings_before_the_app_and_the_harnesses_name_it():
     # the two historical files load when the Record view is shown, and from nowhere else
     assert APP.count("loadHistoricalEvidence();") == 2
     assert "if (state.view === 'record') loadHistoricalEvidence();" in APP
-    for harness in ("tools/continuity_check.mjs", "tools/evidence_focus_cases.mjs"):
-        assert "docs/app-findings.js" in (ROOT / harness).read_text(encoding="utf-8"), harness
     assert "checkFindings" in (ROOT / "tools" / "page_smoke.mjs").read_text(encoding="utf-8")
     assert "app-findings.js" in README and "night by night" in README
 

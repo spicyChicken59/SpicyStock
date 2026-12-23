@@ -105,7 +105,7 @@ def test_the_session_capabilities_are_counted_and_listed_alike():
 
 def test_the_views_the_prompt_names_are_the_pages_own():
     html = (ROOT / "docs" / "index.html").read_text()
-    sentence = re.search(r"same record: ([^.]+)\. It needs", " ".join(PROMPT.split())).group(1)
+    sentence = re.search(r"same record: ([^.]+)\. It prints", " ".join(PROMPT.split())).group(1)
     for view in [v.strip() for v in re.split(r",| and ", sentence) if v.strip()]:
         assert view in html, view
 

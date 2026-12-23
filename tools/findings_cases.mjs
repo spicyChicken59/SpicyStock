@@ -210,24 +210,16 @@ export async function checkFindings({ browser, base, data, open, check, eq, shot
   const asked = [];
   const z = await load(FULL, 1280, { hash: '#/explore', beforeLoad: async (page) => { await fast(page); page.on('request', (r) => asked.push(new URL(r.url()).pathname)); } });
   await settle(z.page, 600);
-  eq('off the Record view neither historical file is fetched', asked.filter((u) => /historical-(findings|validation)\.json$/.test(u)), []);
+  eq('off the Research view the findings file is not fetched', asked.filter((u) => /historical-findings\.json$/.test(u)), []);
   eq('and the replay waits', await attr(z.page, HOST, 'data-findings'), 'waiting');
   await z.page.evaluate(() => { location.hash = '#/record'; });
   eq('showing the Record view loads it', await ready(z.page), 'ready');
-  eq('each file is fetched once', [asked.filter((u) => u.endsWith('/historical-findings.json')).length, asked.filter((u) => u.endsWith('/historical-validation.json')).length], [1, 1]);
+  eq('the file is fetched once', asked.filter((u) => u.endsWith('/historical-findings.json')).length, 1);
   await z.page.evaluate(() => { location.hash = '#/method'; }); await settle(z.page, 150);
   await z.page.evaluate(() => { location.hash = '#/record'; }); await settle(z.page, 300);
   eq('returning to the view fetches nothing again and mounts one replay', [asked.filter((u) => u.endsWith('/historical-findings.json')).length, await z.page.locator(ROOTSEL).count()], [1, 1]);
   eq('lazy-load page errors', z.errors, []);
   await z.context.close();
-
-  // ---- 0b. research last: the evidence follows the open model plans, so the old #hold anchor stays on them as it loads
-  const h = await load(FULL, 1280, { hash: '#hold' });
-  eq('the anchor route: the replay is ready', await ready(h.page), 'ready');
-  eq('the evidence follows the open model plans in the Record view', await h.page.evaluate(() => !!(document.getElementById('hold').compareDocumentPosition(document.getElementById('historical-evidence')) & Node.DOCUMENT_POSITION_FOLLOWING)), true);
-  check('a link to the open model plans still lands on them after the evidence has loaded', await h.page.evaluate(() => { const r = document.getElementById('hold').getBoundingClientRect(); return r.top >= -1 && r.top < innerHeight - 40; }), await h.page.evaluate(() => document.getElementById('hold').getBoundingClientRect().top));
-  eq('anchor route errors', h.errors, []);
-  await h.context.close();
 
   // ---- 1. the mount over the fixture page
   const f = await load(FULL, 1280);
@@ -255,12 +247,9 @@ export async function checkFindings({ browser, base, data, open, check, eq, shot
   eq('on a desktop every chart label stays inside the chart and no two dates touch', await labelsFit(p), { out: [], touching: 0 });
   eq('on a desktop no date is thinned out where none would touch', await datesKept(p), true);
   const lead = await txt(p, HOST + ' p[data-find="lead"]');
-  check('the lead counts the nights, the verdicts, the tickets and the bursts from the file', lead.includes('Over the ' + plural(ns.nights, 'published night') + ' from ' + dayWords(ns.from) + ' to ' + dayWords(ns.through))
-    && lead.includes('the gate said ' + verdictCount(ns.verdicts) + ' and published ' + plural(ns.tickets_published, 'burst ticket') + ' out of ' + plural(ns.bursts, 'burst') + ' scanned' +
-      (ns.setup_tickets_published ? ', and ' + plural(ns.setup_tickets_published, 'setting-up ticket') + ', which the study does not walk' : '') + '. '), lead);
-  check('the lead does not claim every burst was ticketed, and says what each stratum removed', !/ticketed every burst/.test(lead)
-    && lead.includes('ran the production plan rules over every burst, with the gate removed and the reader not run, and for the bursts graded B, C or skip or vetoed with the grade’s or the veto’s own refusal removed too'), lead);
-  check('the lead dates its figures with the records they were read on', lead.includes('Its figures are as of the records through ' + dayWords(asOf) + '.'), lead);
+  check('the lead counts the nights, the verdicts, the bursts and what was published, from the file', lead.startsWith(plural(ns.nights, 'night') + ', ' + dayWords(ns.from) + ' to ' + dayWords(ns.through) + ': ' + verdictCount(ns.verdicts) + ', ' +
+    plural(ns.bursts, 'burst') + ' scanned, ' + publishedWords(ns.tickets_published, ns.setup_tickets_published) + ' published.'), lead);
+  check('and says it follows every burst as if the light had never refused one', lead.includes('as if the light had never said no'), lead);
   eq('each night in the index is named by its number, its day and its verdict, not a run of digits', await p.locator('#historical-evidence [data-find-night]').evaluateAll((e) => e.map((b) => b.getAttribute('aria-label'))),
     F.nights.map((n, k) => 'Night ' + (k + 1) + ', ' + dayWords(n.session) + ', ' + n.regime.verdict));
   check('the lead precedes the replay', await p.evaluate(() => { const l = document.querySelector('#historical-evidence p[data-find="lead"]'), r = document.querySelector('#historical-evidence [data-find-root]'); return !!(l.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING); }));
@@ -565,7 +554,7 @@ export async function checkFindings({ browser, base, data, open, check, eq, shot
     const root = document.querySelector(sel);
     document.querySelector('#historical-evidence [data-find="play"]').click();
     const playing = window.SCStock.findingsHandle.playing();
-    window.scrollTo(0, 0);
+    window.scrollTo(0, document.documentElement.scrollHeight);
     new IntersectionObserver((es, o) => {
       if (es.some((e) => e.isIntersecting)) return;
       o.disconnect();
@@ -618,8 +607,7 @@ export async function checkFindings({ browser, base, data, open, check, eq, shot
   eq('the backtest says the account and the rules it was run under, and that they are the summary\'s own', await said(p, '#historical-evidence p[data-find="backtest-account"]'),
     'Sized at the summary’s own account of $' + thousands(L.account.equity) + ' at ' + String(L.account.risk_pct).replace(/\.0$/, '') + '% risk a ticket, under rules ' + L.rules_version +
     ', burst tickets only. That account and those rules are the summary’s; a published record is sized and ruled by what it archives, which need not be these.');
-  check('and it sits between the opening paragraph and the strip', await p.locator('#historical-evidence p[data-find="backtest-account"]').count() === 1 && await p.locator('#historical-evidence p[data-find="backtest-account"]').evaluate((n) =>
-    n.nextElementSibling && n.nextElementSibling.getAttribute('data-find') === 'backtest-strip' && n.previousElementSibling.tagName === 'P'));
+  check('and the account waits in the disclosure of what the backtest does not show', await p.locator('#historical-evidence details[data-find="backtest-limits"] p[data-find="backtest-account"]').count() === 1);
   check('and the equivalence the shortened lookback passed', rates.includes('equivalence ' + L.lookback.equivalence.status) && rates.includes(plural(L.lookback.equivalence.differences, 'difference')), rates);
   check('the rates line counts the uncertain and unfilled tickets, the bursts and the rules from the summary, in place',
     rates.includes(' · ' + thousands(prod.plans.uncertain) + ' uncertain on daily bars · ' + thousands(prod.plans.not_filled) + ' not filled · ')
@@ -638,7 +626,7 @@ export async function checkFindings({ browser, base, data, open, check, eq, shot
   const exact = brows[brows.length - 2];
   check('the exact-lookback row prints a dash where the summary read no rate', X.gates.production.settled.avg_r === null && exact[0] === plural(X.evaluated.count, 'session') + ': production' && exact[5] === '—' && exact[7] === '—' && exact[4] === signed(X.gates.production.settled.sum_r, 2), JSON.stringify(exact));
   eq('a row label is not shredded: the first column keeps a readable width', await p.locator('#historical-evidence [data-find="backtest-table"] tbody tr:first-child td:first-child').evaluate((td) => td.getBoundingClientRect().width >= 9 * parseFloat(getComputedStyle(td).fontSize)), true);
-  const source = await txt(p, '#historical-evidence p[data-find="backtest-source"]');
+  const source = await tc(p, '#historical-evidence p[data-find="backtest-source"]');
   check('the source line names both summaries by their digests', source.includes(L.source.sha256.slice(0, 12)) && source.includes(X.source.sha256.slice(0, 12)), source);
   await p.locator('#historical-evidence details[data-find="backtest-limits"] > summary').click(); await settle(p);
   eq('the backtest\'s own limitations are printed as its summary lists them', await p.locator('#historical-evidence details[data-find="backtest-limits"] li').evaluateAll((e) => e.map((li) => li.textContent)), L.limitations);
@@ -651,7 +639,7 @@ export async function checkFindings({ browser, base, data, open, check, eq, shot
       c.ratio_10d_bounds.map((v) => v.toFixed(2)).join(' to ') + ' over ' + plural(c.unknown_contributors, 'unknown'), thousands(o.universe) + ' published, ' + thousands(c.counted_universe) + ' fresh',
       o.verdict + ' published, ' + c.independent_verdict + ' fresh', c.rules_fired.map((r) => r.replace(/_/g, ' ')).join(', ')];
   }));
-  const r6facts = await txt(p, '#historical-evidence p[data-find="run6-facts"]');
+  const r6facts = await tc(p, '#historical-evidence p[data-find="run6-facts"]');
   check('the run-6 facts name every blocking stock, the download and each session\'s own partial count', F.run6.blocking_names.every((n) => r6facts.includes(n)) && r6facts.includes(thousands(F.run6.download.queries_completed) + ' of ' + thousands(F.run6.download.queries_total) + ' queries')
     && days.every((d) => r6facts.includes(thousands(F.run6.sessions[d].partial) + ' on ' + shortDate(d))), r6facts);
   eq('the run-6 table is named by its run number', await attr(p, '#historical-evidence [data-find="run6-table"]', 'aria-label'), 'Run ' + thousands(F.run6.public.run_number) + ' as a table');
@@ -665,7 +653,6 @@ export async function checkFindings({ browser, base, data, open, check, eq, shot
   const all = await txt(p, '#historical-evidence');
   check('nothing in the section prints undefined or NaN', !/\bundefined\b|\bNaN\b/.test(all), (all.match(/.{0,40}\b(undefined|NaN)\b.{0,40}/) || [''])[0]);
   eq('the replay opens no dialog', await p.locator('dialog[open]').count(), 0);
-  eq('the frozen cases of the 28 September review still follow the replay', await p.locator('#historical-evidence [data-study-case]').count(), 3);
   if (shotsDir) { await p.locator('#historical-evidence [data-find-night]').first().click(); await settle(p); await p.locator('#historical-evidence').screenshot({ path: path.join(shotsDir, 'findings-1280-dark.png') }); }
   eq('findings page errors', f.errors, []);
   await f.context.close();
@@ -876,8 +863,7 @@ export async function checkFindings({ browser, base, data, open, check, eq, shot
   check('a changed count of A-quality after the reader is printed as given, not summed from grades', (await txt(a.page, '#historical-evidence [data-find="text"]')).includes('after it, ' + thousands(4321) + ' stood at A-quality'));
   check('a changed hold is printed as given, so no caption types its length', (await tc(a.page, '#historical-evidence [data-find="eyebrow"]')).endsWith(' · 7 sessions complete as of ' + shortDate(asOf)), await tc(a.page, '#historical-evidence [data-find="eyebrow"]'));
   const aLead = await txt(a.page, HOST + ' p[data-find="lead"]'), aKey = await txt(a.page, '#historical-evidence [data-find="regime-key"]');
-  check('the lead prints the changed night, burst and ticket counts', aLead.includes('Over the 99 published nights') &&
-    aLead.includes('published 3 burst tickets out of 12,345 bursts scanned, and 4 setting-up tickets, which the study does not walk. '), aLead);
+  check('the lead prints the changed night, burst and ticket counts', aLead.startsWith('99 nights, ') && aLead.includes('12,345 bursts scanned, 3 burst tickets and 4 setting-up tickets published.'), aLead);
   check('the key prints the changed thresholds, size and grades', aKey.includes('Dashed lines, the 12-session ratio rule: under 1.1 it says red') && aKey.includes('under 2.2 yellow, size × 0.25, A+ and A only'), aKey);
   check('the legend, the panel and the description print the changed ratio length and burst size', (await txt(a.page, '#historical-evidence [data-find="legend"]')).includes('12-session ratio')
     && (await tc(a.page, '#historical-evidence text.ss-find__panel')) === '12-session ratio, up 5% against down' && (await tc(a.page, '#historical-evidence .ss-find__svg desc')).includes('the 12-session ratio of stocks up 5% to stocks down'));
@@ -1073,8 +1059,6 @@ export async function checkFindings({ browser, base, data, open, check, eq, shot
     const alerts = await e.page.locator(HOST + ' p[role="alert"]').count();
     eq(`${name}: and says why in one sentence`, alerts ? await txt(e.page, HOST + ' p[role="alert"]') : null, sentence);
     eq(`${name}: nothing half-drawn is left`, await e.page.locator(HOST + ' [data-find-root], ' + HOST + ' [data-find-block], ' + HOST + ' .ss-find__h').count(), 0);
-    eq(`${name}: while the scorecard still renders`, (await txt(e.page, '#record-card')).includes('Published model plans'), true);
-    eq(`${name}: and the open model plans and the frozen cases still render`, [await e.page.locator('#hold-rows > *').count(), await e.page.locator('#historical-evidence [data-study-case]').count()], [data.open_plans.length, 3]);
     eq(`${name}: the only error is the 500 this check served`, e.errors.filter((x) => !/500/.test(x)), []);
     await e.context.close();
   }
@@ -1083,25 +1067,12 @@ export async function checkFindings({ browser, base, data, open, check, eq, shot
   const short = async (page) => { await page.addInitScript(() => { window.SCStock = Object.assign(window.SCStock || {}, { evidenceTimeout: 400, findingsInterval: 250 }); }); };
   for (const [name, glob, hostSel, state, sentence] of [
     ['the findings', '**/historical-findings.json*', HOST, 'findings', 'The validation findings did not load. Reload the page to try again.'],
-    ['the study', '**/historical-validation.json*', '#historical-evidence [data-study]', 'study', 'The validation summary did not load. Reload the page to try again.'],
   ]) {
     const hang = await load(FULL, 1280, { beforeLoad: async (page) => { await short(page); await page.route(glob, () => {}); } });
     await hang.page.waitForFunction(([s, k]) => { const h = document.querySelector(s); return h && h.dataset[k] === 'error'; }, [hostSel, state], { timeout: 8000 }).catch(() => {});
     eq(`a stalled request for ${name} ends in the error state with one sentence`, [await attr(hang.page, hostSel, 'data-' + state), await txt(hang.page, hostSel + ' p[role="alert"]').catch(() => null)], ['error', sentence]);
     eq(`a stalled request for ${name} leaves no loading line and nothing marked busy`, [await hang.page.locator(hostSel + ' [data-evidence-loading]').count(), await attr(hang.page, hostSel, 'aria-busy')], [0, null]);
     await hang.context.close();
-  }
-  // the study file's own failures, each one sentence, the replay unaffected
-  for (const [name, body, status, sentence] of [
-    ['a 404', 'nope', 404, 'The validation summary did not load. Reload the page to try again.'],
-    ['a wrong version', JSON.stringify({ version: 'historical-validation-v0' }), 200, 'Unknown study version.'],
-  ]) {
-    const sb = await load(FULL, 1280, { beforeLoad: async (page) => { await fast(page); await page.route('**/historical-validation.json*', (route) => route.fulfill({ status, contentType: 'application/json', body })); } });
-    await sb.page.waitForFunction(() => { const h = document.querySelector('#historical-evidence [data-study]'); return h && h.dataset.study !== 'loading' && h.dataset.study !== 'waiting'; }, null, { timeout: 8000 });
-    eq(`the study file, ${name}: ends in its error state with one sentence`, [await attr(sb.page, '#historical-evidence [data-study]', 'data-study'), await txt(sb.page, '#historical-evidence [data-study] p[role="alert"]')], ['error', sentence]);
-    eq(`the study file, ${name}: the replay still renders`, await ready(sb.page), 'ready');
-    eq(`the study file, ${name}: the only errors are the one this check served`, sb.errors.filter((x) => !/404/.test(x)), []);
-    await sb.context.close();
   }
   // while a file is in flight its host says so in one line and is marked busy: the file is held until the
   // check has read that state and released it, never raced against a fixed delay a slow runner can outlast

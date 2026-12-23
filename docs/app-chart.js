@@ -1102,7 +1102,8 @@
       pending = true;
       (w.requestAnimationFrame || function (f) { setTimeout(f, 16); })(function () {
         pending = false;
-        if (state.disposed) return;
+        // hidden: a redraw at the fallback width would show, too tall, for a frame when the view returns
+        if (state.disposed || (state.svg && !host.clientWidth)) return;
         var wdt = measure();
         if (Math.abs(wdt - state.width) >= 4) draw();
       });

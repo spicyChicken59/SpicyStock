@@ -187,178 +187,25 @@ tolerance allows, named in full.
 `run_intraday()` is dispatch-only and never commits.
 
 The page (`docs/app.js`) is a small hash-routed application over the
-record: Today’s scan / Explore (the market in a line, two stage cards that always say how
-many of their stocks carry a ticket, a lens row beside them, one selectable
-card per stock, one stock in focus with its recorded entry decision, chart,
-four decision answers and four disclosures; a Burst's compact action grid
-precedes its chart, while anticipation keeps its existing action position), Record, Market and Method,
-with the tickets and the scan as disclosures under the workspace and one
-next action under every view. Method opens on the walkthrough
-(`docs/app-method.js`, `SCStock.walkthrough`): one synthetic burst in eleven
-steps, every number a caption quotes named in its `RULES` and held to the
-modules, its example ticket and five-session replay re-derived by
-`tests/test_walkthrough.py`; it reads no record and decides nothing.
-
-**A record carries two facts about time and the page keeps them apart**,
-because freshness is not permission. `status()` is publication: is this the
-newest record and did the run finish -- and when the newest expected session
-has no record yet, pending against stale is the service's own recovery window
-read off the record (the next session's open on `run.calendar`; the slot the
-ET clock has passed in the words `run.delivery` archived, `src/delivery.py`),
-never a fixed hour on the page. `run.timing` (`src/timing.py`, written
-by `pipeline.plan_timing()`) is ACTION TIMING: the session the published
-plans are FOR -- `plan.next_sessions(session, 1)[0]`, the same call
-`dated_schedule()` makes for its day 1, so the two cannot disagree -- and
-the offset-aware instants its entry window is scheduled between. The shared
-`src/sessions.py` authority uses XNYS via exchange_calendars 4.13.2; the strategy
-still owns window duration and the desk's 9:28 reminder. Completion is the
-scheduled close plus 15 minutes. Known non-session runs skip all providers and
-preserve the prior publication; missing bars on an expected-open day are an
-outage. `run.calendar` freezes versioned dates/hours and a bounded schedule for
-the browser. Historical records without it retain their limitations and are
-research only; their immutable timing is never recomputed.
-`availability(data, now)` is the ONE answer every surface that offers an
-action asks (the compact area, the stock action bar, `discPlan()` and its
-copy control, `renderTickets()`, `cmpFacts()`, `nextAction()`), and timing
-NARROWS and never widens: a red night still leads with no new longs, a stale
-page is refused under a window that is open, and a record with no timing
-block -- or a half-written one, which `timingOf()` refuses one level in -- is
-research only. A window that ended keeps the setup, its evidence and the
-ticket the record published readable (`recordedTicket()`) and offers none of
-it to place; the cancellation sentence is conditional and SpicyStock is said
-to place and cancel nothing. `reclock()` re-reads the clock on visibility,
-focus, page restoration and a bounded tick while visible, repaints only the
-words that changed through `repaint()` (a chart is never disposed, an open
-disclosure stays open, and focus falls back to the replacement's own first
-control rather than the body), and `copyGuard()` asks again immediately
-before a copy writes. `checkUpdates()` re-reads the same static file and
-nothing else: it compares the served BYTES (a stamp of session, publish time
-and rules digest cannot see a re-publish of the same session on later bars),
-refuses a record older than the one on screen, lets a press supersede one in
-flight so only the newest answer lands, and hands the reader back their
-stage, stock, search and half-typed reference size while closing a
-comparison rather than remapping its pins. `visible(stage)` is the ONE
-visible-candidate selector -- the lens (`lensPass()`: the archived grade
-against `tradeGrades`, the record's own `ticket` status, this browser's
-Following shelf), the ticker search and the sort, in that order -- and the
-cards, the map, the counts and the detail's stepper all read it, so a
-subset can never differ between them. `defaultLens()` opens on A-quality
-when the record archived one and on every burst otherwise; a lens the
-reader chooses is stored (`spicystock:lens:v1`) and never widened behind
-them, an empty one explains itself and offers one click out, and a lens is
-a reading of the record and never a permission -- `blocked(st)` still
-refuses every order under *With ticket*. A route that NAMES a stock the
-lens hides widens it for that stock, says so, and does not store it. It computes one thing of the market — the status chip
-from the record's session and the ET clock (`status()`) — and prints
-everything else verbatim, including the six cover sentences and the plan
-instructions. Two readings are re-read from fields the record archived,
-each held to its module and neither a decision: the five regime rules as the
-record's own inputs and thresholds give them (`regimeRules()`, withheld when
-they do not give the record's verdict), and whether a row the run built no plan
-for is in the record's archived event registry (`registryMatch()`,
-`event_risk.classify()`'s interval rule, held by
-`tests/fixtures/event-registry/classify-parity.json`). `buildModel()` is the one adapter, and every status it gives a
-stock is read off a field the run wrote (`trades[]`,
-`cash_budget.cut[].kind`, `plan.eligible`, `plan.action`, `quality.vetoes`,
-the grade against `rules.pipeline.trade_grades`); nothing in the browser
-scans, grades, sizes or fetches. `fillChooser()` reaches every stock
-in the record, which is what it is for, so it is the one door that says so
-first: each stage is split into what the lens holds and what it hides, both
-counted, the hidden ones marked and listed second, and one line says that
-choosing one widens the lens for that stock without changing the stored one.
-`parseHash()` and `applyRoute()` are the
-router: the selection is remembered per stage, the hash is rewritten to the
-resolved route without a history entry, so Back works and a bookmark
-reloads to its stock, and the old one-page anchors map onto the routes. The
-chart (`docs/app-chart.js`) is annotated SVG on the SpicyChicken design
-system snapshot under `docs/design-system/` (v2.11.0): one panel, two
-captioned control groups (`view`, `range`, each a `.sc-field--group` the
-group names with `aria-labelledby`, because *setup* is a mode AND a range),
-Setup | Candles | Line over one geometry (`SCStock.chartGeometry()`), a Setup range that
-frames the base (`rangeSlice()`), the level labels in a reserved gutter
-with leader lines while the lines stay at their exact prices, the trigger
-and the limit told apart, an aim past the visible range named in a
-reference area; a coil is drawn with its box and its trigger and no burst
-candle, and a name without archived bars gets the chart-unavailable
-state. The mode, range and close-line choices are remembered in this
-browser (`spicystock:chart:v1`). `chartPanel(c, {idPrefix})` is the panel
-factory: the host, its observers and its tooltip belong to the handle it
-returns and every id it writes is namespaced, so the comparison sheet can
-mount `cmp-a` and `cmp-b` beside the detail's `chart` and neither disposes
-another (`SCStock.liveCharts()` counts the undisposed ones). Under the plot
-a *Show on chart* row marks recorded evidence -- `evidenceItems()`: the
-base's archived `start`/`end`/bounds, the burst day read off `run.session`
-(never the last bar, which a later observation would move), the previous
-ARCHIVED bar before it, a coil's box -- and `options.highlight` in
-`app-chart.js` draws it as a dashed column over those sessions in every
-mode. It is a marker and never a level: it is kept out of the domain, so
-turning it on moves no price, no label and no gutter. `CHECK_ANCHOR` is the
-one mechanism the checklist tiles share; a check the record dates no range
-for (linearity, the trend's age, the up-day run) stays a tile and is never
-made clickable. Compare pins two candidates of one stage and one record
-(`togglePin()`: a third asks which to replace, the other stage is
-explained; a pin the lens later hides is marked, named and reachable in one
-click, never dropped -- `trayState()` redraws the tray only when what it
-shows has changed, because the list behind it is redrawn on every
-keystroke), and the sheet gives each its own chart, its own price scale and
-its own range sentence under one set of view/range controls, with an
-aligned table of what the record says and no winner declared. `pipeline.SERIES_TOP` bursts by rank carry
-their bars beside the trades, the cut names and the closest miss, so a
-chosen burst has its chart without a second fetch. Under Bursts the cards
-have a Map twin (`docs/app-map.js`, restored from the `29e3205` signal
-map): the session's gain against its volume ratio, every point a recorded
-number, the selection shared with the cards, the search and the chooser,
-a table under
-it and the names it cannot plot listed by reason. Its `control(point, where)`
-hook takes the page's OWN `pinButton()` and places it beside the chosen point
-and in the table's `compare` column, so two candidates are pinned from the map
-without a detour through the cards and the map never grows a second pin. The ratio is read one way
-everywhere (`volumeRatio()`: the row's own field, the scan's measurement
-for every burst since the dollar scan carried it; for a record from before
-that, run 46 and earlier, the checklist's two-place copy, said to be the
-checklist's in the measurements; else missing and said so, zero a value).
-My setups (`docs/app-follow.js`, payload version 4) is a peer destination to
-Today’s scan (the existing Explore route), and a saved setup outlives the record it came from: one click
-freezes the setup's own snapshot, its suggested whole-share quantity AND
-the evidence the record carried for that signal -- the archived bars up to
-the signal session, capped at `EVIDENCE_BARS`, and the dated anchors drawn
-on them -- in this browser only (`spicystock:following:v1`, keyed by kind,
-symbol, session and rules identity; a corrupt store set aside, an entry
-with no identity set aside by name, a v1 payload upgraded only after it has
-been copied beside itself and the new one has read back, a payload from a
-FUTURE version left untouched and every write to it refused). Each record
-loaded afterwards contributes at most one observation per market DATE
-(`recordObservations()` over `recordBarsFor()`: the archived series, the
-`observations` block, the record's own rows, the open plan -- fullest source
-wins the date), so a re-render, a reload and a theme change add none; an
-OLDER record never replaces a newer observation; a different close on a
-date already observed is a REVISION of that trading day carrying what it
-replaced; a session no record carried stays missing; `OBSERVATION_MAX`
-dates are kept and the original is not one of them. `basisOf()` asks the
-bars rather than assuming: a session both records hold, priced the same, is
-`match`; an EARLIER session whose close has moved means the archive was
-re-priced since (a split does that) and the change is withheld with the
-reason; nothing in common is `unknown`, said so, and the change still
-shown. `#/followed/<identity>` opens the saved setup's own sheet over
-whatever the reader was on -- *At the signal* (the frozen chart through the
-same `chartPanel()`, the levels, the grade THAT record gave, its
-limitations, and its instruction shown as dated history) against *Since the
-signal* (the observed closes, their dates, their sources and their
-revisions) -- and never substitutes tonight's setup for it: a current
-signal for the same symbol is a separate, named link, and a symbol on no
-list tonight says so. `recoverEvidence()` gives a v1 follow its chart back
-only from a record that IS its signal, never from a newer same-ticker one.
-`modelUpdateOf()` attaches the record's open model plan on the same
-ticker, signal session and kind, and then on the plan's evidence reference;
-tonight's rules digest is never compared, since it moves with the directory's
-membership every night (19 November 2026: comparing it had hidden every saved
-setup's plan from the night after it). A plan carrying a different evidence
-reference is named as another signal's, and a legacy plan with no reference is
-attached and labelled a legacy association. An optional reference size is labelled the
-reader's, and nothing of any of it reaches the record, the mail, the
-scorecard or the URL. A page over a fixture
-says so: `data-ss-demo`, a chip, a notice and a marked simulated
-chart-reader reply.
+record, one shell (`docs/index.html`), rewritten on 23 December 2026 (the last
+checkpoint has what came off):
+- `buildModel()` is the one adapter: every status it gives a stock is read off a
+  field the run wrote. Nothing in the browser scans, grades, sizes or fetches a
+  price.
+- `visible(stage)` is the one candidate selector (lens, search, sort). The rows,
+  the map, the counts, the copy buttons and the arrow keys all read it.
+- `status()` is publication: fresh, degraded, closed, pending or stale, read off
+  the record's own calendar and `run.delivery`, never a fixed hour.
+- `parseHash()` and `applyRoute()` are the router. `chartPanel()` is the chart
+  factory over `SCStock.chartGeometry()` (`docs/app-chart.js`); evidence marks
+  sit outside its domain, so they move no price.
+- `checkUpdates()` compares the served bytes, refuses an older record and gives
+  the reader their place back.
+- Method's walkthrough (`docs/app-method.js`) is one synthetic burst; every
+  number in it is held to the modules by `tests/test_walkthrough.py`.
+- The Research view (`docs/app-findings.js`) prints
+  `docs/historical-findings.json` as the file writes it.
+A page over a fixture says so.
 
 Three contracts the ticket-record closeout fixed, each pinned by tests:
 a fixed-quantity ticket is sized and its stop judged at its LIMIT, the
@@ -376,7 +223,7 @@ reaches zero settles there, and `record.r_multiple()` weights by quantity.
 The page and the mail say "open model plans" and "model allocation over
 configured sizing assumptions", never what the reader holds.
 
-The suite now collects 9247 tests, the chart check remains separate, and the page smoke walks twelve fixtures. Historical measurement: 1107 tests, the chart check, and the page smoke
+The suite now collects 8893 tests, the chart check remains separate, and the page smoke walks twelve fixtures. Historical measurement: 1107 tests, the chart check, and the page smoke
 over eleven fixtures walked through every view, stock, lens, search, the
 chooser and what its lens hides, the comparison and the pins a lens no
 longer shows, the map's own Compare column, the recorded evidence, the
@@ -16938,3 +16785,52 @@ ZIM draft" with the date.
 
 **Not claimable:** the hint on a real phone's font; that the ZIM deal is
 pending today.
+
+## Checkpoint, 23 Dec 2026 -- one plain page: signals and breadth in front, research behind it
+
+**The owner's instruction.** SpicyStock is Layer 1, the signal and breadth
+engine. DeepVue owns charts, watchlists and the journal. An analyst agent and
+Fidelity own sizing and execution. Mo never saved or recorded a trade on the
+page, so everything that kept trades goes. What stays is what would impress
+someone who reads it through: the market page, the research replay and the
+method. No JSON contract, scan rule, `src/` file or publish job moves.
+
+**What the page is now.** `docs/index.html` is the only shell, with four views
+(README, *What the page says*):
+- **Scan** (`docs/app-home.js`, `app-home.css`): a health line, the light with
+  its breadth numbers, two lists with **Copy**, and one stock with its chart.
+- **Market**, **Research** (`#/record`) and **Method**.
+
+**What came off, and is deleted rather than hidden:**
+- `docs/desk.html`, the Morning desk, My setups, private reports and their
+  backup, the cash preview, the issuer reader, the research-stop panels and
+  the service-host reader;
+- order cards with share counts, Open model plans, the model scorecard, the
+  three frozen wait cases, and the "waiting on a chart review" states;
+- the market rule repeated on every row. It is said once, at the light. A
+  row's second line is only for what is particular to that stock;
+- `tools/private_results.py`, its parity corpus, the first-trade and
+  cash-preview fixtures, and every browser suite that read those parts.
+
+The night still publishes every file those parts read (`orders.json`,
+`brief.json`, `morning.json`, the receipts and research journals), so nothing
+downstream changes. Those files now have no reader on the page.
+
+**Where older paragraphs of this file are wrong now.** Anything describing the
+Morning desk, My setups, `desk.html`, the page's order sheet, copy-order
+control, scorecard view, continuity check, or a page copy of a mail sentence
+(`report.BROKER_PART_FILL`, `report.BROKER_BUY_STOP`; the comments in
+`src/report.py` still name those copies) is history.
+
+**Kept rules.** The page computes nothing of the market. `brief.json` and
+`orders-morning.json` are printed only when their record digest equals the one
+the page hashed (`bindRecord()`, `SCStock.canonicalHash`). Levels for a name
+without a plan are called the scan's own. A chart whose view is hidden is not
+redrawn. The working list gets two thirds of the height, so a small laptop
+shows more than two rows.
+
+**Known limits.**
+- The public JSON of the retired panels is still written and served.
+- The Railway morning host has no reader on the page.
+- `tools/check_event_reviews.py` fails CI's pytest job until the overdue
+  takeover reviews are done. They were overdue before this change.

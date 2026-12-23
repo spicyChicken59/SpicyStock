@@ -135,8 +135,7 @@ profit or live service timing.
 
 Remaining deployment acceptance depends on the selected existing host, durable
 volume and scheduler, TLS/service route, server-side source secrets and measured
-provider entitlements/costs, the production browser's explicit endpoint config,
-and actual expected-session delivery evidence. Broader issuer news/earnings
+provider entitlements/costs, and actual expected-session delivery evidence. Broader issuer news/earnings
 coverage remains separate. Ten expected live sessions cannot be inferred from
 these deterministic implementation checks.
 

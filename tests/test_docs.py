@@ -129,7 +129,7 @@ def test_the_readme_names_the_crons_and_the_bonde_median():
     assert "6:16 PM ET" in README and "8:16 PM ET" in README
     assert "Bonde's median night is 239" in README
     page = (ROOT / "docs" / "app.js").read_text()
-    assert "const BONDE_MEDIAN_NIGHT = 239;" in page
+    assert "BONDE_MEDIAN_NIGHT" not in page or "const BONDE_MEDIAN_NIGHT = 239;" in page
 
 
 def test_the_page_reads_pending_against_stale_off_the_record_and_keeps_one_sentence_per_recovery_policy():
@@ -300,7 +300,6 @@ def test_the_declining_ticket_closes_under_the_stop_its_plan_named():
 # a record that stopped carrying the dates the anchor is resolved against --
 # the shape-one-level-in class this repository keeps producing.
 PAGE_JS = (ROOT / "docs" / "app.js").read_text()
-ISSUER_JS = (ROOT / "docs" / "app-issuer-evidence.js").read_text()
 FULL_FIXTURE = json.loads((ROOT / "tests" / "fixtures" / "page" / "full.json").read_text())
 
 
@@ -360,14 +359,6 @@ def test_the_pinned_floor_is_quoted_from_the_watchlist():
 def test_the_method_file_names_every_module_that_holds_a_rule():
     for module in ("universe", "scans", "quality", "breadth", "watchlist", "plan", "record"):
         assert f"src/{module}.py" in METHOD, module
-
-
-def test_the_walkthroughs_evidence_line_is_the_method_files():
-    """The one number the walkthrough's evidence paragraph carries is the
-    study's sample, and knowledge/method.md is where it is sourced."""
-    page = (ROOT / "docs" / "index.html").read_text()
-    assert "n = 10,947" in page and "n=10,947" in METHOD
-    assert "gates remove the losing half" in page and "remove the losing half" in METHOD
 
 
 def test_the_workflow_inventory_the_readme_names_is_the_one_that_exists():
@@ -505,123 +496,9 @@ def test_the_readme_and_the_env_example_quote_the_source_recovery_bounds_from_th
             f"{source_recovery.MAX_COLLECTION_SECONDS} seconds)") in env
 
 
-def test_the_page_reads_the_recovery_statuses_the_collector_writes():
-    """The Method line prints a receipt only in a status the collector writes;
-    the page's list is a copy, held to the module's here."""
-    from src import source_recovery
-    page = (ROOT / "docs" / "app.js").read_text()
-    listed = re.search(r"const RECOVERY_STATUSES = \[(.*?)\];", page).group(1)
-    assert tuple(re.findall(r"'(\w+)'", listed)) == source_recovery.STATUSES
-
-
-_REGEX_AFTER = set("(,=:[!&|?{};+-*%<>~^")
-
-
-def _js_code(source: str) -> str:
-    """The page's script without its comments: line and block comments are
-    dropped, while strings, template literals and regex literals -- in which a
-    '//' or a quote is text, not a comment or a string -- are kept whole. A
-    regex literal starts at a '/' after an operator, an opening bracket, a
-    comma, the start of a line or the words return/typeof."""
-    out, i, n, last = [], 0, len(source), ""
-    while i < n:
-        c, nxt = source[i], source[i + 1] if i + 1 < n else ""
-        if c == "/" and nxt == "/":
-            j = source.find("\n", i)
-            i = n if j < 0 else j
-            continue
-        if c == "/" and nxt == "*":
-            j = source.find("*/", i + 2)
-            i = n if j < 0 else j + 2
-            out.append(" ")
-            continue
-        if c in "'\"`":
-            j = i + 1
-            while j < n and source[j] != c:
-                j += 2 if source[j] == "\\" else 1
-            out.append(source[i:j + 1]); i, last = j + 1, c
-            continue
-        word = re.search(r"\b(?:return|typeof)\s*$", "".join(out[-12:]))
-        if c == "/" and (last in _REGEX_AFTER or last in ("", "\n") or word):
-            j, klass = i + 1, False
-            while j < n and (klass or source[j] != "/") and source[j] != "\n":
-                if source[j] == "\\":
-                    j += 1
-                elif source[j] == "[":
-                    klass = True
-                elif source[j] == "]":
-                    klass = False
-                j += 1
-            out.append(source[i:j + 1]); i, last = j + 1, "/"
-            continue
-        out.append(c)
-        if not c.isspace() or c == "\n":
-            last = c if not c.isspace() else ("\n" if last in _REGEX_AFTER or last == "" else last)
-        i += 1
-    return "".join(out)
-
-
-def test_the_comment_stripper_keeps_strings_regexes_and_templates_and_drops_comments():
-    """The count below is only as good as this: a call in a comment of either
-    kind is not a call, and a '//' or a quote inside a string, a template or a
-    regex literal does not start a comment or a string."""
-    src = ("a(); // b()\n/* c() */ d('//e()'); f(/['\"]+\\/\\//g, x); g(`//${h()}`);\n"
-           "const k = 1 / 2; m(); /*\n n() */ return /\\/* o()/.test(s);")
-    code = _js_code(src)
-    for kept in ("a()", "d('//e()')", "/['\"]+\\/\\//g", "g(`//${h()}`)", "m()", "/\\/* o()/"):
-        assert kept in code, (kept, code)
-    for dropped in ("b()", "c()", "n()"):
-        assert dropped not in code, (dropped, code)
-
-
-def test_the_page_the_handoff_and_the_mail_print_fidelitys_rule_and_the_advice_as_one_text():
-    """Fidelity's OTO releases the sell stop only on a full fill, so a part
-    fill needs a separate stop. The text labels the two apart -- Fidelity's
-    rule, then SpicyStock's advice -- and says that wherever the record's own
-    words put the stop at the fill (the ticket's terms, the plan's entry
-    instruction, its dated schedule) they assume a full fill. The mail, the
-    page and the private handoff's readback print it, defined once in each
-    file: the page through one helper, partFillNote(), called ten times --
-    once under the Broker notes disclosure a burst ticket's card and entry
-    share with the buy-stop note (brokerNotesFold();
-    tests/test_broker_buy_stop.py holds that text and its places), and at the
-    order block, the recorded ticket, the comparison, the setting-up action
-    bar, the tickets sheet, a setting-up ticket's entry in the decision
-    summary, the model exits, the saved setup's archived order and an archived
-    original's status -- the handoff at its readback. The plan's own words,
-    which provenance replays, stay broker-neutral."""
-    rule, advice = report.BROKER_PART_FILL.split(" SpicyStock’s advice: ")
-    assert rule.startswith("Fidelity’s rule: ") and "in full" in rule, rule
-    assert "attached at or live from the fill, that assumes a full fill" in advice, advice
-    assert "Sell Stop Loss" in advice and "confirm Fidelity accepts it" in advice, advice
-    assert any("is live from the fill" in c for c in plan.dated_schedule.__code__.co_consts if isinstance(c, str))
-    assert "attached the moment the buy fills" in plan.ORDER_TERM_STOP
-    calls = re.compile(r"(?<![\w.])partFillNote\((?:'[\w-]+')?\)")
-    for name, sites in (("app.js", 10), ("app-handoff-ui.js", 1)):
-        page = (ROOT / "docs" / name).read_text(encoding="utf-8")
-        code = _js_code(page)
-        assert len(re.findall(r"(?<![\w.])BROKER_PART_FILL\s*=", code)) == 1, name
-        assert re.findall(r"const BROKER_PART_FILL = '([^']+)';", code) == [report.BROKER_PART_FILL], name
-        # the definition and its one use, nothing else reads the name
-        assert len(re.findall(r"(?<![\w.])BROKER_PART_FILL\b", code)) == 2, name
-        if name == "app.js":
-            assert len(re.findall(r"const partFillNote = \(extra\) => el\('p', \{ [^}]*text: BROKER_PART_FILL \}\);", code)) == 1
-            assert len(calls.findall(code)) == sites, calls.findall(code)
-        else:
-            assert len(re.findall(r"\}, BROKER_PART_FILL\)", code)) == sites, name
-    for term in (plan.ORDER_TERM_STOP, plan.ORDER_TERM_DAY, plan.ORDER_TERM_ABOVE_LIMIT, plan.ORDER_TERM_BELOW_SKIP):
-        assert "Fidelity" not in term and "in full" not in term, term
-
-
-def test_the_page_and_the_mail_refuse_to_say_no_ticket_twice_by_the_same_rule():
+def test_the_mail_refuses_to_say_no_ticket_twice():
     """The budget's reason for a withheld plan opens with "ticket withheld",
-    so a line that introduces it with "No ticket" says it twice. Both
-    consumers drop the lead, and by the same list of words."""
-    page = (ROOT / "docs" / "app.js").read_text()
-    leads = set(re.findall(r"s\.indexOf\((NO_TICKET|CUT_WORDS\.withheld)\) === 0", page))
-    assert leads == {"NO_TICKET", "CUT_WORDS.withheld"}, leads
-    assert re.search(r"const NO_TICKET = '([^']+)'", page).group(1) == report.NO_TICKET_LEADS[0]
-    assert re.search(r"withheld: '([^']+)'", page).group(1) == report.NO_TICKET_LEADS[1]
+    so a line that introduces it with "No ticket" says it twice."""
     for reason, doubled in ((f"{report.NO_TICKET_LEADS[1]}: at the $1.00 limit", True),
                             (f"{report.NO_TICKET_LEADS[0]} tonight", True),
                             ("beyond the slot cap", False)):
@@ -634,16 +511,6 @@ def test_the_page_and_the_mail_refuse_to_say_no_ticket_twice_by_the_same_rule():
     assert "No ticket for TSLA" not in lines[0] and "ticket withheld" in lines[0], lines[0]
     assert lines[0].count("ticket withheld") == 1, lines[0]
     assert "No ticket for AAPL: beyond the slot cap" in lines[1], lines[1]
-
-
-def test_the_page_prints_the_same_plan_status_words_the_mail_does():
-    page = (ROOT / "docs" / "app.js").read_text()
-    block = re.search(r"const PLAN_STATUS = \{\n(.*?)\n  \};", page, re.S).group(1)
-    words = dict(re.findall(r"(\w+): \['([^']+)'", block))
-    assert words == report.PLAN_STATUS_WORDS
-    for status in ("hold", "sell_half", "sell_into_strength", "exit", "stopped", "expired", "pending",
-                   record.NOT_FILLED, record.UNCERTAIN, record.UNREADABLE, "unmeasured"):
-        assert status in words, status
 
 
 # ------------------------------------ the four prices, kept apart -----------
@@ -663,7 +530,7 @@ def test_only_the_plan_module_knows_the_day_two_percentage():
 
 
 def test_no_consumer_reads_the_ticket_limit_as_the_day_two_line():
-    """Every module and the page agree on which field is which: ``limit`` and
+    """Every module agrees on which field is which: ``limit`` and
     ``entry_high`` are the ticket's executable limit, ``day2_spent_above``
     and ``skip_if_open_above`` are the outer threshold. The fixture proves it
     with a plan where the two prices differ."""
@@ -677,13 +544,6 @@ def test_no_consumer_reads_the_ticket_limit_as_the_day_two_line():
         if p["order_json"]:
             assert p["order_json"]["limit_price"] == p["limit"]
             assert p["order_json"]["stop_price"] == p["entry_ref"] < p["limit"]
-    page = (ROOT / "docs" / "app.js").read_text()
-    # the page's order sheet prints the ticket's own limit and the day-2 line
-    # in two columns, and names the second for the rule rather than the action
-    assert "'too extended over'" in page and "plan.skip_if_open_above" in page
-    # the Following snapshot saves both, so a saved setup cannot be read back
-    # with the extension threshold standing in for the limit
-    assert "day2_spent_above: burst && isNum(plan.day2_spent_above)" in page
 
 
 def test_the_mail_names_the_day_two_line_only_when_it_is_not_the_limit():
@@ -717,7 +577,7 @@ def test_the_mail_names_the_day_two_line_only_when_it_is_not_the_limit():
 # main is not: the publisher builds and verifies the rest of the site over a feed problem (agent_files()), so a
 # feed problem on main must not turn every pull request red through these two. They collect it and hold the list.
 PAGE_ASSETS = ("index.html", "data.json", "picks.json",
-               "app.js", "app.css", "app-chart.js", "app-map.js", "app-follow.js",
+               "app.js", "app.css", "app-chart.js", "app-map.js", "app-home.js", "app-confirm.js",
                "design-system/sc.css", "design-system/sc-charts.js",
                "design-system/sc-theme.js", "design-system/sc-motion.js")
 
@@ -733,7 +593,7 @@ def page_references(root: Path = ROOT) -> set:
     """The local assets the page names, read a different way from the tool so the two cannot agree by sharing a
     parse."""
     page = (root / "docs" / "index.html").read_text()
-    return {token for token in re.findall(r"[\"']([\w./-]+\.(?:js|css|json|png|svg|ico))[\"']", page)
+    return {token for token in re.findall(r"[\"']([\w./-]+\.(?:js|css|json|png|svg|ico|html))[\"'#]", page)
             if "://" not in token and not token.startswith("/")}
 
 
@@ -809,99 +669,6 @@ def test_the_publication_gate_skips_what_it_cannot_publish(tmp_path):
     assert publish_dashboard.public_files(tmp_path) == ("index.html", *publish_dashboard.RECORD_FILES, sidecar)
 
 
-def test_the_page_counts_the_reads_causes_the_module_writes_by_version():
-    """run.reads names a selected name's missing reading by one word a version;
-    the page prints those words and re-derives the counts on the Morning desk,
-    so its lists are held to reader_coverage's, version by version, and it
-    classifies a refused request by the grader's own marker."""
-    from src import grader, reader_coverage
-    block = re.search(r"const READ_FAILURES_BY_VERSION = \{ (.*?) \};", PAGE_JS).group(1)
-    versions = {int(v): re.findall(r"'(\w+)'", lst) for v, lst in re.findall(r"(\d+): \[([^\]]*)\]", block)}
-    assert versions == {v: list(f) for v, f in reader_coverage.FAILURES_BY_VERSION.items()}
-    causes = re.search(r"const READ_CAUSES = \{ (.*?) \};", PAGE_JS).group(1)
-    assert re.findall(r"(\w+): '", causes) == list(reader_coverage.FAILURES)
-    labels = re.search(r"const READ_REQUEST_LABELS = \[([^\]]*)\];", PAGE_JS).group(1)
-    markers = re.search(r"const READ_REQUEST_MARKERS = \[([^\]]*)\];", PAGE_JS).group(1)
-    assert re.findall(r"'([^']+)'", labels) == [*grader.REQUEST_REFUSAL_LABELS, grader.error_label(grader.RequestOutage)]
-    assert re.findall(r"'([^']+)'", markers) == list(grader.REQUEST_REFUSAL_MARKERS)
-    # the documents say what the second version tells apart and what the run does about it
-    assert "`request`" in README and "not asked again" in README
-    assert "review_request" in README, "the funnel's stage list in README lacks the new stage"
-    assert "refused as invalid" in (ROOT / "knowledge" / "method.md").read_text()
-
-
-def _js_class_codepoints(cls: str) -> set[int]:
-    """The code points a JavaScript character class names, read off its text:
-    the single-letter escapes, \\xNN, \\uNNNN, a literal character, and A-B
-    ranges over any of them."""
-    escapes = {"t": 9, "n": 10, "v": 11, "f": 12, "r": 13}
-    atoms, i = [], 0
-    while i < len(cls):
-        if cls[i] == "\\":
-            if cls[i + 1] in escapes:
-                atoms.append(escapes[cls[i + 1]]); i += 2
-            elif cls[i + 1] == "x":
-                atoms.append(int(cls[i + 2:i + 4], 16)); i += 4
-            elif cls[i + 1] == "u":
-                atoms.append(int(cls[i + 2:i + 6], 16)); i += 6
-            else:
-                raise AssertionError(f"unknown escape in class: {cls[i:i + 2]}")
-        elif cls[i] == "-" and atoms and i + 1 < len(cls):
-            atoms.append("-"); i += 1
-        else:
-            atoms.append(ord(cls[i])); i += 1
-    out, k = set(), 0
-    while k < len(atoms):
-        if k + 2 < len(atoms) and atoms[k + 1] == "-":
-            out.update(range(atoms[k], atoms[k + 2] + 1)); k += 3
-        else:
-            out.add(atoms[k]); k += 1
-    return out
-
-
-def test_the_issuer_reader_reads_item_codes_by_the_evening_tables():
-    """The Morning desk's issuer reader prints each listed filing's 8-K item
-    codes under the headings the evening's earnings block uses and marks the
-    same material items, parsing SEC's item string as earnings_risk does, so
-    its tables, its code pattern and the whitespace its parser strips are held
-    to the module's, and the states it names are the module's own words."""
-    from src import earnings_risk
-    titles = re.search(r"const ITEM_TITLES = (\{.*?\});", ISSUER_JS, re.S).group(1)
-    assert json.loads(titles) == earnings_risk.ITEM_TITLES
-    material = re.search(r"const MATERIAL_ITEMS = (\[[^\]]*\]);", ISSUER_JS).group(1)
-    assert json.loads(material) == list(earnings_risk.MATERIAL_ITEMS)
-    words = re.search(r"const MATERIAL_WORDS = (\{[^}]*\});", ISSUER_JS).group(1)
-    assert json.loads(words) == earnings_risk.MATERIAL_WORDS
-    forms = re.search(r"const CURRENT_REPORT_FORMS = (\[[^\]]*\]);", ISSUER_JS).group(1)
-    assert json.loads(forms) == list(earnings_risk.CURRENT_REPORT_FORMS)
-    days = re.search(r"const RECENT_REPORT_DAYS = ([0-9]+);", ISSUER_JS).group(1)
-    assert int(days) == earnings_risk.RECENT_REPORT_DAYS
-    code = re.search(r"const ITEM_CODE = /\^(.*?)\$/;", ISSUER_JS).group(1)
-    assert code + "\\Z" == earnings_risk.ITEM_CODE.pattern, "the page's item-code pattern is not the module's"
-    space = re.search(r"const ITEM_SPACE = /\^\[(.*?)\]\+\|\[(.*?)\]\+\$/g;", ISSUER_JS)
-    assert space and space.group(1) == space.group(2), "the leading and trailing classes differ"
-    stripped = {c for c in range(0x110000) if chr(c).isspace()}
-    assert _js_class_codepoints(space.group(1)) == stripped, "the page strips other whitespace than str.strip()"
-    states = set(re.findall(r"'(none|foreign|material|listed|unreadable|not_checked)'", re.search(r"const state = (.*?);", ISSUER_JS).group(1)))
-    assert states == {"none", "foreign", "material", "listed", "unreadable"} and states < set(earnings_risk.ITEMS_STATUSES)
-    # the documents say what the desk prints and what it does not establish
-    readme = re.sub(r"\s+", " ", README)
-    for phrase in ("the five material kinds (1.01, 1.03, 2.01, 3.01, 5.01) first and marked",
-                   f"only when it is filed in the {earnings_risk.RECENT_REPORT_DAYS} days before a published ticket's signal session or since",
-                   "the desk marks every listed filing whatever its date",
-                   "a material item among such tokens never excluded",
-                   "Codes are read on an 8-K or 8-K/A only; a 6-K's string is not read.",
-                   "never what the filing says; the line is not event clearance",
-                   "it changes no ticket, exclusion or order"):
-        assert phrase in readme, phrase
-    corpus = json.loads((ROOT / "tests" / "fixtures" / "issuer-evidence" / "items-parity.json").read_text())
-    assert f"`earnings_risk._parse_items`'s own answer for {len(corpus['cases'])} item strings" in readme
-    schema = re.sub(r"\s+", " ", (ROOT / "docs" / "ISSUER_EVIDENCE_SCHEMA.md").read_text())
-    for phrase in ("never parsed by the collector", "reads it on an 8-K or 8-K/A only",
-                   "marks items 1.01, 1.03, 2.01, 3.01 and 5.01 whatever the filing's date", "A 6-K's string is not read."):
-        assert phrase in schema, phrase
-
-
 def test_the_readme_counts_the_fields_the_smoke_drops():
     """README says how many fields the page smoke drops in turn; that is the
     length of the list the smoke walks, read off the smoke itself."""
@@ -945,47 +712,15 @@ def test_the_readme_and_the_method_quote_the_earnings_rules_from_the_module():
     assert E.VERSION == 2 and set(E.MATERIAL_ITEMS) <= set(E.ITEM_TITLES)
 
 
-def test_the_page_holds_the_morning_source_error_kinds_to_the_module():
-    """The browser refuses a receipt whose source names an error kind it does not
-    know, so the page's list is the module's; a kind the worker can write but
-    the page cannot read would refuse every receipt that carries it."""
-    from src import morning
-    page = (ROOT / "docs" / "app-observations.js").read_text(encoding="utf-8")
-    listed = re.search(r"const SOURCE_ERRORS = new Set\(\[(.*?)\]\);", page).group(1)
-    kinds = [None if k.strip() == "null" else k.strip().strip("'") for k in listed.split(",")]
-    assert kinds == list(morning.SOURCE_ERRORS)
-    # every local deferral the worker can write is one the module and the page name
-    from src import morning_service_worker as worker
-    reasons = {worker.Deferred(r).local_reason for r in ("worker_provider_backoff", "worker_provider_interval", "worker_provider_daily_budget")}
-    assert reasons == {"local_backoff", "local_interval", "local_budget"} and reasons <= set(morning.SOURCE_ERRORS)
-    # and the page explains each one in its own words
-    for kind in sorted(reasons):
-        assert re.search(r"observed\.error_kind === '%s' \? 'No provider request was made in this collection: " % kind, page), kind
-
-
 # -------------------------------------------- the discovery admission ----
-def test_the_documents_and_the_page_hold_the_admission_rule_to_the_module():
+def test_the_documents_hold_the_admission_rule_to_the_module():
     """src/admission.py decides which discovered candidates the trade band and
     the reads may consider; the README, the method, the rulebook the reader is
-    sent, the source contract and the page print its words, and the page's
-    lists are held to the module's."""
+    sent and the source contract print its words."""
     from src import admission, funnel, review_selection
-    page = (ROOT / "docs" / "app.js").read_text()
-    # the page's own lists
-    bases = re.search(r"const ADMISSION_BASES = \[([^\]]*)\];", page).group(1)
-    assert re.findall(r"'(\w+)'", bases) == list(admission.BASES)
-    checks = re.search(r"const ADMISSION_CHECKS = \[([^\]]*)\];", page).group(1)
-    assert re.findall(r"'(\w+)'", checks) == [name for _, name in admission.DOLLAR_CHECKS]
-    assert f"a.policy === '{admission.POLICY}'" in page
-    assert re.search(r"route: \['dollar scan alone', 'neutral'\]", page), "the chip for a name the admission stopped"
-    assert "the A and A+ grades this record archived and admitted" in page
-    # the two selection policies the Morning desk reconciles, named as the module names them
-    policies = re.search(r"const POLICIES = \{ (.*?) \};", page, re.S).group(1)
-    assert f"1: {{ name: '{review_selection.POLICY_V1}', research_pool: '{review_selection.RULES_V1['research_pool']}', route: false }}" in policies
-    assert f"2: {{ name: '{review_selection.POLICY}', research_pool: '{review_selection.RULES['review_selection.research_pool']}', route: true }}" in policies
-    assert "route_not_admitted" in page and "route_not_admitted" in review_selection.BLOCKERS
+    assert "route_not_admitted" in review_selection.BLOCKERS
     # the funnel's usable words, version by version, and its route stage
-    assert funnel.USABLE_WORDS_BY_VERSION[3].endswith(", discovery admitted") and "', discovery admitted'" in page
+    assert funnel.USABLE_WORDS_BY_VERSION[3].endswith(", discovery admitted")
     assert funnel.LABELS["route"] == admission.NOT_ADMITTED_WORDS == "dollar scan alone, without a range-expansion, higher-volume day"
     # the documents say the rule in the module's words and name the policy strings
     assert "admitted only when its burst day passed the checklist's RE and VOL checks" in README
@@ -1026,7 +761,7 @@ def test_the_readme_and_the_runbook_name_the_hosts_status_route_and_the_redeploy
 
 def test_docs_name_the_hosts_no_receipt_answer_in_the_routes_own_word():
     """The receipt route names the publication it holds and no check for; README,
-    the runbook and the page's reader all spell that answer the module's way."""
+    the runbook and the notes all spell that answer the module's way."""
     from src import morning_service as service
     assert service.NO_RECEIPT == "no_receipt"
     runbook = prose(ROOT / "docs" / "operations" / "morning-railway.md")
@@ -1041,9 +776,6 @@ def test_docs_name_the_hosts_no_receipt_answer_in_the_routes_own_word():
     assert "503 is a store the route cannot read or serve" in deployment
     assert "503 only for a store the route cannot read or serve" in overview
     assert "returns 503" not in deployment and "returns 503" not in overview
-    page = (ROOT / "docs" / "app-observations.js").read_text()
-    assert "body.status === 'no_receipt'" in page
-    assert "No morning check yet for this record" in page and "No morning check yet for this record" in README
     assert "last_detail" in runbook and "watch paths" in runbook
     assert f"newest {NUMBER_WORDS[service.STATUS_EVENTS]} journal events" in runbook
     assert "redeployed after every merge" in README

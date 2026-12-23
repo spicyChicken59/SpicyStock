@@ -83,22 +83,6 @@ def test_the_committed_copies_are_what_the_cases_describe():
         assert context["app"]["rules_version"] == case["source"]["rules_version"]
 
 
-def test_the_page_reads_a_case_from_the_frozen_directory_and_never_the_archive():
-    """Source-text pins for what the browser suite proves in Chromium: the
-    study loader reads both files of a case through studyJSON, which fetches
-    historical-validation/ under a required digest; the archive reader is left
-    to the recovery search; and the historical suite serves the case records'
-    archive directories 404 while it inspects a case."""
-    app = (ROOT / "docs" / "app.js").read_text(encoding="utf-8")
-    assert "studyJSON(e.source + '/record.json', s.context_sha256), studyJSON(e.path, e.sha256)" in app
-    assert "verifiedJSON('historical-validation/' + path, 256 * 1024, digest, STUDY_WORDS)" in app
-    assert "publicJSON(e.source" not in app and "publicJSON(e.path" not in app
-    study_reader = app[app.index("function studyJSON"):app.index("function studyJSON") + 600]
-    assert "/^[a-f0-9]{64}$/.test(digest || '')" in study_reader, "a case file without a digest must not be read"
-    suite = (ROOT / "tools" / "historical_cases.mjs").read_text(encoding="utf-8")
-    assert "gone from the rolling archive" in suite and "no request to the rolling archive for a case" in suite
-
-
 # -- the study's shape --------------------------------------------------------
 
 def test_case_files_names_each_file_once_with_its_digest():

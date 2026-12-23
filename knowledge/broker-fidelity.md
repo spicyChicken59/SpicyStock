@@ -56,22 +56,15 @@ screen it was read on.
 
 ## The ticket, field by field
 
-A stock's plan disclosure prints a SpicyStock ticket in Fidelity's field order
-with a copy button and reads it back in one line:
+The mail prints a SpicyStock ticket in one line, and `docs/orders.json` and the
+brief carry the same fields:
 `Buy N SYM stop-limit: stop TRIGGER limit LIMIT, day · OTO sell N SYM stop-loss STOP GTC`.
-The tickets sheet lists every offered burst ticket, the symbol first, with no
-copy control; each row's ticker opens that stock. An offered setting-up ticket
-is not on the sheet: it is printed on its own stock's plan and action bar. A
-Burst's action card carries the same ticket with its own **Copy order**. The
-Morning desk's private handoff is different: it copies a personal readback at
-the quantity you chose, with the protective sell listed as a separate line, and
-it is not in Fidelity's order-entry format; at Fidelity that sell is the OTO's
-secondary order.
+From 23 December 2026 the site itself prints no order and no share count.
 
 | SpicyStock | Fidelity field | Value |
 |---|---|---|
 | action | Action | Buy |
-| shares | Quantity | the ticket's whole shares, or the smaller whole number the Morning desk's cash preview names |
+| shares | Quantity | the ticket's whole shares, or fewer |
 | ticker | Symbol | the ticker |
 | order type | Order Type | Stop Limit |
 | trigger | Stop Price | the ticket's trigger |
@@ -121,22 +114,12 @@ entry note are research notes beside the ticket; they are not the ticket.
    remains for shares you do not hold (a late fill of the rest releases the
    OTO's own stop beside yours). Fidelity's screen, 4 November 2026: a separate
    Good 'til Canceled sell stop on shares bought the same day was accepted (the
-   first-orders section below). The text the page and the mail print beside
-   every order (`report.BROKER_PART_FILL`) was written before that and still
-   says to confirm it. The page prints this rule and this advice, each
-   labelled, beside every order it prints: the plan disclosure's ticket and its
-   recorded copy after the window, the tickets sheet, a Burst's action card, a
-   setting-up stock's action bar, the comparison, the decision summary's entry
-   (a setting-up stock's only while its action bar, on the same screen, does
-   not offer the order), the model
-   exits, a saved setup's archived order and an archived original's status.
-   The private handoff prints it in its readback, and the mail after each block
-   of orders. Beside a burst ticket's order (never a setting-up ticket's) the
-   same places print a second labelled note from item 2 below, Fidelity's
-   buy-stop rule with SpicyStock's advice (`report.BROKER_BUY_STOP`); the mail
-   prints it once, after the burst orders. On a Burst's action card and in the
-   decision summary's entry the two notes sit under one closed **Broker notes**
-   disclosure, so neither shows until the reader opens it.
+   first-orders section below). The text the mail prints after
+   every block of orders (`report.BROKER_PART_FILL`) was written before that and still
+   says to confirm it. The mail prints this
+   rule and this advice, each labelled, after each block of orders, and once,
+   after the burst orders, a second labelled note from item 2 below: Fidelity's
+   buy-stop rule with SpicyStock's advice (`report.BROKER_BUY_STOP`).
 
 2. **A buy stop must be priced above the current market.** Fidelity's words
    [4]: buy stop loss and buy stop limit orders must be entered at a price
@@ -299,8 +282,7 @@ entry note are research notes beside the ticket; they are not the ticket.
    business days". A regulator's words [16], the SEC staff's investor
    bulletin: most US stock trades settle one business day after the trade
    (T+1), for trades on or after 28 May 2024. A ticket's stop can sell on the day the buy fills, so
-   SpicyStock's advice is to buy with settled cash only: the Morning desk asks
-   for settled cash and never reads it from the account. How long a given
+   SpicyStock's advice is to buy with settled cash only; it never reads the account. How long a given
    deposit takes to clear in the owner's account is unconfirmed: read the
    account's settled-cash figure.
 
@@ -368,11 +350,10 @@ activity screen. What it establishes, labelled as this note labels everything:
 - **The owner's words** — the trades sit in two Fidelity IRAs, read together
   as one $30,000 model account from that date.
   The quantities, prices and amounts are Mo's own and are recorded nowhere in
-  this repository: the page's **Record a trade I made on this name** keeps them
-  in his browser alone.
+  this repository.
 - **Fidelity's screen** — each position was entered as a separate **Limit**
   buy (Day) and a separate **Stop Loss** sell (Good 'til Canceled), not as the
-  OTO ticket the plan disclosure prints; one limit buy was cancelled and
+  OTO ticket the mail prints; one limit buy was cancelled and
   re-entered at a higher limit before it filled; two plain limit buys filled
   under their limit price. The orders show as filled, cancelled and open on the
   same screen with their fill prices.

@@ -233,14 +233,6 @@ def test_the_mail_and_orders_print_the_blocks_own_sentences():
     assert orders.problems(doc) == []
 
 
-def test_the_page_prints_the_sentences_verbatim_and_names_an_absent_or_unreadable_block():
-    js = (ROOT / "docs" / "app.js").read_text()
-    body = js.split("function scorecardReading(data)", 1)[1].split("\n  function ", 1)[0]
-    assert "block.sentences" in body and "text: s" in body
-    assert "'absent'" in body and "'unreadable'" in body
-    assert "card.appendChild(scorecardReading(data));" in js
-
-
 # ----------------------------------------------------- real against model --
 def test_real_r_is_the_models_convention_on_the_real_fills():
     from tools import positions_compare as pc
