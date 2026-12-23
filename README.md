@@ -135,8 +135,8 @@ from `data.json`, `orders.json`, `brief.json` and the mail.
 2. **Market.** The five rules of the light with the night's numbers, fired or
    not (withheld when they do not give the record's verdict), the 10-day ratio
    by session, and three breadth readings with whose number each quotes.
-3. **Research** (`#/record`, `docs/app-findings.js`). Every published night
-   replayed from `docs/historical-findings.json`: step through or press Play to
+3. **Research** (`#/record`, `docs/app-findings.js`). The published record
+   night by night, replayed from `docs/historical-findings.json`: step through or press Play to
    see what each night's bursts did afterwards. Then the longer backtest, what
    it does not show, and the reading that no edge is shown.
 4. **Method.** The method, one burst at a time: a synthetic one walked through in eleven steps

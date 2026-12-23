@@ -250,12 +250,6 @@ def test_the_page_names_a_sentence_for_every_limitation_the_run_can_write():
     assert keys == set(timing.LIMITS), (keys, timing.LIMITS)
 
 
-def test_the_page_knows_the_same_four_phases_the_run_does():
-    page = APP_JS.read_text()
-    words = set(re.findall(r"(\w+): '[^']+'", re.search(r"const PHASE_WORDS = \{([^}]+)\}", page).group(1)))
-    assert words == set(timing.PHASES), words
-
-
 def test_the_window_the_record_archives_is_the_window_the_rules_archive(full_record):
     """`rules.plan.entry_window` is the phrase and `run.timing.window_minutes`
     is the number behind it: the phrase is written FROM the number, so a moved

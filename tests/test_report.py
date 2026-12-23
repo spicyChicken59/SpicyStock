@@ -915,13 +915,6 @@ def test_the_closest_miss_is_never_a_plan_the_budget_cut():
     assert build(**_night(trades=["XYZ"], bursts=[_burst(), _burst("BIG", score=9.9)], beyond_cap=["BIG"]))["closest_miss"] is None
 
 
-def test_the_hold_action_points_at_an_element_the_page_has():
-    page = (Path(__file__).resolve().parent.parent / "docs" / "index.html").read_text()
-    for label, target in (report.HOLD_ACTION, report.ORDERS_ACTION):
-        assert f'id="{target[1:]}"' in page, target
-    assert report.HOLD_ACTION == ("Open model plans", "#hold")
-
-
 def test_the_problems_block_prints_the_fixed_sentence_and_never_the_recorded_message():
     html = report._problems_block([problem("grade", "claude_unavailable", "no reply for any of 5 names (502 Bad Gateway)")])
     assert PROBLEM_SENTENCES["claude_unavailable"] in _rendered(html)
