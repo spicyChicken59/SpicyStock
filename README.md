@@ -139,7 +139,7 @@ from `data.json`, `orders.json`, `brief.json` and the mail.
    replayed from `docs/historical-findings.json`: step through or press Play to
    see what each night's bursts did afterwards. Then the longer backtest, what
    it does not show, and the reading that no edge is shown.
-4. **Method.** One synthetic burst walked through in eleven steps
+4. **Method.** The method, one burst at a time: a synthetic one walked through in eleven steps
    (`docs/app-method.js`, every number held to the modules by
    `tests/test_walkthrough.py`), the words the site uses (`docs/app-reading.js`),
    the links to the full rules, and what tonight's run did.

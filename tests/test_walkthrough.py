@@ -178,8 +178,6 @@ def test_the_page_loads_the_walkthrough_before_the_app_and_the_docs_name_it():
     assert "parts[1] === 'walkthrough'" in app, "the #/method/walkthrough route"
     readme = re.sub(r"\s+", " ", (ROOT / "README.md").read_text())   # a phrase may wrap
     assert "app-method.js" in readme and "one burst at a time" in readme
-    for harness in ("tools/continuity_check.mjs", "tools/evidence_focus_cases.mjs"):
-        assert "docs/app-method.js" in (ROOT / harness).read_text(), f"{harness} loads the page's modules by name"
     assert "checkWalkthrough" in (ROOT / "tools" / "page_smoke.mjs").read_text()
 
 

@@ -141,7 +141,7 @@ export async function checkPublicationRecovery({ browser, check, eq, shotsDir })
         // The unavailable page hides this control; its handler must also
         // refuse the partial model if an already-queued click reaches it.
         await page.locator('#choose-open').evaluate(node => node.click());
-        eq('partial initial render cannot reveal stale candidates through navigation or chooser', await page.evaluate(() => [document.querySelectorAll('#pick-list .ss-pick').length, document.querySelector('#chooser').open, document.querySelector('#detail').textContent.startsWith('No record.')]), [0, false, true]);
+        eq('partial initial render cannot reveal stale candidates through navigation or chooser', await page.evaluate(() => [document.querySelectorAll('#pick-list .ss-pick').length, document.querySelector('#chooser').open, document.querySelector('#detail').textContent.startsWith('Nothing to show')]), [0, false, true]);
       }
       await page.locator('#check-updates').click(); await waitOutcome(page, 'loaded');
       await page.waitForFunction(() => !!SCStock.canonicalHash);

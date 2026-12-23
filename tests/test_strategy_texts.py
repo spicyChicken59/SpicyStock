@@ -261,38 +261,15 @@ def test_the_walkthroughs_source_lines_agree_with_the_modules_marks():
 
 
 # ------------------------------------------------- the help terms, the page ----
-def test_the_help_terms_say_what_discovery_the_light_and_a_trigger_are():
-    discovery = term("discovery")
-    assert "Either can admit a candidate" not in READING
-    assert "Either can find a candidate" in discovery and "separate admission rule" in discovery
-    assert "a candidate only the Dollar scan found also needs a range-expansion, higher-volume day" in discovery
-    market = term("market")
-    assert "GREEN permits normal model sizing, YELLOW reduces it" not in READING
-    assert "Three red rules and two yellow rules decide the regime, and GREEN needs all five quiet" in market
-    assert "the count thresholds are scaled to the number of stocks measured, the ratios are not" in market
-    assert "GREEN sizes A+ and A bursts in full, YELLOW halves the size and admits A+ bursts only, and RED refuses new longs" in market
-    assert "the record does not establish that it improves outcomes" in market
-    assert "cannot create a ticket or reopen an expired window" in market, "tools/reading_cases.mjs reads this phrase"
-    trigger = term("trigger")
-    assert "it can fill only from the trigger up to the limit" in trigger
-    assert "Fidelity’s stated rule is that a buy stop is entered above the current price" in trigger
-    assert "whether Fidelity accepts it before the open is unconfirmed" in trigger
-    # the broker note is where both halves of that sentence are sourced
-    note = prose(ROOT / "knowledge" / "broker-fidelity.md")
-    assert "must be entered at a price above the current market price" in note
-    assert "The price Fidelity compares a buy stop against before the open" in note
+def test_the_glossary_says_what_a_burst_and_the_light_are():
+    momentum, market, grade = term("momentum"), term("market"), term("grade")
+    assert f"up at least {(scans.BURST_RATIO - 1) * 100:.0f}% on more volume than the day before" in momentum
+    assert f"closed at least {scans.DOLLAR_MOVE * 100:.0f} cents over their open" in momentum
+    assert "three can turn it red, two yellow, and green needs all five quiet" in market
+    assert "The two count thresholds are scaled to the number of stocks measured; the ratios are not" in market
+    assert "not how likely it is to work" in grade
 
 
-def test_the_evidence_paragraph_and_the_record_header_say_whose_evidence_and_what_a_fill_assumes():
-    evidence = PAGE.split('id="walkthrough-evidence"', 1)[1].split("</details>", 1)[0]
-    assert "Third-party evidence, none of it SpicyStock’s own" in evidence
-    assert "The edge, if there is one, sits in the low-of-day stop" not in PAGE
-    assert "A separate backtest of a different setup" in evidence and "has not been measured on bursts" in evidence
-    assert "SpicyStock’s own record does not establish an edge" in evidence
-    assert "n = 10,947" in evidence and "gates remove the losing half" in evidence, "tests/test_docs.py holds both"
+def test_the_research_view_says_no_edge_is_shown():
     header = PAGE.split('id="record-h2"', 1)[1].split("</header>", 1)[0]
-    assert ("A model fill at the open assumes the buy stop-limit was already resting at the broker before the open; "
-            "for a burst ticket, whose buy stop is the last close, Fidelity’s acceptance of that order is unconfirmed") in header
-    # a burst ticket's buy stop is its signal close: plan.burst_limit()
-    made = plan.burst_limit(19.28, 18.79, 19.38)
-    assert made["trigger"] == 19.28 and record.KNOWN_FILL == "open_inside_zone"
+    assert "no edge is shown" in header

@@ -11,6 +11,8 @@ const json = async (name) => JSON.parse(await readFile(path.join(ROOT, name), 'u
 const RETIRED = /my setups|morning desk|save setup|record a trade|settled cash shown|broker reports/i;
 const EVENING = '2026-09-10T23:00:00Z', OPEN = '2026-09-11T13:35:00Z';
 
+const drawn = (page, selector) => page.waitForSelector(selector, { state: 'attached', timeout: 15000 }).then(() => true, () => false);
+
 export async function checkSite({ browser, base, check, eq, shotsDir }) {
   // record: null serves the committed files; else it is served with its own go / cancel file
   async function open({ record = null, orders = null, brief = null, now, width = 1280, height = 900, theme = 'dark', hash = '', storage = null, noClipboard = false } = {}) {
@@ -57,8 +59,8 @@ export async function checkSite({ browser, base, check, eq, shotsDir }) {
       check(`${at}: ${view} does not scroll sideways`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       if (shotsDir) await page.screenshot({ path: path.join(shotsDir, `site-${view}-${width}-${theme}.png`) });
     }
-    check(`${at}: Research keeps the replay and the backtest`, await page.locator('#historical-evidence .ss-find__stage svg, #historical-evidence svg').count() > 0);
-    check(`${at}: Method keeps the walkthrough`, await page.locator('#walkthrough-mount svg').count() > 0);
+    check(`${at}: Research keeps the replay and the backtest`, await drawn(page, '#historical-evidence svg'));
+    check(`${at}: Method keeps the walkthrough`, await drawn(page, '#walkthrough-mount svg'));
     eq(`${at}: no console error or warning`, o.errors.filter((e) => !/Failed to load resource/.test(e)), []);
     if (width === 1280) {
       const want = live.data.watchlist.top.concat(live.data.watchlist.also_quiet || []).map((x) => x.ticker);
@@ -127,6 +129,8 @@ export async function checkSite({ browser, base, check, eq, shotsDir }) {
     for (const [width, height, theme] of [[1389, 868, 'dark'], [1280, 800, 'light'], [1920, 1080, 'dark']]) {
       const o = await open({ record: night, brief, now: EVENING, width, height, theme, hash: '#/explore/bursts/' + noPlan.ticker }), { page } = o, at = `front ${width}`;
       await page.waitForSelector('#detail .ss-levels[data-levels="derived"]');
+      // the chart is redrawn once its column has its final height
+      await page.waitForFunction(() => { const c = document.querySelector('#chart-mount svg'); return c && c.getBoundingClientRect().bottom <= innerHeight + 24; }, null, { timeout: 8000 }).catch(() => {});
       const box = await page.evaluate(() => {
         const r = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right }; };
         return { bursts: r('[data-feed="bursts"]'), setting: r('[data-feed="setting-up"]'), detail: r('#detail'), chart: r('#chart-mount svg'), high: innerHeight,

@@ -15,7 +15,7 @@
     base: ['Base', 'The pause before the burst. Giveback is how much of the earlier run it gave up. Tightness compares its daily ranges with the sessions before it.'],
     volume: ['Volume ratio', 'The burst day’s volume divided by the previous session’s.'],
     range: ['Range expansion', 'The day’s high-to-low range, as a share of its close, against the widest of the days before it.'],
-    data: ['Fresh or stale', 'The page is a snapshot from the evening run, not live prices. The strip at the top says when it ran, how many stocks had bars, and how old the Nasdaq list is.'],
+    data: ['Fresh or stale', 'The page is a snapshot from the evening run, not live prices. The health line says when it ran, how many stocks had bars, and how old the Nasdaq list is.'],
     chart: ['Reading the chart', 'Candles are hollow when the close is at or over the open. Blue is up and gray is down in Setup; the burst day stays blue. The box is the base. The shaded band runs from the trigger to the limit, with the stop below. The aim marks are 8% and 20%, not forecasts.'],
     map: ['Reading the map', 'Left to right is the day’s gain; bottom to top is the volume ratio, on a compressed scale. Filled circles were also read by the chart reader; hollow ones have the checklist grade alone.'],
     compare: ['Comparing two stocks', 'Marked rows are where the two differ, not which is better. Each chart keeps its own prices and dates.']
