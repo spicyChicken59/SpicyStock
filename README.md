@@ -39,11 +39,8 @@ the primary 2015 4% and 2017 Dollar formulas, their differing volume
 boundaries, and the repository's separate precision/universe choices.
 
 The page is the product. It is generated and static: `docs/data.json` supplies
-the latest decision, with separate read-only historical evidence and optional
-browser-local saved research. It displays recorded gate counts and entry timing.
-The regime, the grades, the
-share counts, the order tickets, the exits, the record — is written by the
-run and printed verbatim. It is an implementation of the method with
+the latest scan and `docs/historical-findings.json` the research. The light,
+the grades and the prices are written by the run and printed as written. It is an implementation of the method with
 explicit assumptions (the archived rules, and `knowledge/method.md` on whose
 number each is), not a proven edge, and it knows nothing about what anyone
 holds: every plan it follows is a model of the published ticket.
@@ -82,921 +79,75 @@ came from the red nights (25 settled, 7 won, 18 lost) and +16.26R from the
 yellow nights, where it also admits grade A, so the gap to +3.72R is mostly the
 yellow band and not the red refusal, and neither figure has an interval. No
 published night has been green: 35 red and 13 yellow over the 48 sessions from
-11 September to 17 November 2026. The
-Record view replays those nights one at a time from
+11 September to 17 November 2026. The Research view replays those nights one at a time from
 `docs/historical-findings.json`, which `tools/build_historical_findings.py`
 builds from the committed evidence files and binds to their digests; the
 page prints its figures as the file writes them and adds no figure of its own.
 
 ## What the page says
 
-**Two shells, one app.** `docs/index.html` is the site: Latest scan, Record,
-Market and Method, built to sit beside DeepVue. `docs/desk.html` is the same
-app with the two parts retired on 23 December 2026, the **Morning desk** and
-**My setups**, for a browser that still holds something saved with them. The
-site's footer links it only in such a browser, and an old `#/setups` or
-`#/followed/...` bookmark opens it. Everything below about the Morning desk,
-saving, private broker reports and the coverage sentence in the next-action
-message describes `docs/desk.html`; the rest describes both. The site adds:
+`docs/index.html` is the whole site: a small application over one record, with
+four views behind the masthead. **Scan** is the front page, built to sit beside
+DeepVue, where Mo keeps his charts, watchlists and journal. **Market**,
+**Research** and **Method** are for anyone reading how it works. It loads
+`reader.json`, writes nothing, asks no provider and holds no account. The view
+and the stock live in the hash, so Back works and a bookmark reopens its stock;
+an address the page no longer has says so and opens Scan.
 
-- **The front page** (`docs/app-home.js`, `docs/app-home.css`). One screen on a
-  computer: the run's health in a strip (evening, plan day, morning check, bars,
-  the age of the Nasdaq list), the market light with its numbers and the go-live
-  gate, both lists on the left and the chosen stock on the right. The up and
-  down arrows flip the chart and run from one list into the other. Every row
-  gives the grade or setup, the trigger, the stop as a percentage and the
-  record's own reason there is no ticket. A burst without a plan shows
-  `brief.json`'s derived levels, in its row, above its chart and on it, said to
-  be the scanner's own and not an order, and only when that file names the
-  record on screen. The **4%** filter keeps the 4% scan's finds that closed at
-  $5 or more. The map, Compare, the sort, the evidence marks, the conditions,
-  the plan and the provenance are where they were. On a wide screen a ticket's
-  chart comes first and **See the order** goes to its order; on a phone the
-  order comes first.
-- **Copy tickers.** Each list's **Copy** copies it as filtered, and **Copy both
-  lists** the bursts and the setting-up stocks under their own filters,
-  comma-separated, each name once.
-- **The morning go or cancel** (`docs/app-confirm.js`). It prints
-  `orders-morning.json`'s decision for each ticket, on the stock, in the market
-  card and in the next action, only when that file names the record on screen.
-  A cancel withdraws the order from the page with its reason; a go adds
-  nothing. A check that has not run reads *check pending*, one that ran without
-  checking *no morning check*. **Check for updates** and a tab brought back
-  after five minutes ask for it again.
-- **The wider-stop experiment**, the research follow-through that lived in the
-  Morning desk, at the end of Record.
+On 23 December 2026 the parts nobody used came off: the Morning desk, My
+setups, the private trade reports and their backup, the order cards with share
+counts, the model scorecard and its open plans, and the page that was kept for
+them (`docs/desk.html`). The files the night publishes did not change: an
+analyst, an agent and the mail still get tickets, sizes, exits and the scorecard
+from `data.json`, `orders.json`, `brief.json` and the mail.
 
-**Morning desk.** The masthead's preparation button opens the published session's entry
-window in America/Chicago, publication and market state, separate reaction and
-setting-up ticket counts, and the account assumptions beside the next step.
-The personal reference is read by the session a publication measured
-(`docs/app-morning.js` `REFERENCES`): from the 4 November 2026 session, two
-Fidelity IRAs read as one $30,000 model account, $150 base planned risk and a
-$7,500 per-name cap before existing strategy reductions; before it, the $2,000
-cash account, $10 risk and $500 cap every earlier publication was sized at. The
-current reference and `evening.yml`'s versioned sizing are held to one number by
-`tests/test_workflows.py`. A publication sized for another account than its
-session's reference says so; the published tickets retain their quantities.
-Optional settled cash begins unknown and stays in this tab. A separate cash-aware
-preview uses that entered cash, an explicit fees buffer, and an optional smaller
-whole-share quantity. It caps the calculation at the published shares and the
-cash affordable at the entry limit, then shows principal, total cash, planned
-limit-to-stop risk and remaining cash. Decimal amounts are calculated in integer
-cents. Unknown or invalid inputs, unavailable plans, event restrictions and
-mismatched account assumptions cannot produce a current personal preview.
+1. **Scan** (`docs/app-home.js`, `docs/app-home.css`).
+   - *The health line*: which session, when the evening run published and when
+     the morning check ran (Chicago time), the share of stocks with a bar for
+     the session, and the age of the Nasdaq list when it was not read fresh.
+     The chip is the run's own status: *fresh*, *degraded*, *market closed*,
+     *run pending*, *run pending · past both slots* or *STALE*. Pending against
+     stale is read off the record's own calendar, never a fixed hour: a missed
+     session can still publish until the next session opens (`run.delivery`,
+     `src/delivery.py`).
+   - *The light*: green, yellow or red, the six breadth numbers behind it, the
+     record's own reasons, and whether the go-live gate reads *paper only*.
+   - *Two lists*, 4% bursts and tight setups (quiet names inside established
+     momentum; a name whose last seven sessions range under 0.30 of its
+     sixty-session base is pinned, not coiled -- a pending cash takeover looks
+     exactly like that -- and is kept off the list), each with a **Copy** button that
+     copies what it shows, comma-separated, ready to paste into DeepVue. The
+     arrow keys flip the chart. Bursts narrow to A-quality (`tradeGrades`,
+     without a name the discovery admission stopped), the 4% scan at $5 and up,
+     all, or those with a ticket, and draw as cards or as a map of gain against
+     volume. A row's second line is only for what is particular to that stock:
+     a veto, a stop more than 4% away, a known deal, an SEC filing, a report
+     due in the hold. The market's rule is said once, at the light.
+   - *The morning go or cancel* (`docs/app-confirm.js`), from
+     `orders-morning.json`, printed only when that file is bound to the record
+     on screen by SHA-256. A pending check is said beside the stock's prices.
+   - *One stock*: its close, trigger, limit and stop, its chart with the base,
+     the burst day and the day before one press away, and one tile for each
+     check behind its grade. Prices are the plan's own. A name without a plan
+     shows the levels `brief.json` derived, bound the same way and called the
+     scan's own levels. Two stocks can be compared side by side. The page
+     computes none of it.
+2. **Market.** The five rules of the light with the night's numbers, fired or
+   not (withheld when they do not give the record's verdict), the 10-day ratio
+   by session, and three breadth readings with whose number each quotes.
+3. **Research** (`#/record`, `docs/app-findings.js`). Every published night
+   replayed from `docs/historical-findings.json`: step through or press Play to
+   see what each night's bursts did afterwards. Then the longer backtest, what
+   it does not show, and the reading that no edge is shown.
+4. **Method.** One synthetic burst walked through in eleven steps
+   (`docs/app-method.js`, every number held to the modules by
+   `tests/test_walkthrough.py`), the words the site uses (`docs/app-reading.js`),
+   the links to the full rules, and what tonight's run did.
 
-Each preview considers one plan independently and reserves no cash. Account for
-other orders and broker holds before entering available settled cash. Changing
-plans clears the fees and quantity inputs and the four manual preparation
-checks: a quote, cash, stop or event check made for one stock says nothing
-about another. Editing the same plan's inputs, or the clock repainting the
-desk on the same publication, keeps them. A new session clears cash too, and a
-reload clears these preview inputs. Published copy controls still copy the original model
-quantity, clearly identified beside the preview. The calculation does not submit
-an order or verify a balance. Preparation checks do not establish live quotes,
-news coverage, broker buying power or execution, and cannot turn an unavailable
-setup into an order. Planned price-to-stop risk excludes fees, gaps and slippage.
-
-**Private broker handoff.** A calculated preview can be explicitly saved as a
-separate personal draft for broker review. Its chosen whole-share quantity stays
-within the admitted published quantity and entered cash; trigger, limit, stop and
-dated exit instructions retain the published terms. The draft keeps the exact
-publication and plan identities, selected terms, cash and fees on this device.
-Its personal readback uses the chosen quantity for entry and planned protection.
-The original published ticket remains separate. Copying is only a clipboard
-operation, not a broker order format or a confirmation of execution.
-
-The dated exit schedule is labelled as archived model wording. A separate
-whole-share reference applies the existing model's at-least-half convention to
-the personal draft, or to explicitly reported remaining holdings after reporting
-begins. It rounds up: one of one share or two of three. A one-share position
-cannot be partly exited in whole shares. Unknown fills or exits leave holdings
-unknown; zero reported remaining shares leaves the schedule as history. This
-reference arithmetic does not decide whether another exit is due, infer broker
-fractional-share support or resize the saved schedule. Review prior exits and
-choose feasible quantities at the broker before acting.
-
-New preparation and copying recheck the current publication, account, entry
-window and event restrictions. A superseded or expired draft remains readable.
-Manual broker reports remain editable afterward: submitted quantity, cumulative
-entry fills and average price/time, cancelled remainder, cumulative exits and
-average exit price/time, actual entry/exit fees, and the broker-reported
-protective quantity. Actual submissions, prices and
-times can differ from the draft and are labeled as deviations. They do not
-rewrite the strategy or the original terms. Copying, saving and market prices
-never create a reported fill.
-
-Blank values mean unknown. Remaining holdings require both entry fills and
-exits, including an explicit zero when no exit has occurred. Filled plus
-cancelled shares cannot exceed the quantity reported submitted; exits cannot
-exceed reported fills. The protective quantity is compared with reported shares
-remaining, not cumulative purchases. A quantity match does not verify an active
-broker stop. Once reporting has begun, clearing fields to unknown cannot revive
-the draft as a new entry to copy. Corrections are explicit; stale revisions
-cannot overwrite a newer report. Dates require an explicit time-zone offset
-and are displayed in Chicago time.
-
-Each event-time field also offers **Enter Chicago time**. This optional helper
-converts an explicitly entered date and time in America/Chicago to a preview
-with its UTC offset and UTC instant, independent of the device's time zone.
-It starts blank, refuses a time skipped by the spring clock change, and asks
-which occurrence the broker reported when the autumn hour repeats. Applying
-changes only that unsaved event field; the report still needs an explicit save.
-Cancel keeps the event field and other entries. Apply or cancel the open helper
-before saving or switching reports; **Load saved report** explicitly discards
-it along with other unsaved corrections. The existing explicit-offset field
-remains available for a broker time shown in another zone. **Use current time**
-still supplies only the device's current instant, never an observed broker event.
-The helper makes no request, saves no private record and changes no timestamp,
-quantity, chronology or account validation rule.
-
-The private store holds at most 100 records and 1 MiB, never silently evicts
-records, and serializes writes with browser Web Locks. Unavailable, unreadable
-or future-version storage is preserved and reported; it does not imply no
-holdings. Saved drafts and reports persist across reloads, but clearing this
-site's browser data removes them. They are not uploaded, backed up in the cloud,
-added to model performance, or used to infer buying power. The handoff creates
-no broker connection, reserves no cash, and neither places nor cancels a
-protective order.
-
-**Independently executed research trade.** A verified retained research row also
-offers **Record an already executed trade**. This opens a blank private report
-without saving anything. The first explicit save requires a positive quantity
-reported filled and the corresponding submitted quantity; prices, fees, times,
-exits and protection remain unknown until entered. Research quantities and
-prices are never filled in as actual broker facts.
-
-The record preserves its original publication, cohort, evidence and baseline
-admission status. Both admitted and withheld comparison rows can be recorded
-after the entry window, including a trade for which no personal draft was saved.
-Reported quantities may differ from the hypothetical allocation. An existing
-record for the same publication and evidence cannot be duplicated or overwritten
-by this creation path; its existing correction form remains available.
-
-This report-only kind contains no draft, cash assumption or order payload, and
-never gains entry-copy or preparation authority. It shows actual reported
-holdings/protection and, when reconciled, the same personal result described
-below. No original model exit schedule is inferred for an independent execution.
-Initial creation rechecks the verified source inside the save operation. Later
-corrections retain the frozen original evidence even after publication replacement
-or expiry. Modal close/reopen preserves unsaved input; cancelling the new unsaved
-report is an explicit action. Reports remain private on this device.
-
-The verified research journal also offers this blank report for an original
-cohort retained after a newer scan arrives. The loaded journal must match the
-current publication, and the selected row must match its exact original cohort
-and evidence. A refreshed journal requires an explicit reopen before the first
-save; reopening the same verified original preserves unsaved broker inputs.
-Different cohort revisions sharing an original publication/evidence identity
-open the same private record. Conditional model outcomes never supply fill facts.
-
-**Your own trade on a listed name.** A stock the record lists without a ticket
-(a burst below the admitted band, a withheld setup, a quiet coil) offers
-**Record a trade I made on this name** in its action area; a ticketed name does
-not, since its draft and broker report are the ticket's own. The button opens the
-Morning desk on a blank version-4 record of kind `owner_trade`: every field
-starts blank, nothing is written until an explicit save, and a save needs a
-positive quantity actually filled with its submitted quantity. The record
-freezes the publication (its SHA-256, session, publish time and rules digest)
-and the row as the page read it (rank, mechanical grade and score, the scan that
-found it, the discovery admission, the recorded status and reason, the evidence
-identity when the record carries one; a setting-up name is ranked after the
-whole top list when it is an also-quiet coil, and carries no grade, score, scan
-or admission), the archived exit rules
-(`rules.plan.sell_half_pct`, `sell_half_day`, `final_exit_day`, `entry_day`) and
-the day-3 and day-5 sessions `run.calendar` places after the applicable session,
-or null when it places none. Its identity is the publication, the stage and the
-ticker, so one name in one record has one such record; opening the button again
-chooses it. Two report fields are the owner's alone: a broker account label (at
-most 40 printable characters) and the protective stop price actually placed.
-Beside the facts the desk prints a **model exit reference**: the sell-half level
-(the reported average fill plus `sell_half_pct`, rounded to the cent half up),
-the record's day-3 and day-5 sessions counted from the applicable session as day
-1, the reported stop, and, when the reported fill's New York date is not that
-session, a sentence saying the dates are the record's and not the trade's. It is
-reference arithmetic from the record's own rules; it does not decide that an exit
-is due, grants no entry permission, changes nothing published, and never reads a
-quote. A practice record (a page fixture) refuses the button by name, as does a
-publication the page has not verified or a name the current record does not
-list. The reported stop, not a published one, is what the completed result's gap
-line is measured against.
-
-**Personal completed-trade result.** A separate, user-reported result requires
-positive entry fills, all filled shares exited, and submitted shares fully
-reconciled as filled or cancelled (including an explicit zero cancellation).
-Both average prices, actual entry/exit fees and latest entry/exit times must be
-reported. Blank costs remain unknown; explicit zero fees means no reported fee.
-The draft's estimated fee buffer is never substituted for actual costs.
-Partial exits retain their facts without estimating a realized cost basis.
-
-Gross result is filled shares multiplied by the difference between average
-exit and entry prices; net subtracts the reported entry and exit fees. Prices use at most six
-decimal places and actual fees use cents. Integer arithmetic retains exact
-microdollars, rounding only the displayed amount to cents; a nonzero sub-cent
-gain or loss is named explicitly. Corrections recompute this personal result.
-It is not broker-verified, tax accounting, settlement confirmation, model
-performance or evidence of a strategy's future returns.
-
-When a planned handoff's completed result has an average exit under the
-protective stop its published plan froze, one more line names the gap: how far
-under the stop the average exit was, and how much less the reported shares
-exited for than they would have at the stop (a gap or slippage). It is read
-from reported averages, so it cannot say which shares went past the stop or how
-far each did, and a gap on part of a position can sit inside an average at or
-above the stop, which names nothing. An independent research report has no
-frozen stop and no such line; an owner trade's line is measured against the
-stop the owner reported, and is absent while none is.
-
-Existing version-1, version-2 and version-3 private records remain readable.
-Missing version-1 result fields stay unknown; recorded version-2 prices and
-costs retain their validation and values; a version-3 record reads with its
-account label and reported stop unknown. Reading adapts them in memory without
-rewriting storage. An explicit successful save writes version 4, retaining the
-original identities and previously reported facts and distinguishing planned
-handoffs, independent research reports and owner trades (version 3 named the
-first two; an owner trade under a version-3 envelope is refused). Failed writes
-retain prior and proposed recovery bytes; unknown versions remain untouched.
-Upgrading does not expand the shared 100-record / 1 MiB limit.
-
-**Local private backup.** In Private broker handoffs and reports, **Download
-private backup** saves the exact supported store bytes to a file on this device.
-It includes private broker facts; keep the file private. Downloading does not
-change the saved records, migrate older versions or upload anything. Unsaved
-form edits are not included. This is separate from the emergency recovery file
-containing prior/proposed payloads after a failed write.
-
-**Restore private backup** reads a bounded local file and previews its validated
-record count, kinds and original dates. Only a separate explicit restore click
-writes it, and only into an empty, readable destination. Existing, unreadable
-or concurrently changed storage is refused without overwrite. Choosing,
-previewing, cancelling or rejecting a file preserves the mounted editor and
-unsaved input; restore cannot replace a dirty or new unsaved report.
-
-Supported legacy bytes, unknown broker facts, decimal strings and original
-source references are preserved. Restore grants no new order-copy authority;
-independent reports remain report-only, and planned handoffs retain all ordinary
-current-publication checks. The shared 100-record / 1 MiB limit, Web Lock,
-readback and failure recovery still apply. There is no cloud backup or sync,
-and public data need not be available to access this local recovery path.
-
-**Reproducing a reported result from the backup.** `tools/private_results.py`
-reads the downloaded file on the owner's own machine (it is never committed)
-and, for each record, re-derives the completed result by the page's own rules in
-exact integer millionths of a dollar; refuses, by name, a record the page's own
-validation would refuse; traces the record to the publication it was prepared
-from -- the record whose bytes hash to the SHA-256 it froze, among
-`--publication` files or this checkout's history of `docs/data.json` (`--git`),
-and in it the plan whose evidence reference, order, entry window and exit
-schedule are the frozen ones (an independent report: the setting-up row whose
-evidence it names; an owner trade: the listed row's rank, grade, score, scan,
-admission and evidence identity, the archived exit rules and the calendar's
-day-3 and day-5 sessions, re-derived from the publication -- a setting-up row
-from `watchlist.top` or the also-quiet coils after it, whose four graded fields
-must be null); and prints the
-model's own daily-bar replay of the same plan beside it, read off the newest
-supplied publication after the plan's session, never added to the reported
-figure (an owner trade has no model plan and says so; its reference exits are
-re-derived the page's way instead). Each trace names what it did not compare:
-a planned handoff's draft (the owner's own choice), an owner trade's status
-word and reason (the page's own reading of the row), and an independent report's
-reader digest, cohort, inputs digest and baseline admission, none of which
-`docs/data.json` carries. It writes nothing but an explicit `--json` and makes
-no network request. Exit 0 when every record re-derived and, where a
-publication source was given, traced; 1 when a publication was not found or a
-frozen plan is not the one it carries; 2 when the backup is refused; 3 when a
-file or the checkout's history cannot be read, named in one line.
-`tests/fixtures/first-trade/parity.json.gz` is the page's own verdict on 109
-backups -- `tools/private_results_parity.mjs` runs `app-handoff.js` over each,
-and CI holds the file to the page with `--check` -- and
-`tests/test_private_results.py` holds the tool to every one: the same accept or
-refuse, and for an accepted store the same figures and displays. A stored field
-the page checks by pattern must be a string: an array holding one matching
-string, which `RegExp.test()` would read as that string, is refused (the page
-never writes one).
-
-**The first-trade rehearsal.** `tools/first_trade_cases.mjs` (the page smoke's
-`firsttrade` suite) drives the real page over the run_evening-produced $2,000
-cash fixture, on one clock it moves for the page and the private store alike
-(the page is opened unpinned, so the desk's window and the store's stamps read
-the same instant): unconfirmed, unreadable, zero and short cash each refused; two
-drafts prepared; after the cutoff no draft and no cash preview; a partial fill,
-the remainder cancelled at the cutoff, a partial
-exit and then the last share, and a gap through a protective stop, each
-reported; the backup downloaded. Run at 390 and 1280 px, the two journeys must
-write the same bytes. `tests/fixtures/first-trade/` holds the backup and the
-amounts the page printed, and `tests/test_private_results.py` holds the tool to
-both. Every broker fact in it is synthetic. When the cash-preview publication
-moves, `SCSTOCK_FIRST_TRADE_WRITE=1 node tools/page_smoke.mjs --only firsttrade`
-writes it again, and then `node tools/private_results_parity.mjs` the corpus
-built from it.
-
-The next-action message counts the same published reaction and anticipation
-tickets as the desk, including tickets retained for inspection after cutoff.
-The wait explanation separates the reaction review gates from the original
-anticipation decisions. Each retained top anticipation row keeps its recorded
-ticket status and refusal reason; an absent reason stays unknown rather than
-being reconstructed from the experimental policy.
-Retained planner errors remain visible even when they produced no plan.
-On a weekend or holiday, the next-action message names the closed viewing date
-and the next session from the recorded calendar; it does not relabel the last
-measured open session as closed. In recovery notices, the latest evening
-workflow is reported separately: a successful scheduled check may skip
-publication and does not refresh the record.
-
-The page is a small application over one record: five views behind the
-masthead, the state kept in the hash (`#/explore/bursts/AAPL`,
-`#/explore/setting-up/COIL`, `#/record`, `#/market`, `#/method`) so a link
-reloads to the same stock and the Back button works; the old one-page
-anchors (`#hold`, `#orders`, `#trade-X`, `#burst-X`, `#closest-miss`) still
-land where they used to. Choosing a stock fetches nothing, grades nothing
-and sizes nothing; a route the page does not know, or a symbol the record
-does not carry, falls back to Explore and says so.
-The full scan's count is available immediately; its criterion table is built
-when the disclosure opens, from the record already loaded. Reopening keeps its
-sort and expanded evidence; loading a new record replaces the old scan rows.
-
-1. **The two clocks.** A record carries two different facts about time and
-   the page keeps them apart, because freshness is not permission.
-   **Publication** is the one thing the page computes: from the record's
-   session and the browser's clock in ET it says *fresh*, *tonight's run
-   pending*, *run pending · past both slots*, *STALE · 1 session behind* or
-   *STALE · N sessions behind* (the versioned XNYS schedule expected
-   sessions), *market closed* or *degraded*, with one fixed sentence per
-   problem kind. Pending against stale is the service's own recovery
-   window, read off the record: the evening guard admits a delayed or retried
-   run for a missed session until the next session opens, so until that open
-   the page says pending -- naming which of the two scheduled slots the clock
-   has passed, in the words the record archived (`run.delivery`,
-   `src/delivery.py`) -- and after it the page says stale and that the
-   session will not be published. No fixed hour on the page decides it. A
-   pending page past both slots and a stale page both say *Do not place these
-   orders*, point at the run log, and withhold every ticket from the action
-   area, the plan and the order sheet, keeping the setups.
-   **Action timing** is the run's own (`run.timing`, `src/timing.py`): the
-   session the published plans are FOR and the instants its entry window is
-   scheduled between, offset and all, so the page compares rather than
-   derives and never writes a UTC offset of its own. The window is
-   *upcoming*, *in progress* or *ended*; a record published before the field
-   existed, or one whose block is half written, is *entry timing
-   unavailable — research only*. One calculation answers both
-   (`availability(data, now)`) and every surface that offers an action asks
-   it: the compact area, a stock's action bar, the plan disclosure and its
-   copy control, the ticket sheet, the comparison's ticket row and the next
-   action. Timing narrows and never widens — a red night still leads with
-   *no new longs*, a stale page is refused under a window that is open, and
-   a window that ended leaves the setup, its evidence and the ticket the
-   record published readable while offering none of it to place. The clock
-   is re-read when the tab comes back, the window takes focus, the browser
-   restores the page and on a bounded tick while visible, repainting only
-   the words that changed — the chart, the lens, the comparison, an open
-   disclosure and the reader's focus all stay where they were — and a copy
-   asks again immediately before it writes.
-2. **Explore**, the default view. The market in a line: the verdict, one
-   of six sentences — *Trade next session. N A-quality bursts.* · *Trade small.
-   N A+ bursts.* (a yellow regime) · *Stand aside.* (red) · *Nothing
-   qualifies. Keep cash.* · *Market closed. Plans unchanged.* · *No verdict
-   for <session>.* (the run failed before it published) — with the dek's
-   breadth numbers, the regime chip and the size rule, the session, and the
-   record's own call to action. Then two stage cards, **Bursts · N** (the
-   range-expansion days the scan graded) and **Setting up · N** (the
-   anticipation list: quiet, coiled names inside established momentum; a
-   name whose last seven sessions range under 0.30 of its sixty-session
-   base is pinned, not coiled -- a pending cash takeover looks exactly like
-   that -- and is kept off it, and off the near misses beside it),
-   each under its count saying how many of them carry a ticket — the line
-   a phone keeps, because that is the stage's own action state —
-   and inside the chosen stage one selectable card per stock with its grade
-   and its status in the record's words — *ticket*, *ticket
-   withheld*, *beyond the slot cap*, *beyond the configured equity*, *no
-   whole share*, *no new longs*, *vetoed*, *no ticket*, *watch* — a search
-   that finds a ticker in either stage and says when it switched, and on a
-   phone a rail of cards with a *Choose stock* dialog. **Find a stock** opens
-   that same dialog from the first screen once a publication is loaded; a
-   failed refresh keeps it available for the retained record. Enter selects an
-   exact ticker before a company-name match. An explicit choice clears an
-   incompatible search and reveals a stock outside the current lens without
-   changing the saved lens. The dialog reaches every stock in the record, so
-   it says which of
-   them the lens in front of the reader holds and which it hides: two
-   counted groups, the hidden ones marked and listed second, and one line
-   saying that choosing one of those widens the lens for that stock without
-   changing the lens kept for next time. The first load shows
-   Bursts when the scan found any, Setting up otherwise, and a chosen stage
-   is never switched away from: an empty one says why it is empty. Each
-   stage remembers its last chosen stock.
-   Desktop **Cards** uses two matching, viewport-height panes. Search, counts,
-   filters and sorting stay above the scrolling card list; the selected stock's
-   full details scroll alongside it, including the normal-size chart and every
-   disclosure. Wheel scrolling stays in its pane. Arrow/Home/End move card focus;
-   Enter selects. A different stock starts at its identity; selecting the same
-   stock through ordinary navigation or repainting it keeps the reader's detail
-   position. Explicit dialog choices and validated research **Inspect** actions
-   start at the selected stock's identity and chart, including when it was
-   already selected or Method had remembered a lower reading position.
-   Invalid research identity, evidence or browser navigation leaves the prior
-   reading state intact. Selection, search, Previous/Next and Back reveal the
-   selected card only when needed, without
-   snapping back during browse-only focus movement. The surrounding page remains
-   scrollable, Map stays full width, and phones retain the horizontal rail,
-   chooser and stacked details. Scroll positions are not persisted. When the
-   detail pane is constrained, identity, badges and navigation use separate
-   rows. The pane's own width controls this, so tools cannot squeeze the summary
-   into a sliver. Narrow panes also keep ticket levels in two columns.
-   A **lens** narrows the stage, each option a question asked of a field the
-   run wrote and each wearing the count it will show: *A-quality* (the A and
-   A+ grades this record archived whose discovery is admitted: the 4% scan,
-   or the dollar scan on a range-expansion, higher-volume day -- a record
-   from before the admission rule reads every A as admitted, and a block the
-   page cannot read hides nothing), *All bursts*, *With ticket* (a ticket
-   written into the published record) and *Following* (tonight's candidates
-   already on this browser's shelf); Setting up has the last three. The
-   first visit opens on A-quality when the record archived an admitted A or
-   A+ burst and on every burst otherwise, so the first screen is never empty
-   — on the published 401-burst night that is 52 stocks rather than 401. A
-   name the admission stopped wears the chip *dollar scan alone* on its card;
-   its action area and decision summary print the record's own reason, and
-   its Discovery sentence carries the admission in the record's words. A lens the
-   reader chooses is remembered in this browser and never widened behind
-   their back: an empty one stays empty, explains itself and offers one
-   click out. *With ticket* is a reading of the record and never a
-   permission — a stale, pending, failed or sample page still withholds
-   every order, and says so beside the list. The heading keeps the stage's
-   own total beside the subset (*bursts · 52 of 401*), the lens combines
-   with the ticker search, and a search that matches a stock the lens is
-   hiding says which lens is hiding it and offers to inspect it rather than
-   claiming it does not exist. An optional sort offers the run's rank (the
-   default), the session's gain and volume against the previous session;
-   it changes the order only, every card keeps its published rank as its
-   own label, and a stock the record has no measurement for sorts last
-   rather than as a zero. One visible-candidate list feeds the cards, the
-   map, the counts and the previous/next stepper beside the chosen stock.
-   The bursts have a second view of the same list, a **map** of the
-   session's gain against its volume relative to the previous session:
-   every point the same selection as its card, the unmeasured listed
-   beside it, position a measurement and not a return (the ratio is the
-   scan's own for every burst, the dollar scan's days included; a record
-   from before 12 Sep 2026 holds it for those days only in the checklist's
-   block, and the page reads that copy and says so). The gain axis is
-   linear; the volume axis is compressed, because the ratio has no upper
-   bound and one name at 169× laid four hundred at about 1× on the pane
-   floor. Every tick is labelled with the ratio it stands for, every burst
-   is plotted at its own recorded ratio, the largest is never clipped, 0×
-   sits on the axis line, and the map says so in words. Points still
-   overlap, so a tap is resolved by distance from the tap and not by which
-   marker was drawn last: when more than one is within a finger, a compact
-   **nearby chooser** lists them nearest-first with their measurements and
-   chooses nothing until you do. It is the design system's own `.sc-pick`,
-   which was written from this page's panel and two others like it, so the
-   page keeps the behaviour and the sheet supplies the look: a finger's 44px
-   a row, the stock's name, what else the record knows about it, and the
-   session's gain as the row's figure. It is a labelled popover, not a modal: the
-   arrows move inside it, Escape closes it and hands the focus back to the
-   stock you meant — never to the marker the browser happened to hit-test —
-   tabbing out of it closes it, any selection made elsewhere closes it, and
-   a *Nearby stocks* button beside the selection opens it from the keyboard.
-   A tap on a point standing alone chooses it outright, and the keyboard's
-   Enter takes the point it has focused. A table under the map carries every
-   burst, plotted or not, and both the chosen point and every table row
-   carry the same *Compare* toggle the cards carry, so two candidates can be
-   pinned from the map without going back to the cards to find them again. On a four-hundred-burst night almost every point
-   has a neighbour within a finger, so almost every tap asks: the cards, the
-   search and the table are the one-step path to a stock you can name.
-3. **The chosen stock.** A Burst first answers whether SpicyStock offers an
-   entry for this exact setup. A usable published ticket shows its applicable
-   session, buy-stop trigger, stop-limit limit, protective stop and suggested
-   model shares directly, with **Copy order** and **Plan details**. It prints
-   the recorded order fields and keeps material sizing explanations, and under
-   them one closed native **Broker notes** disclosure holding two labelled
-   notes, Fidelity's part-fill rule and Fidelity's buy-stop rule, each with
-   SpicyStock's advice (below), which the copied order never carries. A setup
-   without a usable ticket says **No SpicyStock entry for this setup** and the
-   actual grade, planner, budget, breadth or timing/publication reason. Expired
-   plans remain inspectable as recorded history with no actionable levels or
-   copy button in this summary. No client-side trading levels are calculated.
-   The chart's arrow keys, Home/End and Escape inspect sessions when the
-   chart itself has focus. Open its table disclosure and Tab into the named
-   table region to scroll horizontally with the arrow keys; Tab/Shift+Tab
-   leave the table normally. These table keys do not inspect the chart.
-   Then one chart panel with one header (the symbol, its
-   last close and session), the controls together above the plot, and every
-   price label in a reserved right gutter with a leader back to its exact
-   level: the last close, the stop, the trigger, the limit (the highest fill
-   the ticket permits) and, for a burst, the zone's floor. Three modes over
-   the same bars, levels and dates — *Setup* (the annotated view: the base,
-   the trigger and zone, the stop, the burst evidence), *Candles*
-   (conventional up/down candles, hollow and filled, with a quiet close-line
-   toggle) and *Line* (the recorded closes) — and three ranges: the *Setup
-   range* (the base and a short run of context before it, the dates
-   disclosed; without base dates it says so and shows 60), 60 and 120
-   sessions. Each group of controls carries its own visible caption —
-   *view* over the modes, *range* over the ranges — which is also the name
-   assistive tech announces for it: *setup* is a mode AND a range, and an
-   uncaptioned row of pills cannot be told from the one beside it. The mode
-   and the range are remembered in the browser. The aim
-   levels are printed beside the chart, and say so when they sit outside
-   the visible range; a coil draws its box and its trigger and no burst
-   candle; a name without archived bars says *Chart unavailable* and keeps
-   its conditions. Four answers, each from the record's own sentences:
-   *why this stock?*, *what would need to happen?*, *what invalidates it,
-   or makes me wait?*, *principal risk or limitation*. Risk uses accepted reader
-   commentary (still explicitly unverified), then plan-derived risk, otherwise
-   an explicit unavailable assessment. Recorded screening warnings are separate
-   in both detail and comparison; they never fill an absent risk assessment.
-   The broad `biotech` flag covers Health Care sector rows as well as matching
-   industry text, and does not establish a biotechnology company or event risk.
-   `foreign` also includes unstated country. The publication does not carry the
-   precise per-stock directory basis, so that limit is stated; raw flags remain
-   inspectable in provenance. Anticipation keeps its
-   existing action area below those answers. The Burst action summary uses
-   the shared `.sc-actionbar` with a compact four-field grid (two columns on
-   a phone); browse cards keep their compact form. Four disclosures follow:
-   the conditions (one tile per
-   criterion with a plain question, local verdict, observed value and reference
-   period, this record’s ordinary rule, and method rationale; separate A+
-   criteria, formulas and original fields remain in an accessible disclosure.
-   Unknown rule formats retain their recorded wording without inferred meaning.
-   Then the base, the burst and the grade); the plan, sizing and
-   order (for a burst, the *ticket fills* row: the buy stop, which is the
-   burst close, up to the ticket's own limit, with the sentence that under
-   the buy stop the order waits and buys nothing, or *no ticket* where the
-   stop rule withheld the setup; the chart calls the skip line to the limit
-   the *entry zone*, labels a card's band by its two prices alone, and says
-   in its levels row that a buy stop fills only from its trigger up; the two
-   skip lines, of which the upper one is the +4% day-2 threshold and not the
-   limit; the stop and its basis; the shares sized at the limit — the
-   highest fill the ticket permits, so the fixed quantity keeps the risk
-   budget, the position cap and his 4% stop line at every fill it can take
-   — the position, the planned price-to-stop risk, the aim, the hazards,
-   and the order in Fidelity's field order with a copy button: a buy
-   stop-limit with a one-triggers-the-other sell stop riding on it, and
-   under it what the ticket enforces and what it leaves to the reader;
-   beside those terms, never inside them (the plan's terms are its record,
-   name no broker, and provenance replays them), two sentences, each
-   labelled: Fidelity's rule, that the OTO sell stop is released only when
-   the buy fills in full, and SpicyStock's advice, that wherever a ticket,
-   a plan or its dated schedule says the sell stop is attached at or live
-   from the fill it assumes a full fill, and a part fill needs one separate
-   sell stop for the shares that filled, once Fidelity is confirmed to
-   accept it on shares bought that day. Wherever an order is printed or
-   copyable the same text is printed beside it and never inside the copied
-   lines: the order block, a recorded ticket, the Burst's action card above
-   its **Copy order**, the setting-up action bar after its order line, the
-   comparison under its facts when a compared ticket prints one, the
-   tickets sheet, a ticket's decision summary under its entry (for a
-   setting-up stock only while its action bar, which follows the summary on
-   the same screen, does not offer the order), the model
-   exit guidance under a ticket's dated schedule, a saved setup's archived
-   order when it was a ticket, an archived original's status when it was a
-   ticket, the private handoff's readback and the mail's order and alert
-   blocks (`report.BROKER_PART_FILL`, held equal to the page's two copies
-   by `tests/test_docs.py`); a pick card's summary never falls back to a
-   ticket's order line; before and during the window the next action says
-   the sell stop is written as part of the order (OTO), that Fidelity
-   releases an OTO stop only when the buy fills in full, and that whether
-   Fidelity's ticket accepts this OTO is unconfirmed; on a night with a burst
-   ticket whose buy stop is its own close (one made before
-   `plan.burst_trigger_rule`) it adds, before the window, that whether
-   Fidelity accepts a burst ticket's buy stop at its last close is
-   unconfirmed, and inside it, that a
-   burst ticket cannot be entered as written while the stock trades at or
-   over its buy stop. Beside a burst ticket's order, directly after that text, a second
-   labelled note: Fidelity's rule, that a buy stop or buy stop-limit order
-   must be entered at a stop price above the current market price
-   (`knowledge/broker-fidelity.md`, item 2, read off a search excerpt), and
-   SpicyStock's advice, that a burst ticket's buy stop is the burst day's
-   close or a cushion over it (the trigger rule its record archived says
-   which), so it can be entered as written only while the stock trades under
-   the buy stop; that which price Fidelity compares it with before the open is
-   unconfirmed; that once the stock trades at or over the buy stop
-   SpicyStock offers no other order; and that the model's *filled at the
-   open* assumes an order already resting before the open
-   (`report.BROKER_BUY_STOP`, held equal to the page's two copies by
-   `tests/test_broker_buy_stop.py`). It is printed at each of those places
-   for a burst ticket, in the private handoff's readback for a bursts-stage
-   draft, and in the mail once after the burst orders; never beside a
-   setting-up ticket, whose trigger sits above its last close. On the
-   Burst's action card and in the decision summary's entry the two notes
-   ride under one closed native **Broker notes** disclosure, both kept in
-   the page: printed open there, the second note pushed the card's **Copy
-   order** past the bottom of a 390 px phone's 844 px screen (602 px under
-   the card's top with the part-fill note alone); under the disclosure it
-   sits 480 px under the card's top.
-   `knowledge/broker-fidelity.md` (revised 19 November 2026) maps each field
-   onto Fidelity's ticket, the field names labelled unconfirmed, and labels
-   each fact as Fidelity's words or a regulator's words with its source,
-   inferred, unconfirmed or SpicyStock's advice, and what came from the owner
-   as the owner's words, Fidelity's screen with its date, or the owner's
-   practice, which is never a SpicyStock ticket. Every Fidelity fact in it is
-   a search excerpt; nothing was read on Fidelity's own pages. A burst
-   ticket made before `plan.burst_trigger_rule` has its buy stop at its last
-   close: before the open it is unconfirmed which price Fidelity compares it
-   with, and once the stock trades at or over that close the order cannot be
-   entered as written. Over 13,599 counterfactual burst tickets on 40 nights
-   (signal sessions 11 September to 5 November 2026), with the buy stop at
-   the close, day 1 opened at or over the buy stop on 54.8%. A ticket made
-   under `close_plus_cushion` sits a cushion over the close, as a setting-up
-   ticket does; `tools/burst_trigger_comparison.py` reads the retained
-   publications under both rules.
-   `knowledge/broker-fidelity-protocol.md` is the one-sitting check of every
-   unconfirmed point, with order entry by price state and the cash-account
-   working rules; `knowledge/trade-ledger.md` is the ledger of real orders
-   and fills the outside analyst keeps, reconciled weekly with the private
-   backup through `tools/private_results.py`); the
-   model exit guidance, dated; and the provenance (what Claude saw in the
-   chart, the bars, the rules digest). Where the limit is under the day-2
-   line the *ticket fills* row says so in the plan's own words, and a burst no limit
-   above its buy stop can hold a stop under keeps its card and has its
-   ticket withheld, with the reason in the action area. Below the workspace, two more disclosures: **Tomorrow's
-   tickets** (the model allocation over the configured sizing assumptions
-   and the order sheet, every cut name explained) and **Everything the
-   scan found** (every burst against the checklist — the six letters,
-   range expansion and volume — sortable by score, each name a way to its
-   card, the closest miss named above it).
-   A **Show on chart** row under the plot marks the recorded evidence: the
-   *Base* (the producer's own archived start, end and bounds), the *Burst
-   day* (the session the record was published for, not whichever bar is
-   last after a later observation is appended) and the *Prior day* (the
-   previous archived observation before that signal, not the previous
-   calendar day); a coil offers its *Box*. Choosing one draws a dashed
-   column over exactly those sessions — in every mode, with the recorded
-   bounds as edges when both already sit inside the drawn scale — and prints
-   beside it the recorded measurement, the producer's own threshold and his
-   verdict in words (*pass*, *partial*, *fail*, *not measured*). The marker
-   is a position and nothing else: it widens no scale, moves no level and
-   moves no label, so turning it on leaves every price where it was. The
-   checklist criteria the record dated offer separate **Show Base/Burst/Prior
-   evidence** buttons using the same mechanism — and a check the record carries no date range for
-   (linearity, the trend's age, the run of up days) stays a tile and is
-   given an honest unavailable explanation instead of an invented region.
-   Evidence outside the range on screen is offered (*Show recorded range*)
-   and never taken silently; a name with no archived bars keeps the words
-   and says there is no chart to sit on.
-   **Focus evidence** explicitly frames the selected marker with nearby actual
-   sessions: three context observations on available sides of the whole
-   evidence, expanded to at least 21 actual observations where available.
-   If that floor or a long base prevents useful horizontal zoom, Focus draws
-   the plot 30% taller while retaining its recorded prices and plan levels.
-   **Back to setup range** (or the prior 60/120 range) restores the exact normal
-   date window and geometry. Normal chart heights remain 400px desktop and
-   300px narrow/mobile. Focus never writes the saved Setup/60/120 preference;
-   repeats do not compound, and another marker requires an explicit Focus.
-   A new provenance-enabled Burst without ordinary browser bars offers
-   **Load recorded chart**. Only that explicit press fetches its exact retained
-   source object, with bounded decompression, source-hash and reference checks.
-   It displays up to 120 sessions from that frame and identifies them as
-   recorded source evidence. No eager evidence requests, market providers,
-   later observations or fabricated bars are used. Failures leave the setup
-   usable and offer a retry; legacy missing sources remain unavailable.
-   Saved originals/history recovery keep their existing evidence. A chart loaded
-   before a new save can be saved with that original; loading never rewrites an
-   already saved chart. Compare can request a missing chart independently.
-   [The chart-source contract](docs/actionability/README.md) describes validation
-   and request/payload limits.
-   A **Compare** toggle sits beside each card's selection button and in the
-   chosen stock's own tool row — never inside either, so pinning neither
-   chooses the stock nor follows it. Two pinned candidates of one stage and
-   one published record open a comparison sheet: two balanced panels, each
-   its own chart instance with its own price scale, its own dates and its
-   own range sentence (the two are never drawn on one axis), one set of
-   view and range controls driving both, and under them an aligned table of
-   what the record says — grade and how it was graded, session gain, the
-   volume ratio named for what it measures, the base or box, the trigger,
-   the ticket limit, the stop and its published distance, the main
-   qualifying reason, the principal concern, and the ticket or the exact
-   reason there is none. A row the two differ on is marked; nothing
-   declares a winner, and a value the record does not carry reads *not
-   recorded* rather than as a failure. A third pin asks which of the two it
-   replaces; a pin from the other stage is explained rather than refused. A
-   pin the reader then narrows the lens past is never dropped: the chip says
-   which lens is hiding it, the tray says it stays pinned because the
-   comparison reads the record rather than the lens, and one click goes to
-   it.
-   On a phone an A/B switch shows one chart at a time while both symbols
-   and both statuses stay on screen. *Open setup* and the same Follow
-   action are offered from each side, and closing returns the reader to the
-   stock, the lens, the scroll and the focus they left.
-   A veto is printed as measured: "N rising closes in a row before the burst
-   (three or more of any size refuse a setup)", the count the row's own and
-   the threshold the record's archived `quality.veto_up_days`. The model
-   exits name each rule's source in words. A burst ticket's dated timeline is
-   preceded by one sentence saying the buy stop triggers at the trigger and
-   can fill to its limit, and that the lower figure in the day-1 line is the
-   skip line, not a buy price. A listed row with no plan whose ticker is in
-   the record's archived event registry wears a "known deal" chip, prints the
-   registry's own sentence and sources, and is offered no order
-   (`registryMatch()`, held to `event_risk.classify()` by
-   `tests/fixtures/event-registry/classify-parity.json`, 119 synthetic
-   cases); rows with a plan keep the plan's own `event_risk`, and a saved
-   setup freezes the flag in its limitations.
-4. **Record.** **Open model plans** is every pick from the last five
-   sessions walked from bars alone as a model: *day 3: sell half*,
-   *stopped*, *not filled*, *uncertain* (neither the daily bar nor, where
-   the run retained them, that session's minute bars can say whether it
-   filled), with the stop the rules would have moved it to; SpicyStock
-   does not know what you hold. Then the bars-only scorecard (plans, fills,
-   win rate, average R, SPY over the same days) and fourteen dots for the
-   last fourteen exchange sessions: ok, degraded or missing; older recorded closure outcomes remain readable.
-   Last, under the open model plans so that nothing a link lands on moves
-   as it loads, **What historical validation establishes** replays the record
-   night by night from `docs/historical-findings.json` (`docs/app-findings.js`,
-   `SCStock.findings`): a stepper over every published night the study carries, the
-   10-session ratio on every session the records know -- the gate's own
-   reading on a published night, a later record's history on any other, and a
-   later history that reads a night's counts or ratio differently named beside
-   it -- with the two thresholds of its ratio rule drawn and named at the axis
-   (a key says that green also needs every other breadth rule quiet) and a
-   dotted line at the study's freeze; under it every settled R of that night's
-   counterfactual tickets by stratum on a compressed axis with the night's
-   mean. Each stratum's caption says what its counterfactual removed: the gate
-   and the reader for A-quality, and for the graded B, C and skip or vetoed
-   bursts the grade's or the veto's own refusal too. A night's mean is printed
-   and drawn as a rate only from the record's minimum of settled tickets
-   (`record.SCORECARD_MIN_PLANS`, 20); under it the night shows its count and
-   its sum and its mark is hollow. A night whose hold is over can still move
-   while rows a later record can settle remain, and says so; every hold word
-   is dated by the records the study read. Three table twins carry the nights,
-   every settled R and the market. Then the owner's backtest, the run-6 check
-   of the red reading, the "Read it as" caveats -- the exploratory reading
-   pooled over the red nights only, the confirmatory split from the study's own
-   figure against its minimum, the nights left out counted -- and the 28
-   September frozen cases, each inspected from its frozen copy under
-   `docs/historical-validation/` under the study's own digest, never from the
-   rolling archive. Every figure it prints is a field of that file at
-   the precision the file writes it (a mean at three places, a sum at two);
-   its own arithmetic is a night's place in the list, the length of a list the
-   file carries, the comparisons that choose a sentence (a count against the
-   minimum, every readable stratum under zero, a night's verdict) and the
-   drawing. It reads no record, no clock and no storage, checks the file's
-   shape before it draws and says in one sentence what it refused; both
-   historical files are fetched only when the Record view is first shown, say
-   they are loading while in flight and end in a sentence if they stall, and a
-   page over a fixture says the replay reads the public findings. On a phone a
-   tap within a finger of more than one night asks which, nearest first, and
-   stops Play; the list of nights is the precise way to one, and a narrow chart
-   shows no tooltip because the caption and the tables carry the values.
-   The Record view says every retained ticket is counted once for each night
-   it was issued, that a stop first reached inside a session is booked at
-   exactly the stop (so a stop on the fill day is exactly minus one R), that
-   no fees, spread, slippage or tax are counted, and that a first day the
-   daily bar cannot place is read again from retained one-minute bars under
-   the archived rule and window. The replay's exploratory sentence says the
-   settled counterfactual tickets of the red nights lost in sum and that
-   this is not evidence the gate adds value; the backtest block prints the
-   summary's own account, risk and rules digest and says a published record
-   is sized and ruled by what it archives.
-5. **Market.** Bonde's Market Monitor over usable fetched stock frames for the measured session:
-   up and down 4% on volume, the 5- and 10-day ratios, the
-   25%-in-a-quarter and 25%/50%-in-a-month counts, the share above the
-   40-day average, the 10-day ratio over the last thirty sessions with his
-   line drawn on it, and the regime verdict with every rule that fired.
-   Thresholds are scaled to the measured universe against his ~6,500.
-   The stocks counted are those with a usable bar that night and a close of $3
-   or more that night (3,513 of 4,756 intended on 17 November 2026). The thirty
-   sessions are read again each night over that night's stocks, so an earlier
-   session's counts differ from what its own night published: all 47 sessions
-   from 11 September to 16 November 2026 moved (a median of 9 names; at most
-   0.06 in the ratio). A published verdict is never recomputed, and only one of
-   1,048 later readings (5 October, 1.00 against the published 0.97) would have
-   changed one. The view lists the five regime rules as the record's own
-   inputs and scaled thresholds give them tonight, fired or not
-   (`regimeRules()`), and withholds the list when those inputs do not give
-   the record's verdict. A scaled count note is introduced as SpicyStock's
-   scaling of a quoted reading, not as Bonde's number.
-6. **Method: How to read SpicyStock.** The view opens on **The method, one burst at a time**
-   (`docs/app-method.js`): an animated walkthrough of Bonde’s burst over one
-   synthetic series, eleven steps from the thesis to the record — the
-   leg, the base, the day before, the signal, the Market Monitor, the plan, the
-   fill, the day-3 close, the trail and the exit, the replay — each captioned
-   with this build’s numbers and whose number each is. Every number it prints
-   is named for the constant it quotes and held to `src/` by
-   `tests/test_walkthrough.py`, which also re-derives the example ticket and its
-   five-session replay through `plan.burst_plan()` and `record.replay()`, so the
-   walkthrough prints what the code writes. Its captions also say what the model
-   does where a ticket's words say more, the admission rule, the five regime rules
-   with the scaled counts and what a fill at the open assumes;
-   `tests/test_strategy_texts.py` holds those sentences, the method note and the
-   help terms. It reads no record and stands on
-   the no-record page; `#/method/walkthrough` deep-links to it; the bars have a
-   table twin. Then the reading journey and concise definitions
-   precede the original scan summary, full publication details and configured
-   sizing assumptions. Method names the gates a record archived and no
-   others, says the bars come from one provider with no second source,
-   counts the archived event registry's entries, its review date and how
-   many in force are past their review dates (a manual list, not a news
-   screen), says a changed rules digest can reflect membership alone, says
-   SpicyStock is a view and a daily output that places no order, and links
-   the rule sheet (`knowledge/rules.md`). The footer links the analyst brief
-   (`brief.md`, `brief.json`) at run time; `docs/index.html` names neither
-   file. The page does not ask whether they exist, so each link's title says
-   it answers 404 until the first evening run that writes the pair, and on a
-   night the pair could not be written. Nearby help opens on hover, keyboard focus or deliberate
-   tap; its interactive disclosure supports Close/Escape and viewport placement,
-   including Compare and enlarged text. `#/method/<topic>` routes open the
-   relevant definition; **Back to what I was reading** restores selection,
-   browsing positions and an open comparison. Route, record and selection changes
-   dismiss stale help. Help is never nested inside an interactive stock card.
-   The compact first screen names the purpose, first action, measured population
-   and dated snapshot, and says the site neither places trades nor knows holdings.
-   Discovery, weighted grade, published ticket and current entry availability are
-   distinct. Pass/fail/partial/veto/not measured are local checklist verdicts;
-   market regime, publication status, timing, saved confirmation and model outcomes
-   retain their own words and palette. Candle direction is close versus open;
-   headline gain is versus previous close. Map volume uses the existing compressed
-   scale, with an explicit unequal-distance warning and selected-symbol exception.
-   `app-reading.js` formats recognised recorded expressions and provides reusable
-   definitions; it never scores, changes a plan or applies current defaults to an
-   older record. Primary rules, later changes, secondary interpretations and
-   implementation proxies remain attributed in the existing source documents.
-7. **My setups.** A prominent peer to **Latest scan**, reachable even when
-   empty. **Save setup** on cards, details and comparison entries freezes the
-   exact signal in this browser. Discovery’s **Saved in this scan** lens is
-   only a subset; My setups includes every local save regardless of filters,
-   grade or membership. Legacy Following links and saved identity links remain.
-   **I followed this plan** on a ticketed detail saves the original and records
-   a browser-local choice of that exact published plan. It freezes the recorded
-   order, dated session/horizon, evidence/plan/pick receipt and selection timestamp. It does not
-   establish an order, fill, actual quantity, sale or personal P&L. Original signal,
-   dated observed movement, coverage and the public model outcome remain separate.
-   Exact receipt matches join the existing Record replay; the newest loaded model
-   outcome is cached with its publication date, never replaced by an older record.
-   There is no client-side fill/outcome engine. Uncertain remains uncertain.
-   If the public five-session model window ends without an outcome loaded here,
-   the page says so; it never invents a terminal result. Price observations retain
-   their independent public horizon and basis caveats.
-   Legacy **I took this setup** notes remain editable only where already present;
-   migration never turns them into plan selection or execution evidence. Old saves
-   lacking complete plan receipts explicitly cannot join an exact model outcome.
-   Optional **Reference amount (USD)** remains a local note. A marking timestamp is
-   not a purchase date. Amounts start unknown, use integer cents and clear back to unknown;
-   existing suggested/reference whole-share values retain their meanings.
-   Schema v4 migrates the existing Following key with preserved backups and
-   unknown fields. Page writes use Web Locks on HTTPS to serialize tabs;
-   conflicts follow lock acquisition order and removed items are not resurrected
-   by stale edits. A save granted after another tab's write has already redrawn
-   this tab's detail block finishes on the block the document holds, so the
-   block and the shelf show the save the store has. Without Web Locks the saved
-   list is readable but writes fail explicitly. No cross-device synchronization
-   is provided.
-   **Find earlier setup** searches a public, source-addressed catalog on demand.
-   It retains 21 calendar days, up to 84 distinct publications and 10,000 signals
-   per publication, within 128 MiB. Past the publication or byte cap the records
-   still inside their window give way, oldest session first (then the earlier
-   publication of a session, then the digest), until the night's own record fits;
-   that record never gives way. Of the caps, only a record too large to fit
-   alone refuses the catalog; an invalid or unsafe original, a file over 256 KiB
-   or more than 10,000 signals refuses as before. Each refusal leaves the old
-   catalog. The run log states the catalog against both
-   caps, warns past 80% of either, and names the sessions that gave way; the
-   catalog is written before the quality ledger, which captures the night
-   whatever the catalog did. Originals load only when selected; chart
-   evidence is at most the authentic 120 published bars. Absent charts stay
-   absent. Revisions keep separate provenance. An unavailable original is never
-   reconstructed from a later signal. Local saves do not expire with this window.
-   Observed movement uses the dated original research close, not personal P&L;
-   neither saving nor marking can create a ticket or change public strategy results.
-8. **Sample data.** A record written by `tools/make_fixture.py` says so:
-   a *Do not trade sample data* notice under the market bar naming the
-   fixture, a *demo data* chip on the chart panel and the burst map, a
-   *demo* chip on a followed card, and a chart-reader reply labelled
-   simulated. Demo follows are kept under their own browser key.
-9. **The next action**, under every view, and it names the session rather
-   than saying *tomorrow*: *Review N conditional tickets for Mon 14 Sep*
-   before the window, with preparation and protective-stop terms conditional on
-   the reader choosing to follow a plan, *The entry window for Mon
-   14 Sep is in progress* inside it (with the last observed data timestamp
-   kept in view, and live trigger and fill conditions said to be unverified
-   here), *The entry window for Mon 14 Sep has ended* after it — where the
-   cancellation is conditional, *if you submitted an order that did not
-   fill*, and SpicyStock is said to place and cancel nothing. Otherwise
-   nothing to place, no new longs, plans unchanged, or do not place these
-   orders. 9:28 AM is the desk's own preparation reminder
-   (`timing.PREPARE_BEFORE_ET`), never the cutoff.
-10. **Check for updates**, one control beside the publication line. It
-   re-reads the same static record and nothing else — no rescan, no grading
-   call, no paid request, no dispatch, no polling. It reports unchanged (the
-   served bytes are identical, so no Following observation is added), a
-   newer session, a file for an EARLIER session (refused rather than applied
-   backwards), the same session re-published on later bars (a revision of
-   that trading day, not a second one), or a file it could not read or
-   reach. Startup and manual refresh each have a 15-second deadline covering
-   response headers and the complete bounded body. A press aborts the previous
-   attempt and only the newest answer can land. Failed startup offers **Retry**;
-   saved private reports remain readable and editable in the Morning desk while
-   the publication is unavailable. There is no current entry preparation or
-   copying in that state. A failed refresh keeps the displayed record and
-   unsaved private inputs; a retry never saves or migrates them automatically.
-   A load hands back the stage, the stock and the search, keeps the
-   theme, the lens, the chart's mode and range, every saved identity with
-   its frozen evidence and a half-typed reference size — and closes a
-   comparison rather than remapping its pins onto other stocks, saying so.
-
-The email is the same record in fewer words: the verdict, the breadth line,
-one block per trade with its buy stop, its limit and the line under which an
-open is skipped as three prices, its order line and the day-order term, then
-Fidelity's part-fill rule and, after the burst orders only, Fidelity's
-buy-stop rule, the plans
-without a ticket and why, the open model plans' instructions, the alerts,
-the problems and a link. Delivery failing never costs the page.
+**Check for updates** reads the same published file again: it compares the
+served bytes, refuses a record older than the one on screen and keeps the
+reader's place. A read stops after 15 seconds and can be retried.
+A page over a sample record says so in a notice and never looks like a real one.
 
 ## How a night runs
 
@@ -1087,8 +238,7 @@ archived, and a record from before the block is asked for none. The run:
   seed additions, archived as `universe.sample_limit`; past that the block
   says they were sampled and names none) and said to be unknown otherwise,
   because a seed name is asked for again every night until a human retires it
-  from `data/symbols.txt`; the cover's coverage line, the page's Method and the
-  mail print its sentence. A fully evaluated selection can be complete without being the
+  from `data/symbols.txt`; the mail prints its sentence. A fully evaluated selection can be complete without being the
   complete listed market. The existing $3 session-close policy now reads actual
   cent-rounded bars, with seed/explicit exemptions preserved; actual scan volume
   remains the scanner's rule. Known non-session runs skip before universe/provider work and preserve the prior publication.
@@ -1152,8 +302,8 @@ archived, and a record from before the block is asked for none. The run:
   `admission` (the route, the basis -- `burst_route`, `dollar_expansion` or
   `dollar_no_expansion` -- the two checks as recorded and the reason in the
   record's words) and `run.admission` counts the night by basis and over the
-  A-band names without a veto, with one sentence the Method view and the mail
-  print verbatim. Admission is never a grade: a stopped name keeps its
+  A-band names without a veto, with one sentence the mail
+  prints verbatim. Admission is never a grade: a stopped name keeps its
   checklist grade as research, earns no plan, no ticket and no chart read, is
   blocked by the review selection as `route_not_admitted`, stops at the
   funnel's `route` stage and is sealed in its plan gate as
@@ -1183,16 +333,6 @@ archived, and a record from before the block is asked for none. The run:
   `run.review_selection` reconciles feasibility, research-pool size, selected
   names, accepted/unaccepted/refused results, actual retained attempts and
   unused capacity. Attempts are distinct from requested names and billed cost.
-  Method explains reconciled pre-review fit and opportunity/research selection.
-  The Morning desk adds selected-batch completion separately from broader
-  review coverage only when the supporting counts reconcile. The cover carries
-  the same facts only under the reader-wait headline (`report.H1_READER_WAIT`),
-  as one collapsed line naming the accepted selected reviews and the mechanical
-  A+/A names still unreviewed; every other night's first screen is unchanged.
-  A completed research batch does not mean all discovered candidates were
-  reviewed or that any plan is admitted. The original published summary remains
-  available; missing, unsupported or contradictory completion evidence leaves
-  that wording in place without the new completion claim.
   The private preview precedes combined allocation; selection grants no ticket.
   Final accepted-review, grade/regime, sizing, event and allocation guards
   remain unchanged. Archived records without this policy keep their original
@@ -1269,9 +409,7 @@ archived, and a record from before the block is asked for none. The run:
   reach two, and two names refused alike for their own content (every chart over
   a size limit) are read as the API's answer to every request. The validator
   holds a record's block to the version its rules archived
-  -- version 1 and its five causes for every record from before -- and the page
-  reads each version in its own words, folding a refused request into
-  `transport` for a version-1 record as that record did. The funnel (version 2,
+  -- version 1 and its five causes for every record from before. The funnel (version 2,
   `review_request`) is likewise re-derived under the version a record archived,
   so a version-1 publication is still held to its own stages, shape and sentence,
   with the refusal at `review_transport` as it recorded it.
@@ -1279,7 +417,7 @@ archived, and a record from before the block is asked for none. The run:
   refuse or cannot read included, and each attempt's own bill is kept beside the
   attempt, so `report.validate()` re-derives the block's totals from the bursts'
   own evidence and refuses a block that is not theirs; a record made before the
-  rule is asked for no block. The Method view and the mail print its sentence
+  rule is asked for no block. The mail prints its sentence
   verbatim. `tools/whole_share_feasibility.py` is the reading beside it: every
   reaction candidate a publication archived sized again through `plan.burst_plan`
   at the account the record archived (or one given on the command line, labelled
@@ -1439,12 +577,9 @@ archived, and a record from before the block is asked for none. The run:
   and user text; transport, cache prefix and down-only clamping remain intact.
   See `tests/fixtures/grading/history-audit.json` for the bounded, manually
   reviewed historical audit. Old published reasons and grades are unchanged.
-  The page's primary explanation reports the recorded checklist and grade
-  outcome. Original reader reason, risk and entry commentary remain inspectable
-  in Provenance and are labelled unverified; recorded checklist criteria govern
-  thresholds and only the published plan defines order terms. Saved and recovered
-  originals carry the same qualification. This presentation boundary does not
-  fact-check arbitrary prose, regrade a result or rewrite a historical receipt.
+  The page prints the recorded checklist and grade, never the reader's own
+  commentary; recorded checklist criteria govern thresholds and only the
+  published plan defines order terms.
 - **plan** — an accepted reader review is required in addition to the existing
   grade, veto and market gates: GREEN admits final A+/A, YELLOW only final A+,
   RED none. The versioned `pipeline.reader_policy` records this requirement;
@@ -1534,8 +669,8 @@ archived, and a record from before the block is asked for none. The run:
   blocked with its next review on 17 December. It is not applied: the registry
   and ZIM's review date are unchanged until the owner reviews it, and CI is red
   from 3 December until then. A review date says someone looked that day and how; it
-  does not establish that a deal is still pending today. The daily brief and
-  the Method view state how old the review is. CI runs
+  does not establish that a deal is still pending today. The daily brief
+  states how old the review is. CI runs
   `tools/check_event_reviews.py` on the real New York date
   (`event_risk.lapsed_reviews()`): the day after an unresolved entry's review
   falls due, it is red until the entry is reviewed again or carries a
@@ -1572,15 +707,12 @@ archived, and a record from before the block is asked for none. The run:
   `allocation_occupied`, `ticket`). The stage counts sum to the discovered count
   by construction, `potentially_usable` counts the names that passed the first
   gates (the grade and the veto; from version 3 the admission too, and the
-  sentence says which), the labels the page and the mail print travel in the block, and
+  sentence says which), the labels the mail prints travel in the block, and
   `report.validate()` refuses a block the record does not re-derive. A record made
   under older rules is read for what it recorded -- a field it lacks is `unknown`,
   never guessed, as is a regime that is not a verdict the rules name and a row
-  without a mechanical grade -- and is asked for no block. The scan disclosure
-  prints the table and the sentence, each matrix row says where its name stopped,
-  and the mail prints the same sentence; the page prints a block only when every
-  field it indexes into has its shape (integer counts, a non-blank sentence,
-  string rows) and says the funnel was not archived otherwise. `tools/candidate_funnel.py` reads the funnel of any
+  without a mechanical grade -- and is asked for no block. The mail prints the sentence.
+  `tools/candidate_funnel.py` reads the funnel of any
   publication, or of every retained one on a ref, and changes nothing.
 
 Exit codes are the workflow's contract: **0** clean, **1** failed before
@@ -1655,8 +787,7 @@ ticker list or named there for two companies, no results filings, a foreign
 issuer's forms, filings that do not reach back 416 days or an older file that
 could not be read, SEC unavailable). Every estimate says it is one and not an
 announced date; unknown never reads as clear; and the warning never withholds,
-sizes or cuts a ticket: it is printed beside the ticket on the page, the
-tickets sheet and in the mail. A record made before the block says no report
+sizes or cuts a ticket: it is printed beside the ticket in the mail, and in a few words on the stock's row. A record made before the block says no report
 date was checked. `report.validate()` re-derives every read row from the
 filings it retains, holds each SEC read between the signal session's close
 and two hours after the record's own clock and to SEC's own addresses, and
@@ -1687,13 +818,10 @@ material-item report past the bound is counted, an item token SEC wrote in
 another shape is counted and not read, and a report whose every token was
 such says that what it names is not established. A foreign issuer with no
 8-K in the window says its 6-K reports carry no items; an unread row says the
-reports were not checked; SEC filings are not news coverage. The sentence is
-printed under the earnings sentence on the page, in the tickets sheet and in
-the mail, and the block's own sentence counts the tickets by what their
+reports were not checked; SEC filings are not news coverage. The sentence is printed under the earnings sentence in the mail, and the block's own sentence counts the tickets by what their
 reports carry. `report.validate()` re-derives every row's items from the
 reports it retains and holds a record to the version its rules archived: a
-record made under version 1 carries no current reports, is refused none, and
-the page says the check predates it. A closed night carries the previous
+record made under version 1 carries no current reports and is refused none. A closed night carries the previous
 publication's block only when it validates under the current rules, so the
 first closed night after a version change reads SEC again for the carried
 tickets rather than carry a shape its own rules do not write.
@@ -1739,8 +867,7 @@ field, a collection that fails or that its validator refuses becomes the
 block with nothing read for it, and it never fails a night. The block is
 bounded at 262144 bytes: past that, rows no ticket's block stands behind are
 shed to not checked from the end. Its sentence carries counts and at most 3
-names for each kind of flag; the page's Method view and the mail print it
-verbatim, and the brief carries a name's row beside each burst, listed setup
+names for each kind of flag; the mail prints it verbatim, and the brief carries a name's row beside each burst, listed setup
 and also-quiet coil it prints. A closed night
 carries the previous block while it still holds under tonight's record.
 `report.validate()` re-derives the names from the record and holds every row
@@ -1785,8 +912,7 @@ time alone does not establish trade resumption; older unresolved halts remain
 relevant. A missing symbol or unavailable feed is not a clearance. Issuer news
 and earnings remain unchecked, and corporate-action coverage is the bounded
 source-backed manual registry. Known event restrictions survive publication
-updates and require dated, source-backed resolution evidence to clear. The page
-states these coverage limits.
+updates and require dated, source-backed resolution evidence to clear.
 
 Two best-effort scheduled attempts target 8:20 and 8:28 a.m. Chicago, with
 separate daylight/standard UTC slots and XNYS session checks. Delayed scheduled
@@ -1848,60 +974,16 @@ configured on Railway on 31 October 2026 ([the Railway runbook](docs/operations/
 records them); deploying the image establishes no live delivery until a session's
 receipt has been read.
 
-An optional deployment adapter reads one fixed public HTTPS `/morning.json`
-endpoint from the committed `spicystock-morning-endpoint` meta tag in
-`docs/index.html`. It names the Railway service,
-`https://spicystock-production.up.railway.app/morning.json` (deployed and read
-from outside on 31 October 2026; [the Railway runbook](docs/operations/morning-railway.md)
-records what was read); empty, the site reads the same-origin static file and
-does not poll; set, it reads the host and that static file and polls both. Every offline check serves a copy of the shell with the tag blanked
-(`tools/offline_shell.mjs`), and `tools/morning_endpoint_live.mjs` reads the live
-endpoint from the site's own origin, outside every gate; its output names which
-file the shown receipt came from (`page.source`), since the page also reads the
-checkout's static `docs/morning.json`. Only a reviewed deployment may set
-that exact URL; query strings, fragments, credentials, other paths and malformed
-configuration are refused. The host answers 200 with the receipt bound to the
-publication it holds; 404 `{"publication_sha256":…,"status":"no_receipt"}`,
-naming that publication, when it has ingested one and holds no verified check
-for it (every evening from ingestion until the window's first cycle, and after a
-same-session revision), which the page reads as *No morning check yet for this
-record* when the digest is the loaded record's and as the host holding another
-publication when it is not; and 503 for a store it cannot read or serve
-(nothing ingested, a replay store, a tampered or unbound receipt), which the
-page says could not be read. A 404 naming no publication (the static
-file absent) reads as no file published. Each is the absence of a check, known
-and said, never a quote or a clearance. Browser preferences, local reports, notes and ticker
-selections never configure the destination or enter its request. The configured
-server must allow the site's origin through CORS. Requests omit credentials and
-referrers, refuse redirects, and retain the 15-second timeout and 512 KiB bound.
-
-With that explicit opt-in, visible tabs automatically read at a 30-second
-minimum interval only for a current production publication with admitted plans,
-from 30 minutes before its recorded exchange open until its entry cutoff.
-Hidden tabs, practice/replay records, missing timing, stale publications and
-zero-ticket publications do not poll. The manual reload remains available.
-An automatic read never overlaps another read; publication changes cancel old
-work and recheck the exact source binding. An outage, malformed response or older
-receipt preserves the last verified receipt and known event exclusions.
-Beside the configured host the page reads the same-origin static `morning.json` the morning workflow commits, on every read;
-each file is held to the loaded publication by the same validation,
-the newest verified receipt is shown (the host's on a tie) and the summary
-names which file it came from (*Receipt source:*); positive halt and event
-facts are kept from both files, a receipt bound to another publication is never
-shown, and when the newest verified file omits a restriction the tab read from
-a file bound to this record, the read is refused and the restriction stays. A
-restriction the tab read only from a file bound to another publication (a host
-still serving an older receipt) keeps that ticker's entry copying withheld and
-is named (*Kept from another publication:*), but no longer refuses this
-record's own verified receipt for every other ticker. A failed read is said in
-plain words (no answer within the time allowed, an answer that was not JSON or
-not UTF-8 text, a file that could not be reached), never in the browser's own
-wording. One 15-second limit covers both
-reads, so a host that never answers holds a bound static receipt back until
-that limit. Reads cannot trigger provider work.
-This disabled-by-default adapter establishes no hosting, scheduler, source
-coverage or live-session delivery reliability; those remain deployment and
-operating acceptance requirements.
+The site does not read this service. Its page showed quotes and an exact check
+until 23 December 2026; it now prints only the go or cancel in
+`orders-morning.json`, which the morning workflow writes. The service still
+answers anyone who asks it: 200 with the receipt bound to the publication it
+holds; 404 `{"publication_sha256":…,"status":"no_receipt"}`, naming that
+publication, when it has ingested one and holds no verified check for it (every
+evening from ingestion until the window's first cycle, and after a same-session
+revision); and 503 for a store it cannot read or serve (nothing ingested, a
+replay store, a tampered or unbound receipt). Each is the absence of a check,
+known and said, never a quote or a clearance.
 
 Locally deferred collections name why no request was made: `local_interval`
 (the feed was polled less than its minimum spacing ago, so the cycle skipped
@@ -1914,10 +996,7 @@ from cache between polls) sits below the cycle: an ordinary cycle is never
 skipped for spacing. Each feed is bounded to 120 requests a day. They
 explicitly say no provider request was made in that collection, keep quote
 fields unavailable, and cannot claim a new provider HTTP result or entitlement
-observation. Unsupported or
-contradictory source failure kinds are refused by the browser receipt validator.
-Unavailable feeds must carry empty unavailable price/volume fields and unknown
-comparisons; contradictory copied prices or volume are refused as well.
+observation. Unavailable feeds carry empty price and volume fields and unknown comparisons.
 
 Manual dispatch defaults to a rehearsal artifact. An optional rehearsal-only
 source diagnostic requests the fixed SPY symbol through the same feed adapter
@@ -1935,50 +1014,20 @@ event coverage remain acceptance work for milestone 2.
 GitHub's scheduler has started every scheduled run of this repository hours
 late since the evening of 21 September (the [13 October schedule reading](docs/input-truthfulness/2026-10-13-schedule-reliability.md)),
 and each morning run from 12 to 16 October was created after its entry window
-had ended, so the Morning desk offers the owner a hand-started check, the
-reading's recommended first step. The summary offers it only where the
-collector would take it and it would quote something: on the applicable
-session, from the collector's own pre-open minutes (`src/morning.py`'s
-`POLICY`, 30) until two minutes before the entry cutoff, because the run reads
-its clock after checkout and install (28.8 and 31.7 seconds after two dispatched
-runs were created); only after the morning file was read and shown to hold no
-current check for this publication (a 404, a receipt bound to another
-publication, an inapplicable one, or one past its five-minute life), never
-while it is unread or unverifiable; and only when the publication admits a
-plan or the opened research comparison names allocation-fit rows. Under a
-configured morning host the offer is made only when that host's answer shows it does not hold the loaded publication
-(it served a receipt for another publication, or a 404 naming another
-publication or none); a host that holds the record checks it itself, and a host
-whose answer could not be read leaves that unknown, so nothing is offered. A no-ticket
-receipt stays final, and a publication with nothing to quote says so instead.
-Earlier that day it names when the window opens. The link goes to `morning.yml`
-on GitHub with the steps (main, **dry_run** unticked) and says what a run does:
-it publishes a dated morning receipt and a research receipt, starts the SEC
-evidence collection that follows every morning run (at most three a UTC day,
-the evening's included) and places no order. The page dispatches nothing,
-holds no token and sends nothing to any GitHub host; starting the run needs
-write access to the repository. Two earlier manual dispatches went from the
-run's creation to its committed morning receipt in 64 and 75 seconds; for the
-10 October one the Pages deployment finished 55 seconds after the run did, and
-publisher 38039664633 verified the served file 130 seconds after the run was
-created. Neither asked a market-data provider anything (one on a Saturday, one
-after the cutoff); the 10 October run's SEC collection made one request. So
-the offer says to press **Reload published observations** a minute or two
-after the run finishes. That button re-reads the morning host's receipt and
-the static morning file and, once the
-research comparison has been opened, its dated research observation; the
-comparison's own reload re-reads that observation even when its cohort is
-unchanged. A press keeps what was verified until a newer file validates, and
-a failed read names itself beside the kept observation.
+had ended. A check can be started by hand from `morning.yml` on GitHub (main,
+**dry_run** unticked): it publishes a dated morning receipt and a research
+receipt, starts the SEC evidence collection that follows every morning run (at
+most three a UTC day, the evening's included) and places no order. Two earlier
+manual dispatches went from the run's creation to its committed receipt in 64
+and 75 seconds.
 
 ### SEC issuer evidence
 
-The Morning desk includes an optional filing reader for current admitted plans
-and candidates withheld by known corporate events. Opening it loads a small
-publication-bound receipt and one verified source bundle. It shows the issuer,
-SEC identity, filing and acceptance dates, retrieval time, primary links and
-short text excerpts. Private cash, notes and selected symbols are never sent
-to a source service. The closed reader makes no additional browser requests.
+The collector writes one small publication-bound receipt and one verified source
+bundle for the current admitted plans and the candidates withheld by known
+corporate events: the issuer, SEC identity, filing and acceptance dates,
+retrieval time, primary links and short text excerpts. The files are published
+for an analyst to read; the site shows none of them.
 
 The collector verifies ticker/CIK identity and lists current-report metadata
 from a trailing 365-day window. It selects up to eight issuers, prioritizing
@@ -2019,31 +1068,13 @@ an absent block, including in older bundles, is event clearance; a partial
 index says so beside its list. This metadata warning does not modify
 published tickets, sizing or known-event exclusions.
 
-Each listed filing's SEC item codes are printed under the Form 8-K headings
-the evening's earnings block uses (`earnings_risk.ITEM_TITLES`), the five
-material kinds (1.01, 1.03, 2.01, 3.01, 5.01) first and marked, and one line
-above the list counts the listed current reports that carry one and names the
-filing each sits in. The evening's earnings warning names a material item only
-when it is filed in the 14 days before a published ticket's signal session or
-since; the desk marks every listed filing whatever its date, and says so. The
-string is read as the evening reads it: each `N.NN` once, a token SEC wrote in
-another shape counted and never read as a code (and a material item among
-such tokens never excluded), a code the heading table lacks printed bare, an
-empty string said to record none. Codes are read on an 8-K or 8-K/A only; a
-6-K's string is not read. `tests/fixtures/issuer-evidence/items-parity.json`
-carries `earnings_risk._parse_items`'s own answer for 231 item strings, and the
-browser suite holds the page's parser to every one. An item names a kind of
-event, never what the filing says; the line is not event clearance, it reads
-the listed reports only (never the rows the twelve-report bound left out), and
-it changes no ticket, exclusion or order.
-
 Known unresolved events remain separate, source-backed anchors. The collector
 does not classify new events or clear an existing exclusion. In the 10 October
 2026 source audit, the original ZIM merger report was seventeenth newest among
 33 trailing-year current reports, illustrating why a recent-filings panel
 cannot replace those anchors.
 Future earnings and comprehensive issuer news still require verification.
-This reader does not change a ticket, copied quantity or cash preview.
+The evidence changes no ticket.
 
 Every request names the project and a contact email in its User-Agent
 (`issuer_evidence.USER_AGENT`), as SEC's fair-access policy asks. Until
@@ -2187,17 +1218,10 @@ evening record from publishing. See the
 
 ### Registered anticipation stop-width research
 
-The Morning desk has a closed **Wider-stop anticipation research** disclosure.
-It compares the unchanged 4% production stop-width cap with a separate 5%
+The published `stop-research.json` compares the unchanged 4% production stop-width cap with a separate 5%
 anticipation calculation for applicable sessions **October 12 through November
 6, 2026**. The versioned experiment is `anticipation_stop_width_4_to_5_v1`.
 It changes no production ticket, reaction/burst stop selection or model record.
-There is no research order-copy or broker-draft action.
-An **Inspect recorded chart** action opens the same publication's existing
-anticipation chart and baseline decision. It checks the publication and retained
-evidence identity again when pressed, including after a same-ticker refresh.
-Missing or changed identity leaves an explanation in the research panel.
-Inspection preserves private preparation and adds no current quote or order.
 
 The producer uses the actual retained planning inputs and the same pure planner,
 changing only the anticipation cap. Original trigger, limit and structural stop
@@ -2295,8 +1319,7 @@ establish a morning observation. Actions timing remains best effort.
 The production collector installs its wall-clock deadline on the main thread
 of the existing Linux Actions runner. A live collection refuses when that
 timer is unavailable, preserving the previous receipt; offline injected clients
-remain available for deterministic tests. The page prints the recorded request
-count, including zero when provider credentials are missing.
+remain available for deterministic tests. The receipt records the request count, including zero when provider credentials are missing.
 
 ### Same-session source recovery
 
@@ -2352,25 +1375,15 @@ receipt is never replaced, and a later inapplicable receipt for the same
 publication and the same reason is refused as unchanged, so the daily schedule
 commits at most one receipt per publication and reason. A prior receipt of
 another publication, of any schema or size, binds nothing beyond its bytes'
-hash. The dashboard publisher runs after the workflow completes. The Method view
-prints the receipt's one sentence after hashing the loaded publication's bytes
-against the receipt's binding -- the canonical digest and, on a compact-reader
-load, the reader's -- and nothing else on the page reads it. It reads the
-receipt past the HTTP cache, says that no receipt was published only on a 404
-(any other failure says the receipt could not be read), and reads it again when
-an update check finds the record unchanged while Method is shown, because the
-receipt lands the morning after the record it binds.
+hash. The dashboard publisher runs after the
+workflow completes. The site does not show the receipt.
 
 ### Research follow-through
 
-The Morning desk's optional **Research follow-through** view follows every frozen
-wider-stop cohort using observations already retained by normal publications.
+The published `research-outcomes.json` follows every frozen wider-stop cohort using observations already retained by normal publications.
 It makes no new provider or model requests. The first before-entry cohort for
 an applicable session is identified as primary; later revisions and late
 captures remain visible. Original exclusions, quantities and levels stay frozen.
-Each verified original row can open a blank private actual-fill report. Its
-explicitly entered broker facts stay separate from these conditional model
-outcomes; the journal adds no order or personal entry-draft action.
 
 The companion reports pending, missing, uncertain, not-filled, open or resolved
 conditional daily-bar models, plus explicit unsupported-source states. Before
@@ -2411,15 +1424,13 @@ receipt and referenced bundle. See the [versioned contract](docs/RESEARCH_OUTCOM
 for source limits, replay semantics and exact fields.
 
 
-### Reader payload and saved research
+### Reader payload
 
 The page initially loads `reader.json`, a compact projection of the complete
 canonical `data.json`. Candidate evidence, plans, account assumptions, timing
-and embedded charts remain available immediately. The larger retained
-observation history loads as one shared, digest-addressed file when saved
-research needs it. A morning visit does not download that history or the full
-canonical publication. Direct canonical records and old saved originals remain
-readable.
+and embedded charts are in it. The larger retained observation history stays in
+one digest-addressed file beside it, which the page does not download. A direct
+canonical record remains readable.
 
 The October 9 production record projects from 14,918,679 to 5,606,909 decoded
 bytes, including its envelope. The deferred observation file is 5,040,916 bytes.
@@ -2483,23 +1494,15 @@ first installed stays, is retained in the recovery catalog and the quality
 ledger, and the run fails after publication (exit 3) under the stage `restamp`.
 
 New morning receipts derive both canonical and reader hashes from the exact
-canonical source bytes. The browser verifies the actual reader bytes before
-matching observations. An older receipt can still preserve independently
-validated event restrictions, but cannot claim a reader-bound quote check.
-Initial loads, refreshes and deferred research preserve the actual response
-bytes within the 32 MiB limit. Digests use those bytes directly; malformed UTF-8
-and BOM-prefixed JSON are refused instead of being silently normalized. Startup
-and refresh share a 15-second header-and-body deadline and cancel superseded
-attempts. A failed refresh keeps the displayed publication and private inputs;
-failed startup clears partial publication state and offers an explicit retry.
-Saved private reports stay available without a publication.
-Missing, loading or failed deferred research stays explicitly incomplete.
-Saved bars merge only after the sidecar's digest, length, shape and metadata
-validate; a stale response cannot overwrite a newer publication. Retry is
-available after a fetch failure.
+canonical source bytes. The page keeps the served bytes: a direct record is
+hashed as it arrived, a compact one is taken at the canonical digest it names,
+and a companion file (the brief, the morning go or cancel) is read only when it
+names that digest. Malformed UTF-8 and BOM-prefixed JSON are refused instead of
+being silently normalized. Startup and refresh share a 15-second header-and-body
+deadline and cancel superseded attempts. A failed refresh keeps the displayed
+publication; a failed startup clears partial state and offers a retry.
 
-Sidecar requests use only a shared public digest path and send no private saved
-symbols, notes or positions. Reads omit credentials and referrers, refuse
+Reads omit credentials and referrers, refuse
 redirects and enforce size/time bounds. The publication installs verified
 immutable sidecars before replacing fixed records and rolls fixed files back
 on installation failure. It refreshes companions after final publication
@@ -2510,8 +1513,7 @@ The currently served file is always retained. This is not a guarantee of 21
 elapsed days after a late publication. The archive is capped at 84 objects and
 128 MiB. When a new object would pass the cap, owned objects still inside their
 window give way, oldest last-served session first: an old tab's deferred
-research then reads as unavailable, which it already handles, rather than the
-whole evening going unpublished. The object served now and the one it replaces
+research then reads as unavailable rather than the whole evening going unpublished. The object served now and the one it replaces
 never give way, an unknown file never does, and an owned file whose bytes are
 not the object its manifest names refuses the publication rather than being
 removed. Removals wait until the fixed files are installed, so a rollback keeps
@@ -2935,7 +1937,8 @@ The ledger closes each session the evening after it, and only a real
 publication (not a rehearsal, and a status the evening guard reads as
 published). Its first row is the last record made before the gate, not
 counted because it archives no `run.trigger`, so the count starts at zero.
-The Record view prints the gate. The publication check holds a live
+The Scan view says *paper only* or *go-live ready* beside the light, with each
+condition and whether it is met. The publication check holds a live
 `orders.json` to the committed protocol record again.
 
 Version 1 of the gate (19 to 24 November 2026) also asked for twenty settled
@@ -3039,8 +2042,8 @@ measured). The page is written with the mode of every other file under
 `record.scorecard()` counts tickets and sums R, and its numbers do not move.
 Beside it, each record carries `scorecard_reading` (`src/scorecard_reading.py`,
 composed by `pipeline.read_scorecard()` after `report.build()` and before the
-mail), and the Record view, the mail and `orders.json`'s `scorecard` print its
-sentences verbatim:
+mail), and the mail and `orders.json`'s `scorecard` print its sentences
+verbatim:
 
 - **distinct setups**: the tickets in the scorecard's window against the
   setups they are (`model_record.setups()`: a setup issued again on a later
@@ -3072,7 +2075,7 @@ the night. The validator asks for the block only under rules that archive
 was written, and it re-derives the block's sentences from the block's own
 figures, so a sentence that says other than its figures is refused. Real
 against model stays private (`real_vs_model.status` is `private`): the record
-never reads a positions file, so the page, the mail and `orders.json` carry
+never reads a positions file, so the mail and `orders.json` carry
 only the sentence that says where it is read.
 
 ### The analyst's instructions
@@ -3464,13 +2467,10 @@ pip install -r requirements-dev.txt
 pytest tests/ -q                            # every boundary is a double
 node tools/chart_check.mjs                  # the chart's geometry, and a render
 node tools/page_smoke.mjs --shots /tmp/shots   # the page against every fixture, read back
-node tools/page_smoke.mjs --only reading      # recorded meanings, help and review journey
-node tools/page_smoke.mjs --only status       # both ticket families and workflow/publication distinction
-node tools/page_smoke.mjs --only decisioninspection # anticipation reasons and exact recorded-chart navigation
-node tools/page_smoke.mjs --only findings     # the Record view's replay over the committed findings
-node tools/page_smoke.mjs --only funnel       # the scan disclosure's candidate funnel, printed from the record's own block
-node tools/page_smoke.mjs --only service      # pending against stale off the record's calendar and archived slots, every phase at every width
-node tools/page_smoke.mjs --only recovery     # the Method view's source-recovery line, bound to the loaded publication's bytes
+node tools/page_smoke.mjs --only site         # the front page, the copy buttons, go or cancel
+node tools/page_smoke.mjs --only findings     # the Research view's replay
+node tools/page_smoke.mjs --only market       # the five rules of the light
+node tools/page_smoke.mjs --only service      # pending against stale off the record's calendar
 python tools/make_fixture.py --check        # the fixtures are the pipeline's own records
 ```
 
@@ -3599,8 +2599,7 @@ The fixtures under `tests/fixtures/page/` are records the real pipeline wrote
 over a synthetic market through the same doubles the tests use, one per
 state the page can be in (`full`, `degraded`, `notrade`, `yellow`, `red`,
 `closed`, `empty`, `partial`, `early`, `thin`), plus two sequels of the `full` night (`next`, `revised`) run over
-the docs that night wrote, so a setup followed then can be read against a
-genuinely newer record: `next` is the same market one session on, where the
+the docs that night wrote, so an update check has a genuinely newer record to load: `next` is the same market one session on, where the
 ticket and the withheld setup have left the record, one burst has burst
 again and the coil has broken out; `revised` is that same session re-run on
 later bars, one close a few cents off — a correction and not another trading
@@ -3612,7 +2611,7 @@ compares what it reads back with the record it was handed — every stock in
 both stages, the search, the chooser and the rail on a phone, the keyboard,
 deep links and Back, the old anchors, unknown routes and symbols, rapid
 switching — then views the `full` record at three later instants for the
-stale states, drops twenty fields in turn (a burst without browser bars must
+stale states, drops eighteen fields in turn (a burst without browser bars must
 offer its matching retained source or say *Chart unavailable*), and opens it
 once with no record at all.
 
@@ -3626,7 +2625,7 @@ setup stopped: one terminal stage each, in the order the run applies its gates
 -- the admission's `route` stage among them from version 3 --
 so the stage counts sum to the discovered count; `src/funnel.py` derives it from
 the fields beside it, the validator re-derives it, and its labels travel with it
-so the page and the mail print the record's own words -- a stage is the record's
+so the mail prints the record's own words -- a stage is the record's
 accounting of its gates, never a judgement of the setup or an entry),
 `observations` (every saveable published signal's own identity and 21-day
 window, plus up to 20 real dated observations per symbol from frames already
@@ -3644,11 +2643,14 @@ substitutes a string, a list and an integer for every top-level key, every
 child of a top-level object, every grandchild and great-grandchild under
 `run`, and the first item of every top-level list with each of its children,
 and holds the validator to a named refusal or a pass and nothing else. A
-substitution it does not hold is a pass (`closest_miss`, `generated`,
-`schema_version` and `scorecard` are read by the page and checked by nothing
-here), never an exception. `docs/picks.json` (schema 2 for new writes) is every published plan: ticker,
+substitution it does not hold is a pass (`closest_miss`, `generated`, `schema_version` and `scorecard` are checked by nothing here), never an exception. `docs/picks.json` (schema 2 for new writes) is every published plan: ticker,
 session, kind, the entry zone or trigger, the stop, the shares, the targets,
 the ticket. It holds nothing about what anyone did with them.
+
+The headline (`cover`, printed by the mail) is one of six sentences: *Trade next
+session. N A-quality bursts.* · *Trade small. N A+ bursts.* (yellow) · *Stand
+aside.* (red) · *Nothing qualifies. Keep cash.* · *Market closed. Plans
+unchanged.* · *No verdict for <session>.*
 
 New candidates carry provenance v1: a stable evidence ID, exact source/read-view
 digests, discovery and mechanical-check digests, chart-reader input/result or
@@ -3712,7 +2714,8 @@ minute reaching the trigger it reached, and a minute at or under the stop when
 its low reached it; minutes that do not are another feed's account of the day.
 An open past the limit or under the skip line keeps the daily answer, and a day
 with no usable retained minutes stays uncertain. The published stop is
-one R on the whole position; a half sold at +8% or at day 3 is at least half in
+one R on the whole position. `open_plans[]` carries every pick from the last five
+sessions, walked from bars alone as a model. In that walk, a half sold at +8% or at day 3 is at least half in
 whole shares, so a one-share ticket sells whole at that step and its R differs
 from the same plan at two or more shares, and every sale is weighted by its
 quantity. With complete usable
@@ -3739,8 +2742,8 @@ and the quality ledger's re-derivation -- reads the same evidence: what the
 archive retains, and what tonight stored; a row walked from it names its object
 in `minute_evidence`. `run.intraday` counts what was needed, set aside, asked for,
 fetched and stored, the failures by kind (`no_minutes`, an error's type, never
-its text) and archive problems, in a sentence the Method view and the mail
-print; `report.validate()` holds it under rules that read minutes (and every
+its text) and archive problems, in a sentence the mail
+prints; `report.validate()` holds it under rules that read minutes (and every
 named object to what the walks could read). A failed or empty request leaves the
 plan uncertain and never fails the run; a gathering that fails whole is the
 block's `failed` status, and every walk still reads what the archive retains. A
@@ -3874,7 +2877,7 @@ src/            history.py (public recovery and coverage)
                 brief.py (the analyst's daily brief: brief.json and brief.md, a function of the record's bytes, the pick ledger's bytes and the run's model-record block; no clock, no network)
                 model_record.py (a reading of the model's own record for the daily brief: tickets against distinct setups, the model account each ticket was sized against, a stop booked at the stop beside its close and its low; held to the scorecard's rows, changes nothing; python -m src.model_record --docs docs)
                 grader.py · reader_authority.py · reader_coverage.py · charts.py · record.py · report.py · event_risk.py · allocation.py · morning.py · morning_halts.py · morning_service.py · morning_service_worker.py · morning_service_journal.py · morning_service_report.py · morning_host.py · morning_host_wsgi.py · reader.py · issuer_evidence.py
-docs/           index.html (the site) · desk.html (with the retired Morning desk and My setups) · app-home.js · app-home.css (the site's front page) · app-confirm.js · app.js · app.css · app-reading.js · app-method.js · app-chart.js · app-map.js · app-follow.js · app-findings.js · app-morning.js · app-cash-preview.js · app-handoff.js · app-handoff-ui.js · app-observations.js · app-reader.js · app-issuer-evidence.js · app-stop-research.js · app-research-observations.js · app-research-outcomes.js · design-system/
+docs/           index.html (the site) · app-home.js · app-home.css (the front page) · app-confirm.js (go or cancel) · app.js · app.css · app-reading.js · app-method.js · app-chart.js · app-map.js · app-findings.js · app-reader.js · design-system/
                 data.json · picks.json (the record) · charts/ (gitignored)
                 reader.json · reader-observations/ (derived browser projection and deferred public history)
                 stop-research.json · stop-research/ (registered comparison and immutable cohorts)
@@ -3882,7 +2885,7 @@ docs/           index.html (the site) · desk.html (with the retired Morning des
                 brief.json · brief.md (the analyst's daily brief, derived each evening and bound to data.json and picks.json by SHA-256; written by the first evening run after this change)
                 agent/ (latest.json · index.json · sessions/<session>/ with manifest.json, feed.json, bars.json and universe.json: the agent feed, derived each evening; written by the first evening run after this change)
                 analyst/ (prompt.md · bootstrap.md · README.md: the outside analyst's standing instructions, the short note that tells a bot to fetch them, and the owner's guide; public, no account data; held to the modules by tests/test_analyst_prompt.py)
-                historical-validation.json · historical-findings.json (read-only evidence the Record view fetches; the second built from the evidence files, not written by the run)
+                historical-validation.json · historical-findings.json (read-only evidence; the Research view fetches the second, which is built from the evidence files, not written by the run)
                 historical-validation/ (the study's case files -- each case's archive context and evidence, byte for byte, under the digests the study recorded; frozen by tools/freeze_validation_cases.py because the archive below prunes, and held by its --check)
                 history/ (recovery) · evidence/ (deduplicated source objects)
                 intraday/ (minute bars of plans' first days, one content-addressed object per plan, written once)
@@ -3912,13 +2915,9 @@ tools/          make_fixture.py · page_smoke.mjs · chart_check.mjs · publish_
                 dispatch_schedule.py (the on-time dispatcher: a workflow_dispatch of evening.yml, morning.yml and service-watch.yml at their slots on XNYS sessions, the evening's guarded starts on every day, the pre-open watch once the morning check is started and WAIT_SECONDS after its newest dispatch, at its last tick before the open at the latest, idempotent against GitHub's own runs listing and its ledger (in memory under loop); one fine-grained GITHUB_TOKEN; plan needs none; GitHub.runs() is the run listing the service watch reads)
                 service_watch.py (a watch, not a reading: the files on main, a clock and the Actions run listing -- is the session after the record published, not published by its deadline or missing, did its evening run start on time, did a morning check for this record land by 8:25 AM CT with the morning go/cancel file checked, are the handoff files bound, and did the scheduler start the evening, the morning check and the watch itself; each alert a key, a run's new alerts mailed as one message through the evening's transport with --mail and --ledger, a standing one weekly and at once when it returns after clearing, an unreadable run listing only after two runs in a row, counted in the ledger; a morning run still queued or running holds the morning's answer only while it is not yet late; exit 0, 1 an alert, 2 a record that cannot answer, 3 a message refused twice or a ledger it could not write)
                 stale_inputs.py (a reading of the stale stocks across nights: each session's newest publication's named stock-sessions joined to every later follow-up reading and source-recovery row, each in one class -- would have been listed, scanned and not listed, under the $3 policy, a later bar read for its volume only against the 4%, breakdown and $ scans' floor, a later bar whose volume could not be read, no later bar; --check holds its two files; establishes no cause, changes nothing)
-                findings_cases.mjs (the page smoke's findings suite: the Record view's replay over the committed findings)
-                page_text_cases.mjs (the page smoke's page-text suite: the page's own words for vetoes, Method, Market, the stock detail, a known deal and the Record view, held to the record and the modules; `--only page-text`, or one part such as `page-text:market`)
-                first_trade_cases.mjs (the page smoke's first-trade rehearsal: one journey from refused cash to a downloaded private backup; SCSTOCK_FIRST_TRADE_WRITE=1 writes tests/fixtures/first-trade/)
-                private_results_parity.mjs (the page's own verdicts, from app-handoff.js run in a vm, on a corpus of private backups, written gzipped beside the rehearsal's backup; --check in CI)
+                *_cases.mjs (the page smoke's suites, each run with --only <name>)
                 check_event_reviews.py (refuses an event registry whose unresolved entry's review has lapsed without a review_note, on the real New York date; CI runs it)
                 positions_compare.py (a reader of a filled private positions file: each position's real R beside the model's R for the same ticket, never added; writes nothing but an explicit --json outside the repository)
-                private_results.py (a reader of the owner's private backup: each reported result re-derived by the page's rules, traced to its publication by SHA-256 and frozen plan, the model's replay beside it and never added; writes nothing but an explicit --json)
 deploy/         scheduler/ (the dispatcher's own Railway service: Dockerfile and railway.json; requirements-scheduler.txt beside the root)
 .github/        evening.yml · intraday.yml · morning.yml · source-recovery.yml · issuer-evidence.yml · service-watch.yml · tests.yml · publish-dashboard.yml · secret-scan.yml · historical-input-proof.yml
 ```
@@ -3929,32 +2928,26 @@ Paper prices, one venue's prints, no slippage. Not investment advice.
 
 `python tools/backfill_history.py` builds `docs/history/` from existing published
 v2 Git records without provider or chart-reader calls. The evening pipeline
-maintains the catalog from final published bytes; it does not read local saves.
+maintains the catalog from final published bytes. It retains 21 calendar days, up to
+84 distinct publications and 10,000 signals per publication, within 128 MiB. Past
+the publication or byte cap the records still inside their window give way,
+oldest session first, until the night's own record fits; that record never gives
+way. Only a record too large to fit alone refuses the catalog. The run log states
+the catalog against both caps, warns past 80% of either, and names the sessions
+that gave way. The page no longer searches it.
 Initial backfill dates: September 11 and 14, 2026; September 11 has two distinct
 publications. Both carry ATEC's original chart and neither carries VICR's.
-`npm ci && npm run test:continuity` runs offline DOM/store regressions. This
-is not browser or layout acceptance; use the existing Playwright checks too.
-The original two records are gzip fixtures under `tests/fixtures/continuity/`,
-and so is the public archive the check's recovery journey searches:
-`history-2026-10-01.json.gz` is `docs/history/index.json` and the 11 September
-record's context and ATEC/VICR rows exactly as published on 1 October, digests
-intact, because the live `docs/history` keeps a 21-day window and stopped
-carrying those originals on 2 October. The check never reads the checkout's
-rolling archive, so its answer does not depend on the date.
 
-The Record view's three frozen decisions (CRL and IQV from the 24 September
-record, MSFT from the 25 September one) are read the same way. The study
+The 28 September study's three frozen decisions (CRL and IQV from the 24 September
+record, MSFT from the 25 September one) are kept as files. The study
 `docs/historical-validation.json` names each case's archive context
 (`<record>/record.json`) and evidence (`<record>/burst-<ticker>.json`) with a
 SHA-256 for both, and `docs/historical-validation/` holds byte copies of those
 files, written by `python tools/freeze_validation_cases.py` while the archive
 still carried them (the 24 September record leaves the 21-day window with the
 16 October publication, the 25 September one with the 19 October publication)
-and held to the study's digests by `--check` in CI. The page's `studyJSON()` reads
-a case from that directory alone, verifies the digest over the served bytes and
-refuses a case file the study carries no digest for; it never asks the rolling
-archive for a case, and the historical browser suite serves the case records'
-archive directories 404 while it inspects one. The publication gate fetches the
+and held to the study's digests by `--check` in CI. The site no longer shows them.
+The publication gate fetches the
 five frozen files like every other public file. A later `freeze` writes only a
 copy that is missing, from the archive or from git at the commit the case names
 (the current study names none, so a copy lost after the prune would need that

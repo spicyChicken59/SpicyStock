@@ -134,8 +134,9 @@ html[data-ss-view="explore"] .ss-page > .ss-view { margin-top: 0; }
   .ss-workspace[data-discover="cards"] .ss-picks__head { padding: 0; }
   .ss-workspace[data-discover="cards"] .ss-feeds { flex: 1 1 auto; }
   .ss-workspace[data-discover="cards"] .ss-feed { min-height: 0; grid-template-rows: auto auto auto minmax(0, 1fr); align-items: start; flex: 0 1 auto; }
-  .ss-workspace[data-discover="cards"] .ss-feed[data-feed="bursts"] { flex: 1 1 58%; }
-  .ss-workspace[data-discover="cards"] .ss-feed[data-feed="setting-up"] { flex: 1 1 42%; }
+  /* the list in use gets most of the height */
+  .ss-workspace[data-discover="cards"] .ss-feed { flex: 1 1 34%; }
+  .ss-workspace[data-discover="cards"] .ss-feed[data-active="true"] { flex: 1 1 66%; }
   .ss-workspace[data-discover="cards"] :is(.ss-picks__list, .ss-peek-list) { align-self: stretch; min-height: 0; overflow-y: auto; padding: 3px; scroll-padding-block: 3px; scrollbar-gutter: auto; scrollbar-width: thin; overscroll-behavior-y: contain; }
   .ss-workspace[data-discover="cards"] .ss-detail { padding: 14px 18px; }
   /* the map takes the width; the lists' heads stand side by side over it */

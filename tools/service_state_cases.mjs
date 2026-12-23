@@ -59,13 +59,8 @@ export async function checkServiceState({ browser, base, open, check, eq, shotsD
     const where = `${width} ${theme}`;
     const { page, context, errors } = await open(browser, base, '/tests/fixtures/page/full.json', FRESH, width, { height: width < 400 ? 844 : 900, theme, reducedMotion: 'reduce', lens: 'all', hash: '#/method' });
     try {
-      // ---- fresh: the Method view prints the record's own delivery sentence and schedule
+      // ---- fresh
       eq(`${where}: fresh`, await page.getAttribute('html', 'data-ss-rendered'), 'fresh');
-      const meta = await page.locator('#run-meta').innerText();
-      check(`${where}: Method prints the delivery sentence verbatim`, meta.includes('Delivery: ' + dv.sentence), meta.slice(meta.indexOf('Delivery'), meta.indexOf('Delivery') + 120));
-      check(`${where}: Method names the archived schedule`, meta.includes('Service schedule, as this record archived it: evening runs are scheduled at 6:16 PM ET with a retry at 8:16 PM ET.'), meta);
-      check(`${where}: and the recovery window in the page's one sentence for the archived policy`, meta.includes(await page.evaluate(() => window.SCStock.RECOVERY_WORDS.next_session_open)), meta);
-      check(`${where}: Method says the state is read from the window, not a fixed hour`, meta.includes('not from a fixed hour'), meta);
       const strip = await page.locator('#run-strip').innerText();
       check(`${where}: the run strip carries the latency the record wrote`, strip.includes('135 min after completion'), strip);
       if (shotsDir) { await mkdir(shotsDir, { recursive: true }); await page.locator('#run-details').screenshot({ path: path.join(shotsDir, `service-method-${width}-${theme}.png`) }); }
@@ -82,7 +77,7 @@ export async function checkServiceState({ browser, base, open, check, eq, shotsD
         sundayLate: ['pending', 'after_retry', 'run pending · past both slots', 'until Mon 14 Sep opens (9:30 AM ET)'],
         sunday: ['pending', 'after_retry', 'run pending · past both slots', 'until Mon 14 Sep opens (9:30 AM ET)'],
         lastSecond: ['pending', 'after_retry', 'run pending · past both slots', 'a delayed run can still publish it'],
-        nextOpen: ['stale1', null, 'STALE · 1 session behind', 'No run published for Fri 11 Sep, and the service’s recovery window for it ended when Mon 14 Sep opened (9:30 AM ET): it will not be published now. The calendar expected a session; check the run log. Do not place these orders.'],
+        nextOpen: ['stale1', null, 'STALE · 1 session behind', 'No run published for Fri 11 Sep, and the service’s recovery window for it ended when Mon 14 Sep opened (9:30 AM ET): it will not be published now. The calendar expected a session; check the run log.'],
         mondayNoon: ['stale1', null, 'STALE · 1 session behind', 'it will not be published now'],
         wednesday: ['stale2', null, 'STALE · 3 sessions behind', 'Something is broken'],
       };
@@ -92,20 +87,16 @@ export async function checkServiceState({ browser, base, open, check, eq, shotsD
         check(`  and the sentence says so: ${words.slice(0, 48)}`, got.sentence.includes(words), got.sentence);
         if (state === 'pending') {
           eq('  pending names the open that ends the window, off the calendar', [got.recoverUntil, got.nextSession], ['2026-09-14T09:30:00-04:00', '2026-09-14']);
-          check('  and what is below is named as the loaded session’s plan', got.sentence.includes('What is below is Thu 10 Sep’s plan — do not treat it as a new signal.'), got.sentence);
+          check('  and what is below is named as the loaded session’s plan', got.sentence.includes('What is below is Thu 10 Sep’s scan, not a new one.'), got.sentence);
         }
       }
       // ---- the words every surface prints for those states, rendered
-      for (const [key, chipRe, linked, word] of [['betweenSlots', /pending/, false, 'waiting for the evening run'], ['saturday', /pending/, true, 'waiting for the evening run'], ['nextOpen', /STALE/, true, 'stale']]) {
+      for (const [key, chipRe, linked] of [['betweenSlots', /pending/, false], ['saturday', /pending/, true], ['nextOpen', /STALE/, true]]) {
         await renderAt(page, full, CLOCKS[key][0]);
         await page.evaluate(() => { location.hash = '#/explore/bursts/' + window.SCStock.data.trades[0]; }); await page.waitForTimeout(250);
         const chip = await page.locator('#status-slot .sc-chip').innerText();
         check(`${where} ${key}: the masthead chip`, chipRe.test(chip), chip);
         eq(`${where} ${key}: the status line links the run log only where the sentence sends the reader there`, (await page.locator('#status-line a[href*="actions/workflows/evening.yml"]').count()) === 1, linked);
-        check(`${where} ${key}: the next action withholds the orders`, (await page.locator('#next-h3').innerText()).startsWith('Do not place these orders'), await page.locator('#next-h3').innerText());
-        eq(`${where} ${key}: the trade's action area withholds its order`, await page.locator('#detail .ss-action').getAttribute('data-ticket'), 'blocked');
-        await page.evaluate(() => { document.getElementById('disc-plan').open = true; }); await page.waitForTimeout(100);
-        check(`${where} ${key}: the plan says why, in the state's own word`, (await page.locator('#disc-plan').innerText()).includes(word), (await page.locator('#disc-plan').innerText()).slice(0, 160));
         check(`${where} ${key}: nothing scrolls sideways`, await noOverflow(page));
         if (shotsDir) await page.locator('#status-line').screenshot({ path: path.join(shotsDir, `service-${key}-${width}-${theme}.png`) });
       }
@@ -114,11 +105,10 @@ export async function checkServiceState({ browser, base, open, check, eq, shotsD
   }
 
   // ---- a record from before the block, and one whose block is half written: the
-  // boundary is still the calendar's next open; the slots are not named, and the
-  // Method view says which of the two it is reading
-  for (const [name, record, methodWords, sentenceWords] of [
-    ['legacy', legacy, 'Delivery: this record predates the delivery block; when it landed against the service’s schedule is not recorded.', 'This record does not carry the service’s schedule, so no slot is named.'],
-    ['half', half, 'Delivery: this record carries a delivery block in a shape this page cannot read, so nothing is said of when it landed.', 'This record does not carry the service’s schedule, so no slot is named.'],
+  // boundary is still the calendar's next open, and no slot is named
+  for (const [name, record, sentenceWords] of [
+    ['legacy', legacy, 'This record does not carry the service’s schedule, so no slot is named.'],
+    ['half', half, 'This record does not carry the service’s schedule, so no slot is named.'],
   ]) {
     const r = routed(name, record);
     const { page, context, errors } = await open(browser, base, r.url, CLOCKS.saturday[0], 1280, { reducedMotion: 'reduce', lens: 'all', hash: '#/method', beforeLoad: r.beforeLoad });
@@ -128,8 +118,6 @@ export async function checkServiceState({ browser, base, open, check, eq, shotsD
       eq(`${name}: Friday 9 PM ET is pending too, the hour the page used to call stale`, (await statusAt(page, record, CLOCKS.nine[0])).state, 'pending');
       check(`${name}: the sentence names the window and no slot`, got.sentence.includes('until Mon 14 Sep opens (9:30 AM ET)') && got.sentence.includes(sentenceWords) && !got.sentence.includes('6:16'), got.sentence);
       eq(`${name}: Monday's open ends it`, (await statusAt(page, record, CLOCKS.nextOpen[0])).state, 'stale1');
-      const meta = await page.locator('#run-meta').innerText();
-      check(`${name}: Method says what it is reading`, meta.includes(methodWords), meta.slice(meta.indexOf('Delivery'), meta.indexOf('Delivery') + 160));
       check(`${name}: the run strip carries no latency`, !(await page.locator('#run-strip').innerText()).includes('after completion'));
       const read = await page.evaluate((d) => { const x = window.SCStock.deliveryOf(d); return [x.present, x.known, x.faults.length > 0]; }, record);
       eq(`${name}: deliveryOf reads it as ${name === 'legacy' ? 'absent' : 'present and refused whole'}`, read, name === 'legacy' ? [false, false, false] : [true, false, true]);
@@ -148,9 +136,6 @@ export async function checkServiceState({ browser, base, open, check, eq, shotsD
     const r = routed('other', other);
     const { page, context, errors } = await open(browser, base, r.url, FRESH, 1280, { reducedMotion: 'reduce', lens: 'all', hash: '#/method', beforeLoad: r.beforeLoad });
     try {
-      const meta = await page.locator('#run-meta').innerText();
-      check('other slots: Method names the record’s own slots', meta.includes('evening runs are scheduled at 7:16 PM ET with a retry at 9:16 PM ET') && !meta.includes('6:16 PM ET with a retry'), meta.slice(meta.indexOf('Service schedule'), meta.indexOf('Service schedule') + 120));
-      check('other slots: Method prints the record’s delivery sentence', meta.includes('Delivery: ' + other.run.delivery.sentence), meta);
       for (const [key, slot, words] of [
         ['betweenSlots', 'before_primary', 'its first scheduled slot is 7:16 PM ET'],     // Fri 7:00 PM ET is before a 7:16 PM slot
         ['atRetry', 'after_primary', 'Its 7:16 PM ET slot has passed without a publication; the retry slot is 9:16 PM ET'],   // 8:16 PM ET

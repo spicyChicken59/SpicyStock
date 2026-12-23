@@ -1478,7 +1478,7 @@
       el('dl', null, [cell('close', 'close', usd(c.row.close)), cell('trigger / pivot', 'trigger', usd(l.trigger)), cell('limit', 'limit', usd(l.limit)),
         cell('stop', 'stop', l.noStop ? 'none inside 4%' : usd(l.stop), l.noStop ? '' : isNum(l.pct) ? l.pct.toFixed(2) + '%' : ''),
         m ? cell('morning check', 'morning', m.word, m.why || '') : null]),
-      why ? el('p', { 'class': 'ss-levels__why', text: sentence(why) }) : null]);
+      why || l.source === 'derived' ? el('p', { 'class': 'ss-levels__why', text: (why ? sentence(why) + ' ' : '') + (l.source === 'derived' ? 'No ticket: these are the scan’s own levels.' : '') }) : null]);
   }
 
   // ---------------------------------------------------------------- Explore: the stages

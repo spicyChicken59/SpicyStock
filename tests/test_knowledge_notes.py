@@ -15,7 +15,6 @@ import re
 from pathlib import Path
 
 from src import (earnings_risk, event_risk, issuer_evidence, morning, plan, record, universe)
-from tools import private_results
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -245,7 +244,7 @@ def test_the_u5_table_is_what_each_reading_of_the_rule_predicts():
 
 
 # ------------------------------------------------------------ the ledger ---
-def test_the_ledgers_words_are_the_modules(tmp_path, capsys):
+def test_the_ledgers_words_are_the_modules():
     keys = {rule["key"] for rule in plan.EXIT_RULES}
     raw = (ROOT / "knowledge" / "trade-ledger.md").read_text()
     exit_reasons = re.search(r"`exit_reason`: (.*?) \(the names in `plan.EXIT_RULES`\) or `discretionary`", LEDGER).group(1)
@@ -254,35 +253,6 @@ def test_the_ledgers_words_are_the_modules(tmp_path, capsys):
     assert set(re.findall(r"`(\w+)`", stop_rules)) == {"entry_day_low", "sell_half_8pct", "trail_after_day3"} <= keys
     states_cell = next(line for line in raw.splitlines() if line.startswith("| `entry_state` |"))
     assert re.findall(r"`(\w+)`", states_cell.split("|")[2])[0:6] == [w for w in morning.PRICE_STATES if w != "unknown"]
-    # the browser store and its backup file, read off the page's own modules
-    store = (ROOT / "docs" / "app-handoff.js").read_text()
-    version = int(re.search(r"const VERSION = (\d+), KEY = 'spicystock:handoff:v1'", store).group(1))
-    assert f"(the store `spicystock:handoff:v1`, version {version})" in LEDGER and version in private_results.STORE_VERSIONS
-    assert "download: 'spicystock-private-backup.json'" in (ROOT / "docs" / "app-handoff-ui.js").read_text()
-    assert "`spicystock-private-backup.json`" in LEDGER
-    assert f"the newest {private_results.GIT_LIMIT} commits unless `--limit` says otherwise" in LEDGER
-    fields = set(private_results.LEGACY_FIELDS + private_results.RESULT_FIELDS + private_results.OWNER_FIELDS)
-    reconciled = table_rows(ROOT / "knowledge" / "trade-ledger.md", "backup field (`records[].facts`)")
-    named = {name for row in reconciled[:-1] for name in re.findall(r"`(\w+)`", row[0])}
-    assert named <= fields and {"filled_quantity", "average_exit_price", "stop_price", "account_label"} <= named
-    assert set(private_results.KINDS) >= {"planned_handoff", "owner_trade"} and "`planned_handoff`" in LEDGER and "`owner_trade`" in LEDGER
-    for code, words in ((0, "every record re-derived and traced"), (1, "a record's publication was not found"),
-                        (2, "the file is not a backup the page would accept"), (3, "a file or the history could not be read")):
-        assert f"{code}, {words}" in LEDGER and f"Exit {code}" in private_results.__doc__, code
-    # the four exit codes, by running the tool on the committed synthetic backup
-    backup = ROOT / "tests" / "fixtures" / "first-trade" / "backup.json"
-    own = ROOT / "tests" / "fixtures" / "cash-preview" / "publication-multiple.json"
-    other = ROOT / "tests" / "fixtures" / "page" / "red.json"
-    reading = tmp_path / "reading.json"
-    assert private_results.main([str(backup), "--publication", str(own), "--json", str(reading)]) == 0
-    traced = json.loads(reading.read_text())
-    assert {record_["trace"]["status"] for record_ in traced["records"]} == {"traced"} and "net" in traced["records"][0]["reported"]
-    assert private_results.main([str(backup), "--publication", str(other)]) == 1
-    (tmp_path / "not-a-backup.json").write_text("{}")
-    assert private_results.main([str(tmp_path / "not-a-backup.json")]) == 2
-    assert private_results.main([str(tmp_path / "missing.json")]) == 3
-    capsys.readouterr()
-    assert f"reading (version {private_results.VERSION})" in LEDGER
     # the quality ledger's outcome row carries what the note says it does
     assert "`evidence_ref.id`" in LEDGER and "`model_record.plans`" in LEDGER
 

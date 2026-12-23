@@ -34,11 +34,9 @@ the place a trade is decided. The layers:
    the record, the page and a compact brief for an outside reader
    (`docs/brief.json`, `docs/brief.md`): the model tickets, the candidates as
    research rows, the market gate rule by rule, the event registry's age, the
-   model's own record, and a fixed list of what none of it establishes. It
-   keeps My setups: saving a setup and watching it change over days (retired
-   from the site on 23 December 2026, with the Morning desk; `docs/desk.html`
-   still reads what a browser saved, and Mo keeps his lists in DeepVue). It
-   recommends nothing to buy and reads no account.
+   model's own record, and a fixed list of what none of it establishes. My setups,
+   the Morning desk and the order cards came off the site on 23 December 2026;
+   Mo keeps his charts, lists and journal in DeepVue. It recommends nothing to buy and reads no account.
 2. **An outside analyst** (a bot such as Grok or Muse, run by Mo) takes the
    brief, researches the candidates, looks at Mo's Fidelity account, sizes
    and recommends, and keeps the trade ledger. Its instructions are
@@ -699,10 +697,7 @@ was reviewed by the chart reader. Each was a separate limit buy and a GTC sell
 stop-loss, not the OTO ticket the plan disclosure prints; one limit buy was
 cancelled and re-entered higher before it filled, two filled under their
 limit and one at it. The quantities, prices and account labels are Mo's own and stay
-off this repository: the page's **Record a trade I made on this name** keeps
-them in his browser alone, bound to the publication's row, with the model's
-sell-half level and day-3/day-5 sessions beside them as reference arithmetic
-that decides nothing (`tools/private_results.py` re-derives the same figures
-from the downloaded backup). This is the first observed owner execution; it is
+off this repository (the page could keep them in his browser until 23 December
+2026; it never was used for that, and the feature is gone). This is the first observed owner execution; it is
 not a SpicyStock ticket's fill, not a model outcome, and establishes no result
 until the trades are closed and reported.

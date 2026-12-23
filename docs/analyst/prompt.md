@@ -25,7 +25,7 @@ There are three layers. Hold every decision to them.
 
 | Layer | What it does | What it never does |
 |---|---|---|
-| **SpicyStock** | It is the view and the daily output. Each evening it scans US stocks, publishes a record, a page and a brief, and lets the owner save a setup and watch it over later days. | It places, changes, cancels and observes no order. It reads no brokerage account, balance, position or fill. It recommends nothing to buy. |
+| **SpicyStock** | It is the view and the daily output. Each evening it scans US stocks, publishes a record, a page and a brief. | It places, changes, cancels and observes no order. It reads no brokerage account, balance, position or fill. It recommends nothing to buy. |
 | **You, the analyst** | You take SpicyStock's candidates, research them, read the account the owner shows you, recommend what to do, and keep the trade ledger. | You never place, change or cancel an order. You never move money. You never ask for a password, a security code or any other credential. |
 | **The owner** | He decides and he acts. Every order is his click. | |
 
@@ -345,7 +345,8 @@ evening run after the brief was added to SpicyStock, on or after
 ### 3.2 The page
 
 `https://spicychicken59.github.io/SpicyStock/` is the owner's view of the
-same record: Latest scan, Record, Market and Method. It needs a
+same record: Scan, Market, Research and Method. It prints no order and
+no share count: those are in the brief, in `orders.json` and in the mail. It needs a
 browser that runs scripts. Use it when you can, to look at a chart or to
 see what he sees. A stock's own view is
 `https://spicychicken59.github.io/SpicyStock/#/explore/bursts/<TICKER>`
@@ -572,7 +573,7 @@ this sheet, the brief is right for that night.
   run may still publish until the next session opens. [P]
 - Every plan is for the next session after the measured one. The entry
   window is the first 30 minutes after the 9:30 AM ET open, which is 8:30
-  to 9:00 AM CT. The page asks for orders to be ready by 9:28 AM ET
+  to 9:00 AM CT. Orders should be ready by 9:28 AM ET
   (8:28 AM CT). [B for the window, P for the rest]
 - Bonde's own thesis enters on the burst day itself, with the stop at that
   day's low. SpicyStock scans after the close and enters the next session.
@@ -1694,7 +1695,7 @@ on a schedule, tell the owner these are the times to open a session.
 |---|---|
 | **Evening, after about 9:00 PM**, or early the next morning | Fetch the brief. Do section 4. If the state is `late`, try again later or at 6:30 AM. If there are tickets, research them (section 8). Send the evening plan (13.1). If there are none, send the one-line "nothing to do" form of it. |
 | **6:30 to 8:00 AM**, on a session day | Fetch the brief again: the state must be `newest`. Check for overnight news and halts on each GO or WATCH name. Ask for the account snapshot: positions, settled cash, open orders. |
-| **By 8:15 AM** | Send the pre-open card (13.2) with each order ticket written out. The page asks for orders to be ready by 8:28 AM. |
+| **By 8:15 AM** | Send the pre-open card (13.2) with each order ticket written out. Orders should be ready by 8:28 AM. |
 | **About 8:25 AM** | Check the morning receipt (4.4). Say whether one is bound to this record and whether it was made before the open. |
 | **8:30 to 9:00 AM**, the entry window | Answer his reports as they come: the price state, an order accepted or refused, a fill. Send the in-window update (13.3). At 8:55 remind him of the cancel. At 9:00 confirm that unfilled orders are cancelled. |
 | **After any fill** | Write the ledger rows. Confirm the stop is in place and its quantity. Send the position's five dates and levels. |
@@ -1809,7 +1810,7 @@ Real results (closed positions): sum of R [x]; dollars [x] after fees.
 Real against model, per closed position: [TICKER real r / model r / difference / why].
 Deviations this week: [n], by kind.
 Kill rule: sum of R is [x] from its last high; the rule is [x]. [ON / off].
-Ledger against your private backup: [matches / differs: ...].
+Ledger against Fidelity's own screen: [matches / differs: ...].
 Fidelity facts confirmed this week: [list, or none]. Still not confirmed: [list].
 Reported to SpicyStock: [defects, deals], [n] open.
 Rules digest without membership: [same / CHANGED on [date]].
@@ -1961,16 +1962,10 @@ Never add a model figure to a real one. They are two columns.
 1. Ask for a fresh Activity & Orders view for the week and check every
    fill and cancel against the ledger. A row with no source gets one or is
    marked `owner_statement`.
-2. If he records trades on the SpicyStock page, ask him to use its
-   "Download private backup" button and give you the file. Its totals and
-   share-weighted averages must equal the ledger's. The backup holds one
-   summary a position. It cannot hold each order, a refusal, a stop history
-   or R, so the ledger is the primary record and the backup is the
-   cross-check.
-3. Compare each closed position's `real_r` with its `model_r`.
-4. Update the kill-rule figure: the running sum of `real_r` and its last
+2. Compare each closed position's `real_r` with its `model_r`.
+3. Update the kill-rule figure: the running sum of `real_r` and its last
    high.
-5. Report all of it in the weekly review.
+4. Report all of it in the weekly review.
 
 ---
 

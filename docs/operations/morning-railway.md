@@ -19,9 +19,9 @@ check for it answers 404 `no_receipt` since the route was changed to name the
 publication it holds, and whether that store had ingested one by then is not
 retained here), `no-store`, `Vary: Origin`, CORS for the site's origin
 alone; a query string 400, POST and OPTIONS 405 with `Allow: GET`, any other path
-404, and two reads byte-identical. `node tools/morning_endpoint_live.mjs` loads the
-page from this checkout under the site's own origin and lets only the endpoint
-through: the browser sends that origin and no cookie or referer, and reads the 503.
+404, and two reads byte-identical. The site read this service until 23 December
+2026; nothing on the page uses it now, so it can be stopped unless an analyst
+reads it.
 The first receipt can come only in an applicable session's window (Monday 2
 November 2026, 8:00 to 9:00 AM CT, for the 30 October publication). Live-session
 acceptance -- ten consecutive expected sessions -- is not established here.
@@ -200,19 +200,8 @@ image keeps no proxy certificate.
    attempts. A valid zero-ticket receipt does not establish fresh quote coverage.
    Restart the service and verify source identity, quotas, backoff and retained
    event restrictions survive. Never wipe or replace the database to clear a limit.
-5. Only after the real TLS route and browser behavior are verified, release its
-   exact HTTPS URL ending `/morning.json` in the existing
-   `spicystock-morning-endpoint` meta tag in `docs/index.html`. Keep the tag empty
-   until then. Every offline check serves a copy of the shell with the tag
-   blanked (`tools/offline_shell.mjs`), so no check reads the live service in place
-   of its fixtures; the page smoke holds the copy it serves to that. Use the normal reviewed Pages release and verify phone/desktop
-   reads, source changes, outages and visible expiry. Beside the dynamic route the
-   page reads the same-origin static `morning.json` the morning workflow commits,
-   on every read. It holds each file to the loaded publication and shows the
-   newest verified receipt (the host's on a tie), naming which file it came from.
-   A failed dynamic read shows nothing of its own: never route it to a file that
-   is not held to that publication. The hand-started morning run is offered only
-   when the host's answer shows it does not hold the loaded publication.
+5. Nothing on the site needs configuring: the page does not read this route. Any
+   reader must hold a receipt to its publication and show no other.
 6. Read back workspace spending limits and current/projected costs. Check disk
    headroom, restart behavior and provider access during actual expected sessions.
    Export dated reports to a separate retained location before journal pruning;

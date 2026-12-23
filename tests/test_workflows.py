@@ -256,25 +256,6 @@ def test_the_dispatch_form_has_the_four_boxes_and_forwards_each():
     assert env["GITHUB_RUN_ID_FOR_RECORD"] == "${{ github.run_id }}"
 
 
-def test_the_pages_current_cash_reference_is_the_workflows_sizing():
-    """The Morning desk compares a publication's archived account with the
-    owner's reference for the session it measured (docs/app-morning.js
-    REFERENCES); the current reference and evening.yml's versioned sizing are
-    one number, so the desk can never refuse the sizing the run writes."""
-    import re
-    env = steps(load("evening.yml"), "scan")["Run evening pipeline"]["env"]
-    page = (ROOT / "docs" / "app-morning.js").read_text(encoding="utf-8")
-    refs = re.findall(r"Object\.freeze\(\{ since: (null|'\d{4}-\d{2}-\d{2}'), equity: (\d+), riskPct: ([\d.]+), positionPct: (\d+), maxOpenPositions: (\d+) \}\)", page)
-    assert len(refs) >= 2, refs
-    since, equity, risk, cap, slots = refs[0]
-    assert since != "null", "the current reference is dated"
-    assert equity == env["ACCOUNT_EQUITY"] and float(risk) == float(env["RISK_PCT"])
-    assert (cap, slots) == ("25", "4")
-    assert refs[-1][0] == "null", "the oldest reference applies to every earlier session"
-    dates = [r[0] for r in refs[:-1]]
-    assert dates == sorted(dates, reverse=True), "newest reference first"
-
-
 def test_the_persist_step_keeps_every_code_that_published_and_never_a_rehearsal():
     wf = load("evening.yml")
     persist = steps(wf, "scan")["Persist the run"]
@@ -391,23 +372,11 @@ def test_morning_has_only_two_active_daily_slots_and_an_explicit_rehearsal():
     assert steps(wf, 'collect')['Guard the scheduled morning']['run'] == 'python -m tools.publish_morning guard'
 
 
-def test_page_handoff_names_this_workflow_its_publishing_input_and_the_collectors_window():
-    """The Morning desk sends the owner to this repository's morning workflow,
-    tells them to untick dry_run, and offers that only from the collector's own
-    pre-open minutes. Each is read here off the code it names, so a renamed
-    workflow, a flipped default or a moved window cannot leave the page's
-    instruction behind."""
-    import re
-    from src import morning
+def test_a_hand_started_morning_run_publishes_only_with_dry_run_unticked():
     from tools import publish_morning
-    page = (ROOT / 'docs' / 'app-observations.js').read_text()
-    repo = re.search(r"const REPO = '([^']+)';", (ROOT / 'docs' / 'app.js').read_text()).group(1)
-    url = re.search(r"const MORNING_WORKFLOW = '([^']+)';", page).group(1)
-    assert url == f'https://github.com/{repo}/actions/workflows/morning.yml'
     wf = load('morning.yml')
     dry_run = triggers(wf)['workflow_dispatch']['inputs']['dry_run']
     assert dry_run['type'] == 'boolean' and dry_run['default'] is True
-    assert 'untick dry_run' in page
     # Unticked, a dispatch on main collects for real and publishes; ticked,
     # each collector writes a rehearsal receipt, which the persist job never
     # runs for and the publisher refuses.
@@ -418,8 +387,6 @@ def test_page_handoff_names_this_workflow_its_publishing_input_and_the_collector
     assert "inputs.dry_run == false" in wf['jobs']['persist']['if']
     assert "github.ref == 'refs/heads/main'" in wf['jobs']['persist']['if']
     assert publish_morning.schedule_guard(b'', 'workflow_dispatch', '') == (True, 'manual_dispatch')
-    minutes = int(re.search(r"const PREOPEN_MINUTES = (\d+)[,;]", page).group(1))
-    assert minutes == morning.POLICY['preopen_minutes']
 
 
 def test_morning_collector_cannot_write_and_has_no_delivery_credentials():
@@ -690,10 +657,6 @@ def test_ci_runs_the_suite_the_fixture_check_the_chart_check_and_the_page_smoke(
         # the strategy page, held to what the code and the committed record write
         'python tools/build_strategy_page.py --check']
     page = steps(wf, "page")["Open the page against every fixture and read it back"]["run"]
-    assert "node tools/handoff_model_cases.mjs" in page
-    assert "node tools/owner_model_cases.mjs" in page
-    # the page's own verdicts that tests/test_private_results.py holds the tool to
-    assert "node tools/private_results_parity.mjs --check" in page
     assert "node tools/chart_check.mjs" in page and "node tools/page_smoke.mjs --shots" in page
     assert "set -o pipefail" in page and "playwright@1.56.1" in page
     assert wf["permissions"] == {"contents": "read"}

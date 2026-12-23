@@ -462,11 +462,7 @@ def go_live_names(text: str) -> set[str]:
     return set(re.findall(r"`go_live\.([A-Za-z_]+)(?:\(\))?`", text))
 
 
-def test_the_page_prints_the_gate_and_the_docs_name_its_numbers():
-    js = (ROOT / "docs" / "app.js").read_text()
-    body = js.split("function goLiveBlock(data)", 1)[1].split("\n  function ", 1)[0]
-    assert "block.sentence" in body and "'absent'" in body and "'unreadable'" in body
-    assert "card.appendChild(goLiveBlock(data));" in js
+def test_the_docs_name_the_gates_numbers():
     note = " ".join((ROOT / "docs" / "operations" / "go-live.md").read_text().split())
     for name in ("ON_TIME_SESSIONS", "PUBLISH_BY_ET", "MORNING_DUE_CT", "LEDGER_MAX", "MORNING_RAN",
                  "PUBLISHED_STATUSES"):

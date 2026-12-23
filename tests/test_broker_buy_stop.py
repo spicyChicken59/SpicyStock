@@ -3,16 +3,13 @@
 A burst ticket's buy stop is the burst session's close, and Fidelity's stated
 rule (knowledge/broker-fidelity.md, item 2: read off a search excerpt) is that
 a buy stop is entered above the current market price. One text says so,
-labelled as Fidelity's rule and SpicyStock's advice, in three equal copies --
-``report.BROKER_BUY_STOP``, ``docs/app.js`` and ``docs/app-handoff-ui.js`` --
-printed directly after the part-fill text beside a BURST ticket's order and
+labelled as Fidelity's rule and SpicyStock's advice
+(``report.BROKER_BUY_STOP``), printed in the mail directly after the part-fill text beside a BURST ticket's order and
 never beside a setting-up ticket's, whose trigger sits above its last close.
 The mail's facts line names the buy stop, the limit and the skip line as three
 prices: it was one "buy zone" whose lower part the order cannot buy.
 
-The page's placement is held in the browser by tools/buy_stop_cases.mjs and
-the smoke's notePlaces(); this file holds the text, the code it rests on and
-the mail.
+The site prints no order.
 """
 from __future__ import annotations
 
@@ -24,12 +21,9 @@ from pathlib import Path
 from src import plan, record, report
 from src.plan import Account
 from src.report import build, digest_html
-from tests.test_docs import _js_code
 from tests.test_report import ORDER_LINE, _burst, _miss, _night, _plan, _run
 
 ROOT = Path(__file__).resolve().parents[1]
-APP = (ROOT / "docs" / "app.js").read_text(encoding="utf-8")
-HANDOFF = (ROOT / "docs" / "app-handoff-ui.js").read_text(encoding="utf-8")
 NOTE = (ROOT / "knowledge" / "broker-fidelity.md").read_text(encoding="utf-8")
 
 #: a burst bar whose stop, skip line, buy stop and limit are four prices
@@ -103,61 +97,6 @@ def test_the_broker_note_carries_the_rule_the_text_quotes():
     assert "Unconfirmed: which price Fidelity compares the stop with before the open, the last close or a pre-market quote" in flat
     assert "the ticket cannot be entered as written" in flat
     assert "SpicyStock's ticket has no plain-limit fallback" in flat
-
-
-def test_the_mail_the_page_and_the_handoff_print_the_buy_stop_rule_as_one_text():
-    """Defined once in each file and equal to the mail's. The page prints it
-    through one helper, buyStopNote(), called once under the Broker notes
-    disclosure (the Burst's card and the decision summary's entry) and once
-    at each other place a burst ticket's order is printed: the order block,
-    the recorded ticket, the comparison, the tickets sheet, the model exits,
-    a saved setup's archived order and an archived original's status. The
-    handoff prints it in its readback, hidden unless the draft is a burst's."""
-    calls = re.compile(r"(?<![\w.])buyStopNote\(\)")
-    for name, source in (("app.js", APP), ("app-handoff-ui.js", HANDOFF)):
-        code = _js_code(source)
-        assert len(re.findall(r"(?<![\w.])BROKER_BUY_STOP\s*=", code)) == 1, name
-        assert re.findall(r"const BROKER_BUY_STOP = '([^']+)';", code) == [report.BROKER_BUY_STOP], name
-        # the definition and its one use: nothing else reads the name
-        assert len(re.findall(r"(?<![\w.])BROKER_BUY_STOP\b", code)) == 2, name
-        if name == "app.js":
-            assert len(re.findall(r"const buyStopNote = \(\) => el\('p', \{ [^}]*'data-broker-buy-stop': '', text: BROKER_BUY_STOP \}\);", code)) == 1
-            assert len(calls.findall(code)) == 8, calls.findall(code)
-            # one disclosure helper, holding one of each note, used at the card and the entry
-            fold = re.findall(r"const brokerNotesFold = \(\) => el\('details', \{[^}]*'data-broker-notes': ''[^}]*\}, \[(.*?)\n  \]\);", code, re.S)
-            assert len(fold) == 1 and fold[0].count("partFillNote()") == 1 and fold[0].count("buyStopNote()") == 1, fold
-            assert fold[0].index("partFillNote()") < fold[0].index("buyStopNote()")
-            assert len(re.findall(r"(?<![\w.])brokerNotesFold\(\)", code)) == 2, name
-        else:
-            assert len(re.findall(r"node\('p', \{ class: 'sc-hint', 'data-broker-buy-stop': '', hidden: '' \}, BROKER_BUY_STOP\)", code)) == 1, name
-            # shown for a bursts-stage draft only, hidden for every other record
-            assert "host.querySelector('[data-broker-buy-stop]').hidden = noDraft || item.plan.stage !== 'bursts';" in code
-            assert "host.querySelector('[data-broker-buy-stop]').hidden = true;" in code
-
-
-def test_every_page_site_that_prints_the_buy_stop_note_asks_the_stage_first():
-    """A setting-up ticket never carries it: each call outside the disclosure
-    helper and the two burst-only places (the Burst card's disclosure, the
-    tickets sheet, which lists burst tickets alone) sits behind a test of the
-    stage the page already knows."""
-    code = _js_code(APP)
-    guarded = [
-        "if (burst) wrap.appendChild(buyStopNote());",                                         # recorded ticket, order block
-        "if ([a, b].some((c) => c.stage === 'bursts' && c.status === 'ticket' && text((c.plan || {}).order_line))) wrap.appendChild(buyStopNote());",
-        "snap.status === 'ticket' && item.kind === 'burst' ? buyStopNote() : null",
-        "if (c.stage === 'bursts') nodes.push(buyStopNote());",
-        "if (c.stage === 'bursts') kids.push(buyStopNote());",
-        "if (rows.length) { sheet.appendChild(partFillNote()); sheet.appendChild(buyStopNote()); }",
-    ]
-    counts = [code.count(g) for g in guarded]
-    assert counts == [2, 1, 1, 1, 1, 1], dict(zip(guarded, counts))
-    # the callers hand the stage over, and the decision summary folds a burst's notes and keeps a coil's one note open
-    assert "kids.push(recordedTicket(plan, available, c.stage === 'bursts'));" in code
-    assert "kids.push(orderBlock(plan, hint, withheld, c.stage === 'bursts'));" in code
-    assert "appendChild(c.stage === 'bursts' ? brokerNotesFold() : partFillNote());" in code
-    # the setting-up action bar prints the part-fill note alone
-    bar = code[code.index("function actionArea(c)"):code.index("function disclosure(id, title, hint, kids)")]
-    assert "partFillNote('ss-action__broker')" in bar and "buyStopNote" not in bar and "brokerNotesFold" not in bar
 
 
 # --- the mail ------------------------------------------------------------------------

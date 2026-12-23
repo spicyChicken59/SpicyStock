@@ -1,5 +1,8 @@
 # Saved research continuity
 
+**Retired 23 December 2026.** The site no longer saves setups; this note is kept as
+the dated record of how it did. `docs/history/` is still maintained by the evening.
+
 This branch extends the existing Following store and detail sheet. It does not
 change strategy numbers, grades, model picks, scorecard denominators, credentials,
 or the fetched universe. Published data.json and picks.json remain untouched by
@@ -54,14 +57,8 @@ explicit unknown state; a local-persistence disclosure; and honest missing-chart
 and observation-coverage states. Existing v2.13.0 tokens/components are reused;
 no shared or vendored design assets were edited.
 
-Verification: `npm ci && npm run test:continuity` exercises actual DOM controls
-and store code offline. JSDOM is explicitly not a real browser or a layout test.
-The public archive it searches is frozen in
-`tests/fixtures/continuity/history-2026-10-01.json.gz` (the 1 October
-`docs/history/index.json` with the 11 September record's context and
-ATEC/VICR rows), because the live archive's 21-day window dropped those
-originals on 2 October and a check over the live copy failed with the date.
-`tests/test_history.py` exercises source hashes, coverage, bounds, revisions,
+Verification: the browser check that ran here went with My setups on 23 December
+2026. `tests/test_history.py` exercises source hashes, coverage, bounds, revisions,
 retention and unchanged provider/chart-reader call counts. Existing Playwright
 commands remain required for desktop, 390/320px, both themes, keyboard and focus.
 They were blocked during the original implementation session. For the PR #67

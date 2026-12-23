@@ -213,10 +213,6 @@ export async function checkPageChartKeyboard({ browser, base, open, check, eq, s
         await page.locator('#ss-reading-help').waitFor({ state: 'detached' });
         if (shotsDir) { await scroll.scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(shotsDir, `${tag}-left-viewport.png`) }); }
       }
-      // Save through the UI into this context only, preserving its frozen bars.
-      await page.locator('#detail [data-follow-action="add"]').click();
-      await page.waitForFunction(() => SCStock.follow.list().length === 1);
-      const savedBefore = await page.evaluate(() => JSON.stringify(SCStock.follow.list()));
       await page.locator('#detail [data-pin]').click();
       await page.locator('#pick-list .ss-pick[data-ticker="AMD"]').click();
       await page.locator('#detail [data-pin]').click();
@@ -229,12 +225,6 @@ export async function checkPageChartKeyboard({ browser, base, open, check, eq, s
       await page.waitForFunction(() => !document.getElementById('compare').open);
       eq('table Escape retains native comparison dismissal and focus return', await page.evaluate(() => document.activeElement.id), 'compare-open');
       eq('comparison leaves selected stock unchanged', await page.evaluate(() => location.hash), route);
-      await page.locator('#nav [data-view="setups"]').click();
-      await page.locator('#following [data-open-saved]').first().click();
-      await consumer('#saved .sc-chart--stock', `saved-${width}-${theme}`);
-      await page.keyboard.press('Escape');
-      await page.waitForFunction(() => !document.getElementById('saved').open);
-      check('keyboard inspection preserves the disposable saved snapshot', await page.evaluate(() => JSON.stringify(SCStock.follow.list())) === savedBefore);
       eq('shared chart consumers have no browser errors', [...errors], []);
     } finally { await context.close(); }
   }

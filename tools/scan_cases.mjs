@@ -24,7 +24,6 @@ export async function checkDeferredScan({ browser, base, data, open, check, eq, 
       await page.keyboard.press('Enter');
       await ready(page, data.bursts.length);
       eq(`${width}: native keyboard opening hydrates every row`, await countRows(page), data.bursts.length);
-      eq(`${width}: every recorded criterion has evidence`, await page.locator('#scan .ss-signal-detail').count(), data.bursts.reduce((n, b) => n + b.quality.checks.length, 0));
       eq(`${width}: opening uses the record already loaded`, recordRequests, []);
       eq(`${width}: hydration leaves publication unchanged`, await page.evaluate(() => JSON.stringify(SCStock.data)), original);
       await page.waitForFunction(() => !!document.querySelector('#scan [data-sc-matrix-controls] button'));
@@ -48,17 +47,12 @@ export async function checkDeferredScan({ browser, base, data, open, check, eq, 
       check(`${width}: hydrated score sort is ascending`, ascending.every((n, i) => i === 0 || ascending[i - 1] <= n), ascending.join(','));
       eq(`${width}: sort announces direction`, await sort.locator('..').getAttribute('aria-sort'), 'ascending');
       const ticker = data.bursts[0].ticker;
-      const evidence = page.locator(`#burst-${ticker} .ss-signal-detail`).first();
-      await evidence.locator('summary').focus(); await page.keyboard.press('Enter');
-      eq(`${width}: evidence opens with keyboard`, await evidence.evaluate(node => node.open), true);
-      check(`${width}: opened evidence prints recorded observation and rule`, (await evidence.textContent()).includes('Observed:') && (await evidence.textContent()).includes('Recorded rule:'));
       await page.evaluate(() => { window.__scanTable = document.getElementById('scan-table'); });
       await page.locator('#scan-summary').click();
       await page.locator('#scan-summary').click();
       await ready(page, data.bursts.length);
       eq(`${width}: reopen keeps the same table`, await page.evaluate(() => window.__scanTable === document.getElementById('scan-table')), true);
       eq(`${width}: reopen preserves sort`, await scores(page), ascending);
-      eq(`${width}: reopen preserves expanded evidence`, await evidence.evaluate(node => node.open), true);
       eq(`${width}: reopen does not duplicate controls`, await page.locator('#scan [data-sc-matrix-controls]').count(), 1);
       if (shotsDir) {
         await mkdir(shotsDir, { recursive: true });
@@ -70,25 +64,20 @@ export async function checkDeferredScan({ browser, base, data, open, check, eq, 
       const revision = structuredClone(data);
       revision.bursts = [structuredClone(data.bursts[0])];
       revision.bursts[0].ticker = 'NEWSCAN';
-      revision.bursts[0].quality.checks[0].display = 'revision-only observation';
       revision.trades = [];
-      revision.closest_miss = { sentence: 'The current revision is the closest miss.' };
       await render(page, revision);
       eq(`${width}: closed refresh discards previous rows`, await countRows(page), 0);
       eq(`${width}: refresh does not open the disclosure`, await page.locator('#scan').evaluate(node => node.open), false);
       await page.locator('#scan-summary').click(); await ready(page, 1);
       eq(`${width}: next open uses current symbols`, await page.locator('#scan-table tbody tr').evaluateAll(rows => rows.map(row => row.dataset.ticker)), ['NEWSCAN']);
-      check(`${width}: next open uses current evidence`, (await page.locator('#scan-table').textContent()).includes('revision-only observation'));
       eq(`${width}: no old rows remain after refresh`, await page.locator(`#burst-${ticker}`).count(), 0);
       const sameObject = await page.evaluate(() => {
         const record = SCStock.data;
         record.bursts[0].ticker = 'SAMEOBJECT';
-        record.bursts[0].quality.checks[0].display = 'same-object observation';
         SCStock.render(record, new Date('2026-09-10T22:31:00Z'));
         return Array.from(document.querySelectorAll('#scan-table tbody tr')).map(row => row.dataset.ticker);
       });
       eq(`${width}: open refresh synchronously rebuilds even the same record object`, sameObject, ['SAMEOBJECT']);
-      check(`${width}: same-object refresh uses new evidence`, (await page.locator('#scan-table').textContent()).includes('same-object observation'));
       await page.locator('#scan-summary').click();
       // Toggle is queued: the latest render must win before that event arrives.
       await page.evaluate(record => {
@@ -118,9 +107,6 @@ export async function checkDeferredScan({ browser, base, data, open, check, eq, 
         eq(`${hash}: stock deep link keeps scan deferred`, await countRows(page), 0);
         eq(`${hash}: stock deep link opens requested detail`, await page.locator('#detail-h2').textContent(), data.bursts[0].ticker);
       }
-      if (hash === '#closest-miss') check('legacy closest miss is revealed and scrolled into view', await page.locator('#closest-miss').evaluate(node => {
-        const box = node.getBoundingClientRect(); return box.height > 0 && box.top >= -1 && box.top < innerHeight;
-      }));
       eq(`${hash}: legacy browser errors`, errors, []);
     } finally { await context.close(); }
   }

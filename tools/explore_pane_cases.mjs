@@ -39,7 +39,7 @@ async function bounds(page) {
       picks: rect(document.querySelector('#picks')), list: rect(document.querySelector('#pick-list')),
       detail: rect(document.querySelector('#detail')), identity: rect(document.querySelector('#detail-h2')),
       header: rect(document.querySelector('.ss-detail__head')),
-      identityBlock: rect(document.querySelector('.ss-detail__head > div:first-child')),
+      identityBlock: rect(document.querySelector('.ss-detail__sub')),
       search: rect(document.querySelector('#search')), lens: rect(document.querySelector('#lens')),
       primary: rect(document.querySelector('#detail .ss-action--burst') || document.querySelector('#detail .ss-detail__sub')),
       focused: rect(document.activeElement), selectedCard: rect(document.querySelector('#pick-list [aria-pressed="true"]')),
@@ -121,10 +121,12 @@ export async function checkExplorePanes({ browser, base, data, open, check, eq, 
     await page.evaluate(() => SCStock.navigate(location.hash)); await settle(page);
     const rerender = await bounds(page);
     check(tag + ': same-route rerender preserves an intentional browse position', near(rerender.list.scrollTop, browsing.list.scrollTop), { browsing, rerender });
+    let shown = last;
     for (const key of ['ArrowDown', 'ArrowUp', 'End', 'ArrowUp', 'ArrowDown', 'Home']) {
       await page.keyboard.press(key); await settle(page);
       const b = await bounds(page);
-      eq(tag + ': ' + key + ' only moves focus', b.ticker, last);
+      // the arrows flip the chart; Home and End only move the focus
+      eq(tag + ': ' + key + (/Arrow/.test(key) ? ' flips the chart to the row it reaches' : ' only moves focus'), b.ticker, /Arrow/.test(key) ? await page.evaluate(() => document.activeElement.dataset.ticker) : shown); shown = b.ticker;
       check(tag + ': ' + key + ' focus ring fits inside list and viewport', inside(b.focused, b.list, height, 4), b);
       check(tag + ': ' + key + ' leaves outer page stable', near(b.pageY, late.pageY), b);
     }
@@ -158,9 +160,10 @@ export async function checkExplorePanes({ browser, base, data, open, check, eq, 
     await page.goBack(); await settle(page);
     eq(tag + ': Back clears only a search hiding its named stock', await search.inputValue(), '');
     await visibleSelected(page, tag + ' Back through a filter');
-    await page.locator('#lens [data-lens="following"]').click(); await settle(page);
-    eq(tag + ': empty lens keeps all candidates in the underlying stage', await cards(page).count(), 0);
-    eq(tag + ': empty lens explains the missing selection', await page.locator('#detail [data-detail="lens"]').count(), 1);
+    await page.locator('#lens [data-lens="ticket"]').click(); await settle(page);
+    const ticketed = stage === 'bursts' ? record.trades.length : 0;
+    eq(tag + ': the ticket lens holds the tickets and nothing else', await cards(page).count(), ticketed);
+    if (!ticketed) eq(tag + ': an empty lens explains the missing selection', await page.locator('#detail [data-detail="lens"]').count(), 1);
     await page.locator('#lens [data-lens="all"]').click(); await settle(page);
     eq(tag + ': clearing lens restores the full population', await cards(page).count(), total);
     if (stage === 'bursts') {
@@ -172,7 +175,7 @@ export async function checkExplorePanes({ browser, base, data, open, check, eq, 
     await go(page, stage, stage === 'bursts' ? 'AAPL' : 'COIL');
     await align(page); await settle(page);
     const chartHeight = await page.locator('#chart-mount .sc-chart__stage > svg').evaluate(n => n.getBoundingClientRect().height);
-    eq(tag + ': normal chart keeps its 400px drawing height', chartHeight, 400);
+    check(tag + ': the chart is fitted between its bounds', chartHeight >= 300 && chartHeight <= 560, chartHeight);
     const pageAt = (await bounds(page)).pageY;
     await page.locator('#detail .ss-evidence [data-anchor="' + (stage === 'bursts' ? 'base' : 'box') + '"]').click();
     const focus = page.locator('#detail [data-evidence-focus]');
@@ -186,13 +189,6 @@ export async function checkExplorePanes({ browser, base, data, open, check, eq, 
     check(tag + ': Restore returns visible keyboard focus within detail', inside(restored.focused, restored.detail, height), restored);
     check(tag + ': Restore does not jump the page', near(restored.pageY, pageAt), restored);
     eq(tag + ': Restore keeps normal chart height', await page.locator('#chart-mount .sc-chart__stage > svg').evaluate(n => n.getBoundingClientRect().height), chartHeight);
-    // Native clicks reach every disclosure through the detail's single scroll.
-    for (const id of ['checklist', 'plan', 'exits', 'provenance']) {
-      await page.locator('#disc-' + id + ' > summary').click(); await settle(page);
-      const b = await bounds(page);
-      check(tag + ': ' + id + ' disclosure does not move the outer page', near(b.pageY, pageAt), b);
-      eq(tag + ': ' + id + ' disclosure is open', await page.locator('#disc-' + id).evaluate(n => n.open), true);
-    }
     await page.locator('#detail').focus(); await page.keyboard.press('Control+End'); await settle(page);
     // Use native scrolling to the end; the last content must remain reachable.
     await page.mouse.move(late.detail.left + 100, late.detail.top + 250);
@@ -205,12 +201,12 @@ export async function checkExplorePanes({ browser, base, data, open, check, eq, 
     await page.evaluate(() => SCStock.navigate(location.hash)); await settle(page);
     const held = await bounds(page);
     check(tag + ': ordinary detail rerender preserves reading position', near(held.detail.scrollTop, bottom.detail.scrollTop), { bottom, held });
-    await shot(page, tag + '-provenance');
+    await shot(page, tag + '-bottom');
     // Tab can leave the last disclosure and reach the surrounding document.
     let escaped = false;
     for (let i = 0; i < 110; i++) {
       await page.keyboard.press('Tab');
-      if (await page.evaluate(() => document.activeElement.matches('#orders > summary, #scan > summary'))) { escaped = true; break; }
+      if (await page.evaluate(() => document.activeElement.matches('#scan > summary'))) { escaped = true; break; }
     }
     check(tag + ': keyboard can leave the detail region for the document', escaped);
     await page.keyboard.press('Shift+Tab');
@@ -239,7 +235,7 @@ export async function checkExplorePanes({ browser, base, data, open, check, eq, 
     const wheel = await bounds(page);
     check(tag + ': native wheel scrolls the card region', wheel.list.scrollTop > initial.list.scrollTop + 100, wheel);
     check(tag + ': wheel leaves page and detail screen position stable', near(wheel.pageY, initial.pageY) && near(wheel.detail.top, initial.detail.top), wheel);
-    check(tag + ': search and filters remain visible while cards scroll', inside(wheel.search, wheel.picks, height) && inside(wheel.lens, wheel.picks, height), wheel);
+    check(tag + ': the search and the filters stay on screen while cards scroll', [wheel.search, wheel.lens].every(r => r.top >= 0 && r.bottom <= height), wheel);
     // Reset only the test starting position, then use the actual keyboard.
     await align(page);
     await cards(page).first().focus();

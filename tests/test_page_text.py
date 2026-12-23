@@ -1,11 +1,10 @@
 """Words the page prints that restate a rule of the modules, held to the modules.
 
 `docs/app.js` prints a veto as the checklist measured it, mirrors the event
-registry's interval rule for a listed row that carries no plan, names whose
-rule each exit is, reads the five regime rules off a record's own inputs and
-names the one-minute bars that place a first-day fill. Each of those is a
+registry's interval rule for a listed row that carries no plan, and
+reads the five regime rules off a record's own inputs. Each of those is a
 copy of something `src/` owns; this file holds the copies, and the browser
-suite (`tools/page_text_cases.mjs`) holds what is rendered."""
+suite (`tools/market_cases.mjs`) holds what is rendered."""
 import importlib.util
 import json
 import re
@@ -141,19 +140,6 @@ def test_the_page_composes_the_reason_in_classify_s_words():
 
 
 # ---------------------------------------------------------------- the exits and the regime
-def test_the_page_has_words_for_every_source_mark_an_exit_rule_carries():
-    block = re.search(r"const EXIT_SOURCES = \{(.*?)\};", PAGE).group(1)
-    marks = set(re.findall(r"(\w): '", block))
-    assert {rule["source"] for rule in plan.EXIT_RULES} <= marks
-    by_rule = re.search(r"const EXIT_SOURCE_BY_RULE = \{(.*?)\};", PAGE).group(1)
-    named = re.findall(r"(\w+): '", by_rule)
-    rules = {rule["key"]: rule for rule in plan.EXIT_RULES}
-    assert named == ["no_breakeven"] and rules["no_breakeven"]["source"] == "T"
-    # the one exit that is a third party's test of ANOTHER setup says so itself
-    assert "EP9M" in rules["no_breakeven"]["rule"]
-    assert "a third party’s test of another setup, not measured on bursts" in by_rule
-
-
 def test_the_page_reads_the_five_regime_rules_off_fields_the_run_writes():
     regime = FULL["breadth"]["regime"]
     listed = re.findall(r"\['(red|yellow)', '(\w+)', ", PAGE)
@@ -173,15 +159,9 @@ def test_the_page_reads_the_five_regime_rules_off_fields_the_run_writes():
     assert {n["key"] for n in FULL["breadth"]["notes"]} >= set(scaled)
 
 
-def test_the_record_archives_the_minute_bar_rule_the_record_view_names():
+def test_the_record_archives_the_minute_bar_rule():
     assert FULL["rules"]["record"]["intraday_fill"] == intraday.POLICY == record.RULES["record.intraday_fill"]
     assert FULL["rules"]["intraday"]["window_minutes"] == plan.ENTRY_WINDOW_MINUTES
-    # the Record view's two sentences each read the archived rule: the replay-prices line and the model-plans hint
-    words = re.search(r"function minuteBarWords\(data\) \{(.*?)\n  \}", PAGE, re.S).group(1)
-    assert "(rules.record || {}).intraday_fill" in words and "(rules.intraday || {}).window_minutes" in words
-    assert "if (!policy) return '';" in words
-    hint = re.search(r"if \(hint\) hint\.textContent = (.*?);\n", PAGE).group(1)
-    assert "text((rules.record || {}).intraday_fill) ? ', and from retained one-minute bars where a first day needs them,' : ''" in hint
 
 
 # ---------------------------------------------------------------- the brief's links
@@ -198,4 +178,4 @@ def test_the_footer_links_the_brief_at_run_time_and_the_shell_names_neither_file
 
 def test_the_method_view_links_the_rule_sheet_beside_the_method_links():
     assert "const RULE_SHEET_URL = 'https://github.com/' + REPO + '/blob/main/knowledge/rules.md';" in PAGE
-    assert "'Every rule the run applies, in order (knowledge/rules.md)'" in PAGE
+    assert "[RULE_SHEET_URL, 'Every rule in order']" in PAGE

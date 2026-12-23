@@ -1,6 +1,6 @@
-/* The site's own shell (docs/index.html): what it added for DeepVue, and what
-   it retired. Everything it shares with docs/desk.html is held by the other
-   suites, most of which open it. */
+/* The page as a visitor gets it: the committed publication in every view, the
+   morning go or cancel, the copy buttons, the front page on one screen, and
+   the known-deal rule. */
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -48,7 +48,7 @@ export async function checkSite({ browser, base, check, eq, shotsDir }) {
   const live = await json('docs/reader.json');
   for (const [width, theme] of [[1280, 'dark'], [390, 'light'], [320, 'dark']]) {
     const o = await open({ width, theme }), { page } = o, at = `live ${width} ${theme}`;
-    eq(`${at}: the views`, await page.locator('#nav a').allInnerTexts(), ['Latest scan', 'Record', 'Market', 'Method']);
+    eq(`${at}: the views`, await page.locator('#nav a').allInnerTexts(), ['Scan', 'Market', 'Research', 'Method']);
     for (const view of ['explore', 'record', 'market', 'method']) {
       await page.evaluate((v) => { location.hash = '#/' + v; }, view);
       await page.waitForFunction((v) => document.documentElement.dataset.ssView === v && !document.getElementById('view-' + v).hidden, view);
@@ -57,16 +57,10 @@ export async function checkSite({ browser, base, check, eq, shotsDir }) {
       check(`${at}: ${view} does not scroll sideways`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       if (shotsDir) await page.screenshot({ path: path.join(shotsDir, `site-${view}-${width}-${theme}.png`) });
     }
-    check(`${at}: Record keeps the replay, the backtest and the experiment`, await page.locator('#record-card').count() === 1 && await page.locator('#historical-evidence').count() === 1 && await page.locator('#research-journal [data-research-outcomes]').count() === 1);
+    check(`${at}: Research keeps the replay and the backtest`, await page.locator('#historical-evidence .ss-find__stage svg, #historical-evidence svg').count() > 0);
     check(`${at}: Method keeps the walkthrough`, await page.locator('#walkthrough-mount svg').count() > 0);
-    check(`${at}: the older shell is not linked in a browser that saved nothing`, await page.locator('#desk-link').isHidden());
     eq(`${at}: no console error or warning`, o.errors.filter((e) => !/Failed to load resource/.test(e)), []);
     if (width === 1280) {
-      await page.evaluate(() => { location.hash = '#/record'; });
-      await page.locator('#research-journal summary').first().click();
-      await page.waitForFunction(() => document.querySelector('#research-journal [data-outcome-body]').childElementCount > 0, null, { timeout: 20000 });
-      const journal = await page.locator('#research-journal').innerText();
-      check(`${at}: the experiment's journal opens and offers no trade report`, /2026-/.test(journal) && !(await page.locator('[data-outcome-report]').count()));
       const want = live.data.watchlist.top.concat(live.data.watchlist.also_quiet || []).map((x) => x.ticker);
       await page.evaluate(() => { location.hash = '#/explore/setting-up'; });
       await page.waitForFunction(() => document.querySelector('#stages [data-stage="setting-up"][aria-pressed="true"]'));
@@ -86,10 +80,9 @@ export async function checkSite({ browser, base, check, eq, shotsDir }) {
   const pending = { status: 'pending', tickets: [row('burst', burst, 'cancel', ['morning_check_pending']), row('anticipation', coil, 'cancel', ['morning_check_pending'])] };
   {
     const o = await open({ record: full, orders: pending, now: EVENING, hash: '#/explore/bursts/' + burst }), { page } = o;
-    check('evening: a ticket waits for its check', await settled(page, 'pending'));
-    eq('evening: only the ticket carries it', await decisions(page), [[burst, 'pending', '']]);
-    check('evening: the market card names what is waiting', new RegExp(`check pending ${burst}, ${coil}`).test(await say(page, '[data-fact="morning"]')), await say(page, '[data-fact="morning"]'));
-    eq('evening: a pending check withdraws nothing', await page.locator('#detail .ss-action').getAttribute('data-ticket'), 'order');
+    await page.waitForFunction(() => document.querySelector('#detail [data-level="morning"]'), null, { timeout: 8000 });
+    check('evening: the ticket waits for its check, on its own prices', /not checked yet|pending/i.test(await say(page, '#detail [data-level="morning"]')), await say(page, '#detail [data-level="morning"]'));
+    eq('evening: no row repeats it', await decisions(page), []);
     const list = await page.locator('#pick-list .ss-pick').evaluateAll((els) => els.map((e) => e.dataset.ticker));
     const other = await page.evaluate(() => SCStock.model.stages['setting-up'].map((c) => c.ticker));
     await page.locator('[data-copy-tickers="bursts"]').click();
@@ -105,14 +98,9 @@ export async function checkSite({ browser, base, check, eq, shotsDir }) {
     await page.locator('#market-refresh button').first().click();
     check('morning: the button brings the decision in', await settled(page, 'cancel'));
     eq('morning: the cancel says why', await decisions(page), [[burst, 'cancel', 'opened over the limit, halted']]);
-    eq('morning: a cancel withdraws the order', await page.locator('#detail .ss-action').getAttribute('data-ticket'), 'blocked');
-    eq('morning: and prints the reason', await say(page, '#detail [data-no-entry-reason]'), 'The morning check cancelled this ticket: opened over the limit, halted.');
-    check('morning: no control copies a cancelled order', !(await page.locator('#detail [data-copy]').count()));
     check('morning: the card counts both, in Chicago time', /1 go · 1 cancel go COIL · cancel AAPL · 8:22 AM CT/.test(await say(page, '[data-fact="morning"]')), await say(page, '[data-fact="morning"]'));
-    check('morning: the next action leads with it', (await say(page, '#next-p')).startsWith(`Morning check: go ${coil} · cancel ${burst} · 8:22 AM CT. `), await say(page, '#next-p'));
     await page.evaluate((t) => { location.hash = '#/explore/setting-up/' + t; }, coil);
     check('morning: a go is said on its own stock', await settled(page, 'go'));
-    eq('morning: a go keeps the order as published', await page.locator('#detail .ss-action').getAttribute('data-ticket'), 'order');
     eq('full night: no console error or warning', o.errors, []);
     await o.close();
   }
@@ -123,8 +111,8 @@ export async function checkSite({ browser, base, check, eq, shotsDir }) {
     ['a same-name ticket of the other kind', { status: 'checked', tickets: [row('anticipation', burst, 'go')] }, 'none'],
     ['no file at all', null, 'pending']]) {
     const o = await open({ record: full, orders, now: OPEN, hash: '#/explore/bursts/' + burst });
-    await settled(o.page, word); await o.page.waitForTimeout(150);
-    eq(`${name} is never a go`, await decisions(o.page), [[burst, word, '']]);
+    if (word === 'pending') await o.page.waitForTimeout(500); else await settled(o.page, word);
+    eq(`${name} is never a go`, await decisions(o.page), word === 'pending' ? [] : [[burst, word, '']]);
     await o.close();
   }
 
@@ -152,16 +140,12 @@ export async function checkSite({ browser, base, check, eq, shotsDir }) {
       eq(`${at}: the light's numbers are the record's`, await page.locator('#light-numbers dd').allInnerTexts(),
         [String(night.breadth.up4), String(night.breadth.down4), night.breadth.ratio_5d.toFixed(2), night.breadth.ratio_10d.toFixed(2), String(night.breadth.up50_month), night.breadth.pct_above_40ma.toFixed(1) + '%']);
       eq(`${at}: a stock without a plan shows the brief's levels`, [await level(page, 'trigger'), await level(page, 'limit'), await level(page, 'stop')], ['$101.11', '$103.22', '$99.33 3.77%']);
-      check(`${at}: and says they are not an order`, /No ticket|withheld/i.test(await say(page, '#detail .ss-levels__why')) && /not an order/.test(await say(page, '#detail .ss-levels__why')) && !(await page.locator('#detail [data-copy]').count()));
+      check(`${at}: and says they are not an order`, /No ticket: these are the scan’s own levels/.test(await say(page, '#detail .ss-levels__why')));
       if (width === 1389) {
         await page.evaluate((t) => { location.hash = '#/explore/bursts/' + t; }, burst);
-        await page.locator('#detail [data-to-order]').waitFor();
+        await page.waitForFunction((t) => document.getElementById('detail-h2').textContent === t, burst);
         const plan = night.bursts.find((b) => b.ticker === burst).plan;
-        eq(`${at}: a ticket's prices and size are its plan's`, [await level(page, 'trigger'), await level(page, 'limit'), await level(page, 'size')], ['$' + plan.entry_ref.toFixed(2), '$' + plan.limit.toFixed(2), plan.shares + ' sh']);
-        check(`${at}: a ticket's chart is on the first screen, its order under it`, await page.evaluate(() => { const y = (q) => document.querySelector(q).getBoundingClientRect(); return y('#chart-mount svg').bottom <= innerHeight + 24 && y('#detail .ss-action').top >= y('#chart-mount svg').bottom; }));
-        await page.locator('#detail [data-to-order]').click();
-        check(`${at}: See the order goes to its copy control`, await page.evaluate(() => document.activeElement.closest('.ss-action') !== null));
-        await page.waitForFunction(() => { const a = document.querySelector('#detail .ss-action').getBoundingClientRect(); return a.top >= 0 && a.bottom <= innerHeight; }, null, { timeout: 5000 });
+        eq(`${at}: a ticket's prices are its plan's`, [await level(page, 'trigger'), await level(page, 'limit')], ['$' + plan.entry_ref.toFixed(2), '$' + plan.limit.toFixed(2)]);
         await page.evaluate((t) => { location.hash = '#/explore/bursts/' + t; }, noPlan.ticker);
         await page.waitForFunction((t) => document.getElementById('detail-h2').textContent === t, noPlan.ticker);
         await page.locator('#pick-list .ss-pick[aria-pressed="true"]').focus();
@@ -194,23 +178,9 @@ export async function checkSite({ browser, base, check, eq, shotsDir }) {
     await phone.close();
   }
 
-  /* what the retired parts leave behind */
-  console.log('-- site: retired routes and saved work');
+  /* what a returning visitor's browser still holds */
+  console.log('-- site: a returning browser');
   {
-    const o = await open({ hash: '#/setups' });
-    await o.page.waitForURL('**/docs/desk.html#/setups');
-    await o.page.waitForFunction(() => !document.getElementById('view-setups').hidden);
-    check('an old My setups bookmark opens the page that has it', true);
-    // only the site reads the morning file, and only once a record has loaded
-    const asked = []; o.page.on('request', (r) => asked.push(new URL(r.url()).pathname));
-    await o.page.goto(o.page.url().replace('desk.html', 'index.html'));
-    await o.page.waitForURL('**/docs/desk.html#/setups');
-    await o.page.waitForFunction(() => document.documentElement.hasAttribute('data-ss-rendered'));
-    eq('and jumps before downloading the record for a page nobody sees', asked.filter((p) => p.endsWith('/orders-morning.json')).length, 0);
-    await o.close();
-    const saved = await open({ storage: { 'spicystock:handoff:v1': JSON.stringify({ version: 4, items: [{}] }) } });
-    eq('a browser with saved work is shown the way to it', [await saved.page.locator('#desk-link').isVisible(), await saved.page.locator('#desk-link').getAttribute('href')], [true, 'desk.html#/setups']);
-    await saved.close();
     const lens = await open({ storage: { 'spicystock:lens:v1': JSON.stringify({ bursts: 'following', 'setting-up': 'following' }) } });
     check('a remembered saved-only filter falls back to a list with stocks', await lens.page.locator('#pick-list .ss-pick').count() > 0 && !(await lens.page.locator('[data-lens="following"]').count()));
     await lens.close();

@@ -66,7 +66,7 @@ and says that it did.
 | Before the open, by about 8:00 AM | Your three Fidelity screens for each account that may trade: **Positions**; **Balances** with "Settled cash" and "Cash available to trade"; **Activity & Orders**. Paste the text, send screenshots, or export a file. Never a password or a code. |
 | 8:30 to 9:00 AM, if you are entering an order | The bid, the ask and the last price from Fidelity; Fidelity's preview screen; then what happened: accepted, refused (the exact message), filled, part filled. |
 | When anything fills, and at each close while you hold a position | The fill or the order as Activity & Orders shows it, and the day's high and low if the bot cannot look them up. |
-| Once a week | A fresh Activity & Orders view for the week and, if you record trades on the page, the file from its "Download private backup" button. |
+| Once a week | A fresh Activity & Orders view for the week. |
 
 ## The first three things to do with it
 

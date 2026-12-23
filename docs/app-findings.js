@@ -854,8 +854,8 @@
     sec.appendChild(el('p', { text: 'The nightly decision replayed session by session, ' + words(L.evaluated.from) + ' to ' + words(L.evaluated.through) + '. The light said ' + verdictCount(v) + (green ? '.' : ', never green.') }));
     // the account and the rules the pasted summary was run under, from the file's own fields:
     // a published record is sized and ruled by what IT archives, which this module never reads
-    const account = (el('p', { 'class': 'sc-note', 'data-find': 'backtest-account', text: 'Sized at the summary’s own account of $' + num(L.account.equity) + ' at ' + plain(L.account.risk_pct) +
-      '% risk a ticket, under rules ' + L.rules_version + ', burst tickets only. That account and those rules are the summary’s; a published record is sized and ruled by what it archives, which need not be these.' }));
+    const account = el('p', { 'class': 'sc-note', 'data-find': 'backtest-account', text: 'Sized at the summary’s own account of $' + num(L.account.equity) + ' at ' + plain(L.account.risk_pct) +
+      '% risk a ticket, under rules ' + L.rules_version + ', burst tickets only. That account and those rules are the summary’s; a published record is sized and ruled by what it archives, which need not be these.' });
     const strip = el('dl', { 'class': 'sc-stat-strip sc-stat-strip--4 sc-stat-strip--instrument ss-find__stats', 'data-find': 'backtest-strip' }, [
       stat(el, 'sessions', num(L.evaluated.count), short(L.evaluated.from) + ' to ' + short(L.evaluated.through)),
       stat(el, 'yellow nights', num(v.yellow || 0), num(v.red || 0) + ' red · ' + num(green) + ' green'),
@@ -883,10 +883,10 @@
     SC.tableTwin(scroll, { caption: 'The backtest’s two blocks over ' + plural(L.evaluated.count, 'session') + ', the gate removed being a counterfactual and not a policy, and the exact-lookback pass over ' +
       plural(X.evaluated.count, 'session') + ' from ' + short(X.evaluated.from) + ', as pasted', head, rows, details: false });
     sec.appendChild(scroll);
-    const source = (el('p', { 'class': 'sc-hint', 'data-find': 'backtest-source', text: '“Gate removed” is the counterfactual block, not a policy; the last two rows are the exact-lookback pass from ' +
+    const source = el('p', { 'class': 'sc-hint', 'data-find': 'backtest-source', text: '“Gate removed” is the counterfactual block, not a policy; the last two rows are the exact-lookback pass from ' +
       short(X.evaluated.from) + '. Rates print only where the pasted summary read them (' + plain(prod.settled.min_read) +
       ' settled or more); a dash is a number the summary did not carry. Two summaries, SHA-256 ' + L.source.sha256.slice(0, 12) + ' and ' + X.source.sha256.slice(0, 12) +
-      ', parsed by the backtest tool’s own grammar; the per-ticket files stay on the owner’s machine.' }));
+      ', parsed by the backtest tool’s own grammar; the per-ticket files stay on the owner’s machine.' });
     const lim = el('details', { 'class': 'sc-disclosure', 'data-find': 'backtest-limits' }, [el('summary', { text: 'What this backtest does not show' }), account, source,
       el('ul', { 'class': 'ss-find__reading' }, L.limitations.map((t) => el('li', { text: t })))]);
     sec.appendChild(lim);

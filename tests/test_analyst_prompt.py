@@ -511,8 +511,9 @@ def repository() -> str:
 
 
 def morning_endpoint() -> str:
-    page = (ROOT / "docs" / "index.html").read_text()
-    return re.search(r'<meta name="spicystock-morning-endpoint" content="([^"]*)">', page).group(1)
+    """The host's address, as its own runbook gives it."""
+    runbook = (ROOT / "docs" / "operations" / "morning-railway.md").read_text()
+    return re.search(r"https://[\w.-]+\.up\.railway\.app", runbook).group(0) + "/morning.json"
 
 
 def urls(text: str) -> list[str]:
@@ -729,12 +730,11 @@ OWNER_NAMES = re.compile(r"\b(?:Mo|Tahir)\b")
 def model_dollars() -> set[float]:
     """Every dollar figure the files may print outside a labelled synthetic
     example: a constant's, or the model account's (the plan's default, the
-    page's dated references and the evening workflow's, with the budgets and
+    earlier records' and the evening workflow's, with the budgets and
     the cap that follow from them)."""
-    desk = (ROOT / "docs" / "app-morning.js").read_text()
     workflow = (ROOT / ".github" / "workflows" / "evening.yml").read_text()
     accounts = {plan.DEFAULT_EQUITY, float(re.search(r"ACCOUNT_EQUITY: '(\d+)'", workflow).group(1))}
-    accounts.update(float(found) for found in re.findall(r"since: (?:null|'[\d-]+'), equity: (\d+)", desk))
+    accounts.add(2_000.0)  # the model account of every record before 4 November 2026
     assert len(accounts) >= 3, accounts
     current = max(accounts)
     full = current * plan.DEFAULT_RISK_PCT / 100

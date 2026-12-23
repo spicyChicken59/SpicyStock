@@ -25,9 +25,7 @@ import { checkPageChartKeyboard } from './chart_keyboard_cases.mjs';
 import { checkFindings } from './findings_cases.mjs';
 import { checkDeferredScan } from './scan_cases.mjs';
 import { checkServiceState } from './service_state_cases.mjs';
-import { checkEarnings } from './earnings_cases.mjs';
-import { checkAdmission } from './admission_cases.mjs';
-import { checkPageText } from './page_text_cases.mjs';
+import { checkMarket } from './market_cases.mjs';
 import { checkStrategyPage } from './strategy_page_cases.mjs';
 import { checkReaderTransport } from './reader_cases.mjs';
 import { checkPublicationRecovery } from './publication_recovery_cases.mjs';
@@ -56,7 +54,7 @@ const TRADE_GRADES = ['A+', 'A'];   // the grades the run gives an order (pipeli
 const args = process.argv.slice(2);
 const shotsDir = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : null;
 // --only <name[,name]> runs just those suites (variant names, or lens/compare/
-// evidence/map/reach/mobile/modes/refresh/volume/mapscale/states/walkthrough/findings/earnings/admission/page-text/strategy/site). It is for
+// evidence/map/reach/mobile/modes/refresh/volume/mapscale/states/walkthrough/findings/market/strategy/site). It is for
 // judging a mutant in a minute; CI and the milestone gate run everything.
 const only = args.includes('--only') ? String(args[args.indexOf('--only') + 1] || '').split(',').filter(Boolean) : null;
 const runs = (name) => !only || only.includes(name);
@@ -2167,12 +2165,9 @@ async function main() {
       if (runs('chart-keyboard')) await checkPageChartKeyboard({ browser, base, open, check, eq, shotsDir });
       if (runs('findings')) await checkFindings({ browser, base, data: full, open, check, eq, shotsDir });
       if (runs('service')) await checkServiceState({ browser, base, open, check, eq, shotsDir });
-      if (runs('earnings')) await checkEarnings({ browser, base, open, check, eq, shotsDir });
-      if (runs('admission')) await checkAdmission({ browser, base, open, check, eq, shotsDir });
       if (runs('site')) await checkSite({ browser, base, check, eq, shotsDir });
       if (runs('strategy')) await checkStrategyPage({ browser, base, check, eq, shotsDir });
-      // --only page-text:veto (or :method, :market, :detail, :deals, :record) runs one part of it
-      if (runs('page-text') || pageTextParts.length) await checkPageText({ browser, base, open, check, eq, shotsDir, parts: runs('page-text') ? null : pageTextParts });
+      if (runs('market')) await checkMarket({ browser, base, open, check, eq, shotsDir });
     };
     // both lanes finish before the browser closes; the first to throw is the error
     const settled = await Promise.allSettled([lane.run('A', laneA), lane.run('B', laneB)]);
