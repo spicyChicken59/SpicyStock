@@ -222,7 +222,7 @@ const lane = new AsyncLocalStorage();
 const shell = new AsyncLocalStorage();
 const ON_THE_DESK = new Set(['actionability', 'actionability-core', 'morning', 'status', 'review-selection', 'cashpreview', 'handoff', 'broker-time',
   'firsttrade', 'buystop', 'issuer', 'stop-research', 'research-outcomes', 'research-observations', 'decisioninspection', 'independentreports',
-  'privatebackup', 'journalreports', 'ownertrades', 'reader-transport', 'observations', 'morning-service-reader', 'reading', 'followed-plan',
+  'privatebackup', 'journalreports', 'ownertrades', 'reader-transport', 'observations', 'morning-service-reader', 'reading', 'followed-plan', 'scorecard',
   'publication-recovery', 'mobile', 'lens', 'following', 'through', 'refresh', 'ticket', 'inputs', 'focus', 'panes', 'chart-keyboard', 'historical',
   'wait-explanations', 'stock-finder', 'page-text']);
 const say = console.log.bind(console);
