@@ -716,8 +716,8 @@ def test_the_mail_names_the_day_two_line_only_when_it_is_not_the_limit():
 # Both read the committed docs/ for the page and its assets, which is their subject. The agent feed's own state on
 # main is not: the publisher builds and verifies the rest of the site over a feed problem (agent_files()), so a
 # feed problem on main must not turn every pull request red through these two. They collect it and hold the list.
-PAGE_ASSETS = ("index.html", "data.json", "picks.json", "feed.js", "feed.css",
-               "design-system/sc.css", "design-system/sc-theme.js")
+PAGE_ASSETS = ("index.html", "data.json", "picks.json", "feed.js", "feed.css", "app-chart.js",
+               "design-system/sc.css", "design-system/sc-theme.js", "design-system/sc-charts.js")
 #: the published records docs/feed.js reads
 FEED_RECORDS = ("reader.json", "data.json", "morning.json", "orders-morning.json", "brief.json")
 

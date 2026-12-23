@@ -7,11 +7,15 @@
      morning.json         the morning check: when it ran and what it read
      orders-morning.json  its go / cancel for each ticket
      brief.json           the scanner's levels for a burst without a ticket
-   The last three are used only when they name the record on screen. */
+     agent/sessions/<session>/bars.json   daily bars for the chart, asked for
+                          only when the record carries none for the stock picked
+   All but the first are used only when they name the record on screen.
+   app-chart.js draws the chart. */
 (() => {
   'use strict';
   const MIN_PRICE = 5;             // the feed's price floor, both burst views
   const TOP_GRADES = ['A+', 'A'];
+  const CHART_SESSIONS = 60;       // what bars.json carries for every stock
   const RELOAD_AFTER_MS = 10 * 60 * 1000;
   const $ = (id) => document.getElementById(id);
   const list = (v) => Array.isArray(v) ? v : [];
@@ -54,7 +58,7 @@
   let feed = null;                         // {record, sha, morning, orders, brief}
   let loadedAt = 0, loading = null;
   const wide = { bursts: false, tight: false };
-  let target = null;                       // a ticker named by an emailed or brief link
+  let picked = null;                       // {id, ticker}: the row whose chart is shown
 
   async function get(path) {
     const res = await fetch(path, { cache: 'no-cache' });
@@ -82,8 +86,10 @@
       const sha = next.sha || (next.morning && next.morning.publication.data_sha256);
       if (orders && sha && orders.data_sha256 === sha) next.orders = orders;
       if (brief && sameRun(run, brief.identity)) next.brief = brief;
+      const first = !feed;
       feed = next; loadedAt = Date.now();
-      render();
+      renderHealth(); renderBreadth(); renderTables();
+      if (first) { say(roomy.matches ? 'Pick a stock to see its chart; ↑ and ↓ flip through them.' : 'Tap a stock to open its chart.'); follow(); }
       document.documentElement.dataset.feed = 'ready';
     })().catch((e) => {
       // a failed refresh keeps the feed already on screen
@@ -172,9 +178,9 @@
     const p = plan || {}, d = derived || {};
     const trigger = isNum(p.entry_ref) ? p.entry_ref : isNum(p.trigger) ? p.trigger : isNum(d.trigger) ? d.trigger : null;
     if (p.stop_basis === 'max_stop' || d.withheld === 'no_room_above_the_trigger') return { trigger, noStop: true };
-    const stop = isNum(p.stop) ? p.stop : isNum(d.stop) ? d.stop : null, limit = isNum(p.limit) ? p.limit : d.limit;
+    const stop = isNum(p.stop) ? p.stop : isNum(d.stop) ? d.stop : null, limit = isNum(p.limit) ? p.limit : isNum(d.limit) ? d.limit : null;
     const pct = isNum(p.stop_pct) ? p.stop_pct : isNum(d.stop_pct_at_limit) ? d.stop_pct_at_limit : isNum(stop) && isNum(limit) ? (limit - stop) / limit * 100 : null;
-    return { trigger, stop, pct };
+    return { trigger, stop, limit, pct };
   }
   function flagsOf(stage, ticker) {
     const c = list((feed.record.candidate_checks || {}).rows).find((r) => r.stage === stage && r.ticker === ticker);
@@ -201,7 +207,7 @@
     return list(feed.record.bursts).filter((b) => b && b.ticker && ['burst', 'both'].includes(b.scan)).map((b) => {
       const l = levelsOf(b.plan, levels.get(b.ticker)), ticket = tickets.includes(b.ticker);
       return { ticker: b.ticker, close: b.close, grade: b.grade, setup: isNum(b.gain_pct) ? `${b.gain_pct > 0 ? '+' : ''}${b.gain_pct.toFixed(1)}%${isNum(b.volume_vs_prior) ? ` · ${b.volume_vs_prior.toFixed(1)}× vol` : ''}` : '',
-        ...l, ticket, kind: 'burst', name: b.name,
+        ...l, ticket, kind: 'burst', name: b.name, row: b,
         why: [...(ticket ? [] : burstReason(b, stages.get(b.ticker))), ...list(b.vetoes).map((v) => 'veto: ' + String(v).replaceAll('_', ' ')), l.noStop ? 'no stop fits inside 4%' : null, ...flagsOf('burst', b.ticker)] };
     });
   }
@@ -214,7 +220,7 @@
       const reason = ticket ? null : !top ? sentence(w.why || list(w.reasons_failed)[0]) : stage === 'geometry' && isNum(l.pct) ? `stop ${l.pct.toFixed(2)}% is past the 4% line`
         : stage === 'market' ? `${String((feed.record.funnel || {}).regime || '').toUpperCase()} light: no new longs` : sentence(plan.reason) || labels[stage] || 'no ticket recorded';
       return { ticker: w.ticker, grade: list(w.setups).join(' · ') || 'Tight', setup: [isNum(w.quiet_days) ? `${w.quiet_days} quiet days` : null, w.ttt ? 'TTT' : null].filter(Boolean).join(' · '),
-        ...l, ticket, kind: 'anticipation', name: w.name, top, why: [reason, ...flagsOf('anticipation', w.ticker)] };
+        ...l, ticket, kind: 'anticipation', name: w.name, row: w, top, why: [reason, ...flagsOf('anticipation', w.ticker)] };
     };
     return [...list(watch.top).map((w) => row(w, true)), ...list(watch.also_quiet).map((w) => row(w, false))].filter((r) => r.ticker);
   }
@@ -235,15 +241,16 @@
     return h('span', { class: 'fd-dim' }, (orders && CANCEL_ALL_WORDS[orders.cancel_all_reason]) || 'check pending');
   }
   const COLUMNS = ['Ticker', 'Grade / Setup', 'Trigger / Pivot', 'Stop %', 'Morning Status', 'Withheld / Flag Reason'];
-  function table(rows, label) {
+  function table(id, rows, label) {
     // roles are explicit because the phone layout turns the rows into grids
     const cell = (cls, ...kids) => h('td', { role: 'cell', class: cls }, kids);
     return h('table', { class: 'fd-table', role: 'table', 'aria-label': label },
       h('thead', { role: 'rowgroup' }, h('tr', { role: 'row' }, COLUMNS.map((c) => h('th', { role: 'columnheader', scope: 'col', title: c === 'Stop %' ? 'From the highest fill the plan allows down to its stop' : null }, c)))),
       h('tbody', { role: 'rowgroup' }, rows.map((r) => {
         const why = r.why.filter(Boolean);
-        return h('tr', { role: 'row', 'data-ticker': r.ticker, class: [r.ticket && 'is-ticket', r.ticker === target && 'is-target'].filter(Boolean).join(' ') || null },
-          h('th', { role: 'rowheader', scope: 'row', class: 'fd-ticker', title: r.name }, r.ticker),
+        // the button is the keyboard's way in; the whole row takes a click
+        return h('tr', { role: 'row', 'data-ticker': r.ticker, class: r.ticket ? 'is-ticket' : null, onclick: () => { if (!String(getSelection())) pick(id, r.ticker); } },
+          h('th', { role: 'rowheader', scope: 'row', class: 'fd-ticker', title: r.name }, h('button', { type: 'button', class: 'fd-pick', 'aria-pressed': 'false', 'aria-label': `${r.ticker} chart` }, r.ticker)),
           cell('fd-grade', h('strong', null, r.grade || '—'), sub(r.setup)),
           cell('fd-num fd-trigger', usd(r.trigger)),
           cell('fd-num fd-stop', r.noStop ? '>4%' : isNum(r.pct) ? r.pct.toFixed(2) + '%' : '—', isNum(r.stop) && !r.noStop ? sub(usd(r.stop)) : null),
@@ -260,7 +267,8 @@
     let ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* said below */ }
     box.remove(); return ok;
   }
-  const visible = {};                      // the tickers each table shows, which is what its button copies
+  const visible = { bursts: [], tight: [] };   // the tickers each table shows, which is what its button copies
+  const shownRows = { bursts: [], tight: [] };
   async function copy(button, tickers) {
     const unique = [...new Set(tickers)], text = unique.join(','), focused = document.activeElement === button;
     const ok = await copyText(text);
@@ -274,14 +282,14 @@
 
   function renderFeed(id, title, rows, views, footnote, empty) {
     const shown = views[wide[id] ? 1 : 0].rows;
-    visible[id] = shown.map((r) => r.ticker);
+    visible[id] = shown.map((r) => r.ticker); shownRows[id] = shown;
     const button = h('button', { type: 'button', class: 'sc-btn sc-btn--secondary sc-btn--sm', 'data-copy': id, disabled: !shown.length, onclick: (e) => copy(e.currentTarget, visible[id]) }, 'Copy Tickers');
     $(id).replaceChildren(
       h('div', { class: 'fd-feed__head' }, h('h2', null, title),
         h('div', { class: 'fd-views', role: 'group', 'aria-label': `${title}: which rows` }, views.map((v, i) => h('button', { type: 'button', 'data-view': i ? 'all' : 'top', 'aria-pressed': String(wide[id] === !!i),
           onclick: () => { wide[id] = !!i; renderTables(); $(id).querySelector(`[data-view="${i ? 'all' : 'top'}"]`).focus(); } }, `${v.label} (${v.rows.length})`))),
         button),
-      shown.length ? table(shown, title) : h('p', { class: 'fd-empty' }, empty),
+      shown.length ? table(id, shown, title) : h('p', { class: 'fd-empty' }, empty),
       footnote ? h('p', { class: 'fd-foot-note' }, footnote) : '');
     $(id).hidden = false;
   }
@@ -295,26 +303,125 @@
     const everything = visible.bursts.length + visible.tight.length;
     $('copy-all').disabled = !everything;
     $('feedbar').hidden = false;
+    settle();
+  }
+
+  /* ---------- chart ---------- */
+  // beside the tables where there is room, else opened under the row it belongs to
+  const roomy = matchMedia('(min-width: 1080px)');
+  const MODES = { setup: 'Setup', candles: 'Candles', line: 'Line' };
+  let panel, host = null, drawn = null, mode = 'setup';
+  const rowOf = (p) => [...$(p.id).querySelectorAll('tr[data-ticker]')].find((tr) => tr.dataset.ticker === p.ticker);
+
+  function pick(id, ticker) {
+    const again = picked && picked.id === id && picked.ticker === ticker;
+    const next = { id, ticker }, tr = rowOf(next), top = tr.getBoundingClientRect().top;
+    if (again && !roomy.matches) picked = null; else picked = next;
+    show();
+    // a chart closing above the tapped row must not move the row from under the finger
+    if (!roomy.matches) scrollBy(0, tr.getBoundingClientRect().top - top);
+  }
+  // after the tables are redrawn: keep the chart on its stock while that row is
+  // listed; a wide screen otherwise shows the first row's, a phone none
+  function settle() {
+    if (picked && !visible[picked.id].includes(picked.ticker)) picked = null;
+    const id = ['bursts', 'tight'].find((x) => visible[x].length);
+    if (!picked && roomy.matches && id) picked = { id, ticker: visible[id][0] };
+    show();
+  }
+  function show() {
+    const tr = picked && rowOf(picked), old = panel.closest('.fd-chartrow');
+    for (const el of document.querySelectorAll('tr[data-ticker]')) {
+      el.classList.toggle('is-picked', el === tr);
+      el.querySelector('.fd-pick').setAttribute('aria-pressed', String(el === tr));
+    }
+    if (tr && !roomy.matches) { if (panel.closest('tr')?.previousSibling !== tr) tr.after(h('tr', { class: 'fd-chartrow', role: 'row' }, h('td', { colspan: COLUMNS.length, role: 'cell' }, panel))); }
+    else if (panel.parentNode !== $('work')) $('work').append(panel);
+    if (old && !old.contains(panel)) old.remove();
+    panel.hidden = !tr;
+    if (!tr) { drop(); drawn = null; panel.replaceChildren(); return; }
+    if (!drawn || drawn.record !== feed.record || drawn.id !== picked.id || drawn.ticker !== picked.ticker) draw(shownRows[picked.id].find((r) => r.ticker === picked.ticker));
+  }
+  function drop() { if (host) host.dispose(); host = null; }
+
+  // the record's own bars where it carries them, else the agent feed's, which has every listed stock
+  async function barsOf(r) {
+    const own = list(r.row.series);
+    if (own.length) return own.slice(-CHART_SESSIONS);
+    const from = feed, session = from.record.run.session;
+    from.bars = from.bars || get(`agent/sessions/${session}/bars.json`).then((b) => {
+      if (b.session !== session || (from.sha && (b.source || {}).data_sha256 !== from.sha)) throw Error('bars.json is another record\'s');
+      return b;
+    }).catch((e) => { from.bars = null; throw e; });
+    const b = await from.bars, t = (b.tickers || {})[r.ticker];
+    if (!t) return [];
+    const dates = t.dates || b.axis.slice(-t.rows.length);
+    return t.rows.map(([o, hi, l, c, v], i) => ({ date: dates[i], o, h: hi, l, c, v })).slice(-CHART_SESSIONS);
+  }
+  function chartOptions(r, series) {
+    const q = r.row.quality || {}, burst = r.kind === 'burst', quiet = (burst ? q.base : r.row.box) || {}, plan = r.row.plan || {}, aim = plan.targets || {};
+    const on = (date) => series.findIndex((b) => b.date === date), check = (key) => list(q.checks).find((c) => c.key === key) || {};
+    const end = on(quiet.end), zone = isNum(r.trigger) && isNum(r.limit);
+    return { ticker: r.ticker, mode, height: roomy.matches ? 380 : 300, head: false, card: true, gutterLabels: true, targetRuler: true, futureSlots: 5, ma: [], volumeAvg: 20,
+      ariaLabel: `${r.ticker} daily chart, ${series.length} sessions. ${levelWords(r)}. Use the left and right arrow keys to step through the sessions.`,
+      box: end >= 0 ? { start: Math.max(0, on(quiet.start)), end, low: quiet.low, high: quiet.high, depthPct: quiet.depth_pct } : null,
+      burstIndex: burst ? on(feed.record.run.session) : null,
+      burstVolumeRatio: r.row.volume_vs_prior, rangeExpansion: check('range_expansion').value, upDays: burst ? (check('two_days').values || {}).up_run : 0,
+      breakdownIndexes: list(quiet.breakdown_dates).map(on).filter((i) => i >= 0),
+      trigger: r.trigger, stop: r.stop, entryLow: zone ? r.trigger : null, entryHigh: zone ? r.limit : null,
+      targetLow: r.ticket ? aim.low : null, targetHigh: r.ticket ? aim.high : null, targetRef: plan.planned_entry };
+  }
+  const levelWords = (r) => [isNum(r.trigger) ? 'Trigger ' + usd(r.trigger) : 'No levels published', isNum(r.limit) ? 'limit ' + usd(r.limit) : null,
+    r.noStop ? 'no stop fits inside 4%' : isNum(r.stop) ? 'stop ' + usd(r.stop) : null, r.ticket ? null : 'no ticket'].filter(Boolean).join(' · ');
+
+  async function draw(r) {
+    const mine = drawn = { record: feed.record, id: picked.id, ticker: r.ticker };
+    const body = h('div', { class: 'fd-chart__body' }, h('p', { class: 'fd-empty' }, 'Loading the chart…'));
+    const modes = h('div', { class: 'fd-views', role: 'group', 'aria-label': 'Chart view' }, Object.entries(MODES).map(([k, words]) =>
+      h('button', { type: 'button', 'data-mode': k, 'aria-pressed': String(k === mode), onclick: () => {
+        mode = k;
+        for (const b of modes.children) b.setAttribute('aria-pressed', String(b.dataset.mode === k));
+        if (host) host.update({ mode });
+      } }, words)));
+    drop();
+    panel.replaceChildren(
+      h('div', { class: 'fd-chart__head' }, h('h2', null, r.ticker), h('span', { class: 'fd-chart__name' }, r.name), modes), body,
+      h('p', { class: 'fd-foot-note', id: 'levels' }, levelWords(r)));
+    try {
+      const series = await barsOf(r);
+      if (drawn !== mine) return;
+      if (!series.length) { body.replaceChildren(h('p', { class: 'fd-empty' }, `No price bars were published for ${r.ticker}.`)); return; }
+      host = window.SCStock.chart(series, chartOptions(r, series));
+      body.replaceChildren(host); host.redraw();
+      panel.dataset.chart = r.ticker;
+    } catch (e) {
+      if (drawn !== mine) return;
+      drawn = null;
+      body.replaceChildren(h('p', { class: 'fd-empty' }, `The chart for ${r.ticker} did not load. `, h('button', { type: 'button', class: 'sc-btn sc-btn--secondary sc-btn--sm', onclick: show }, 'Retry')));
+    }
+  }
+  // up and down from a ticker flip through both tables
+  function flip(e) {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (!step || !e.target.classList.contains('fd-pick')) return;
+    const all = [...document.querySelectorAll('.fd-pick')], next = all[all.indexOf(e.target) + step];
+    if (!next) return;
+    e.preventDefault(); next.focus();
+    if (roomy.matches) next.click();
   }
 
   /* ---------- links from the mail and the brief: #/explore/<stage>/<TICKER> ---------- */
   function follow() {
     const m = /^#\/explore\/(bursts|setting-up)\/([^/?]+)/.exec(location.hash);
     if (!m || !feed) return;
-    try { target = decodeURIComponent(m[2]).toUpperCase(); } catch (e) { return; }
+    let ticker; try { ticker = decodeURIComponent(m[2]).toUpperCase(); } catch (e) { return; }
     const id = m[1] === 'bursts' ? 'bursts' : 'tight';
-    if (!visible[id].includes(target)) { wide[id] = true; renderTables(); if (!visible[id].includes(target)) wide[id] = false; }
-    renderTables();
-    const tr = [...$(id).querySelectorAll('tr[data-ticker]')].find((r) => r.dataset.ticker === target);
-    if (tr) tr.scrollIntoView({ block: 'center' });
+    if (!visible[id].includes(ticker) && !wide[id]) { wide[id] = true; renderTables(); if (!visible[id].includes(ticker)) { wide[id] = false; renderTables(); } }
+    if (visible[id].includes(ticker)) { picked = { id, ticker }; show(); rowOf(picked).scrollIntoView({ block: roomy.matches ? 'center' : 'start' }); }
     else {
-      const known = list(feed.record.bursts).find((b) => b.ticker === target);
-      say(!known ? `${target} is not in the ${onDay(feed.record.run.session)} scan.` : known.scan === 'dollar' ? `${target} was found by the dollar scan only, so it is not in the 4% list.` : `${target} closed under $${MIN_PRICE}, so it is not in the list.`);
+      const known = list(feed.record.bursts).find((b) => b.ticker === ticker);
+      say(!known ? `${ticker} is not in the ${onDay(feed.record.run.session)} scan.` : known.scan === 'dollar' ? `${ticker} was found by the dollar scan only, so it is not in the 4% list.` : `${ticker} closed under $${MIN_PRICE}, so it is not in the list.`);
     }
-  }
-
-  function render() {
-    renderHealth(); renderBreadth(); renderTables(); follow();
   }
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -324,6 +431,9 @@
     $('copy-all').addEventListener('click', (e) => copy(e.currentTarget, [...visible.bursts, ...visible.tight]));
     // trades and setups saved by the earlier page live in this browser alone; it is still their only reader
     try { $('desk-link').hidden = !['spicystock:handoff:v1', 'spicystock:following:v1'].some((k) => { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v && list(v.items).length; }); } catch (e) { /* no storage, or not ours to read */ }
+    panel = $('chart');
+    $('work').addEventListener('keydown', flip);
+    roomy.addEventListener('change', () => { if (feed) { drawn = null; settle(); } });
     addEventListener('hashchange', follow);
     document.addEventListener('visibilitychange', () => { if (!document.hidden && feed) { if (Date.now() - loadedAt > RELOAD_AFTER_MS) load(); else renderHealth(); } });
     load();

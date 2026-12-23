@@ -16,6 +16,8 @@
 <link rel="stylesheet" href="design-system/sc.css">
 <link rel="stylesheet" href="feed.css">
 <script src="design-system/sc-theme.js"></script>
+<script src="design-system/sc-charts.js" defer></script>
+<script src="app-chart.js" defer></script>
 <script src="feed.js" defer></script>
 </head>
 <body>
@@ -29,12 +31,17 @@
 <main class="fd-main">
   <h1 class="sc-sr-only">SpicyStock Signal &amp; Health Feed</h1>
   <section class="sc-card fd-breadth" id="breadth" aria-label="Market Breadth" hidden></section>
-  <div class="fd-feedbar" id="feedbar" hidden>
-    <p class="fd-note" id="note" role="status" aria-live="polite"></p>
-    <button type="button" class="sc-btn sc-btn--primary" id="copy-all">Copy All Feed Tickers</button>
+  <div class="fd-work" id="work">
+    <div class="fd-lists">
+      <div class="fd-feedbar" id="feedbar" hidden>
+        <p class="fd-note" id="note" role="status" aria-live="polite"></p>
+        <button type="button" class="sc-btn sc-btn--primary" id="copy-all">Copy All Feed Tickers</button>
+      </div>
+      <section class="sc-card fd-feed" id="bursts" aria-label="4% Bursts" hidden></section>
+      <section class="sc-card fd-feed" id="tight" aria-label="Tight Anticipation" hidden></section>
+    </div>
+    <section class="sc-card fd-chart" id="chart" aria-label="Chart" hidden></section>
   </div>
-  <section class="sc-card fd-feed" id="bursts" aria-label="4% Bursts" hidden></section>
-  <section class="sc-card fd-feed" id="tight" aria-label="Tight Anticipation" hidden></section>
 </main>
 <footer class="fd-foot">
   <span>Paper only · not investment advice</span>

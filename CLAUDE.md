@@ -16957,6 +16957,10 @@ only when it names the record on screen, and computes nothing of the market.
 - `#/explore/<stage>/<TICKER>` links in the brief and the agent feed mark that
   row.
 - The page reads no Railway receipt: the static morning file only.
+- The chart came back at Mo's ask the next day: `app-chart.js` unchanged, one
+  stock picked from either table, beside them from 1080 px and under the tapped
+  row below that. The record carries bars for a few dozen names; the agent
+  feed's `bars.json` (60 sessions) covers every other listed stock.
 
 **The earlier page moved, whole, to `docs/desk.html`.** Setups and trade
 reports saved in a browser (`spicystock:following:v1`,

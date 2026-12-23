@@ -92,7 +92,7 @@ page prints its figures as the file writes them and adds no figure of its own.
 
 `docs/index.html` is one screen, the **Signal & Health Feed**, built to sit
 beside DeepVue. `docs/feed.js` draws it from the published files and computes
-nothing of the market. It has three blocks:
+nothing of the market. It has three blocks and a chart:
 
 1. **Health bar.** The run's status (`ok`, `degraded` or `partial`, opening to
    its problem messages), when the evening record was published and when the
@@ -113,6 +113,15 @@ nothing of the market. It has three blocks:
    ticket or what to check. No share counts are shown. **Copy Tickers** copies
    the rows a table is showing, comma-separated; **Copy All Feed Tickers**
    copies both tables without repeats.
+4. **Chart.** One stock at a time, drawn by `docs/app-chart.js`: up to 60 daily
+   candles and volume, the base, the burst day, and the row's own trigger,
+   limit and stop, with Setup, Candles and Line views. Clicking a row picks
+   it, and the up and down arrows flip through both tables from a ticker. It
+   sits beside the tables on a wide screen, opening on the first row, and
+   opens under the tapped row on a phone. The bars are the record's own series
+   where it carries one, and otherwise the agent feed's
+   `docs/agent/sessions/<session>/bars.json`, asked for only when a stock needs
+   it and refused when it names another record.
 
 It reads `reader.json` (the same record without its bar history, about a third
 of `data.json`'s download) and falls back to `data.json`. The morning go or
