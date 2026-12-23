@@ -1,6 +1,6 @@
 {
  "account": {
-  "committed_usd": 3142.51,
+  "committed_usd": 5819.13,
   "equity": 30000.0,
   "max_open_positions": 4,
   "max_position_pct": 25.0,
@@ -8,11 +8,11 @@
   "risk_pct": 0.5,
   "slots_used": 3
  },
- "content_sha256": "cd673e08ec21cd5bae139b2bc61f90fa94ade455864fccae09b6f043af4fb397",
+ "content_sha256": "233cf757d5f4f449b822e8dcd517b7a051661298bcdf18b498f4783b3931e1cd",
  "entry_window": {
-  "cutoff_at": "2026-12-22T10:00:00-05:00",
-  "opens_at": "2026-12-22T09:30:00-05:00",
-  "prepare_by": "2026-12-22T09:28:00-05:00",
+  "cutoff_at": "2026-12-23T10:00:00-05:00",
+  "opens_at": "2026-12-23T09:30:00-05:00",
+  "prepare_by": "2026-12-23T09:28:00-05:00",
   "timezone": "America/New_York"
  },
  "kind": "orders",
@@ -40,35 +40,40 @@
    "status": "pass"
   },
   {
-   "detail": "4726 of 4744 intended stocks had usable bars; 18 without, against a limit of 47; run status degraded (universe_cached)",
+   "detail": "4724 of 4744 intended stocks had usable bars; 20 without, against a limit of 47; run status degraded (universe_cached)",
    "key": "market_inputs",
    "reason": null,
    "status": "pass"
   },
   {
-   "detail": "2026-12-21T23:20:33.010070+00:00",
+   "detail": "2026-12-22T23:20:37.370168+00:00",
    "key": "publication_time",
    "reason": null,
    "status": "pass"
   },
   {
-   "detail": "Each ticket's signal-day bar was read again from the iex feed. A ticket is blocked only where the iex bar contradicts the sip bar: a price outside the sip bar's high-low range, or more volume than its whole tape. A price more than 0.5% off, or each feed's volume against its own previous session more than 10% apart, is a flag and blocks nothing. 3 of 3 not contradicted; flagged: STN (open, low, volume); CART (volume).",
+   "detail": "Each ticket's signal-day bar was read again from the iex feed. A ticket is blocked only where the iex bar contradicts the sip bar: a price outside the sip bar's high-low range, or more volume than its whole tape. A price more than 0.5% off, or each feed's volume against its own previous session more than 10% apart, is a flag and blocks nothing. 3 of 3 not contradicted; flagged: APG (volume); SYNA (volume); STN (volume).",
    "key": "cross_check",
    "reason": null,
    "status": "pass"
   },
   {
-   "detail": "3 of 4 slots; $3,142.51 committed and reserved of $30,000.00",
+   "detail": "3 of 4 slots; $5,819.13 committed and reserved of $30,000.00",
    "key": "account",
    "reason": null,
    "status": "pass"
   }
  ],
- "reasons": [],
+ "reasons": [
+  {
+   "code": "sec_flag",
+   "scope": "APG"
+  }
+ ],
  "schema": "docs/operations/orders-schema.json",
  "scorecard": {
-  "breadth_revisions": 22,
-  "distinct_setups": 33,
+  "breadth_revisions": 23,
+  "distinct_setups": 35,
   "eras": [
    {
     "label": "$10,000 at 0.5% risk",
@@ -86,16 +91,16 @@
     "label": "$30,000 at 0.5% risk",
     "settled": 4,
     "sum_r": -3.45,
-    "tickets": 30
+    "tickets": 33
    }
   ],
-  "plans": 40,
+  "plans": 43,
   "real_vs_model": "private",
   "sentences": [
-   "40 tickets in the scorecard's window are 33 distinct setups.",
-   "By model account: $10,000 at 0.5% risk, 2 tickets from 2026-10-08 through 2026-10-08, 1 settled, +0.41R; $2,000 at 0.5% risk, 8 tickets from 2026-10-09 through 2026-11-02, 1 settled, +3.02R; $30,000 at 0.5% risk, 30 tickets from 2026-11-04 through 2026-12-21, 4 settled, -3.45R.",
+   "43 tickets in the scorecard's window are 35 distinct setups.",
+   "By model account: $10,000 at 0.5% risk, 2 tickets from 2026-10-08 through 2026-10-08, 1 settled, +0.41R; $2,000 at 0.5% risk, 8 tickets from 2026-10-09 through 2026-11-02, 1 settled, +3.02R; $30,000 at 0.5% risk, 33 tickets from 2026-11-04 through 2026-12-22, 4 settled, -3.45R.",
    "The 4 stopped tickets booked at the stop sum to -3.45R; read at that session's close, -5.51R; at its low, -6.85R.",
-   "Of the 22 sessions whose first publication's breadth this record carries, 22 read differently tonight than that night published, newest first: 2026-12-18 up4 324 to 323, down4 102 to 106; 2026-12-17 up4 470 to 475, down4 20 to 22; 2026-12-16 up4 273 to 280, down4 94 to 99; 2026-12-15 up4 91 to 90, down4 181 to 189; 2026-12-14 up4 64 to 71, down4 125 to 131, ratio_10d 0.8 to 0.81; 2026-12-11 up4 214 to 217, down4 240 to 243, ratio_10d 0.92 to 0.94; 2026-12-10 down4 475 to 479, ratio_10d 0.96 to 0.97; 2026-12-09 up4 259 to 263, down4 68 to 67; 2026-12-08 down4 120 to 125, ratio_10d 1.39 to 1.38; 2026-12-07 down4 304 to 305, ratio_10d 1.73 to 1.72; and 12 more. 7 other sessions in this record's history were first published before these figures were retained.",
+   "Of the 23 sessions whose first publication's breadth this record carries, 23 read differently tonight than that night published, newest first: 2026-12-21 up4 71 to 73, down4 37 to 40, ratio_10d 1.29 to 1.28; 2026-12-18 up4 324 to 318, down4 102 to 104, ratio_10d 1.1 to 1.09; 2026-12-17 down4 20 to 21; 2026-12-16 up4 273 to 277, down4 94 to 100; 2026-12-15 down4 181 to 189; 2026-12-14 up4 64 to 70, down4 125 to 131, ratio_10d 0.8 to 0.81; 2026-12-11 down4 240 to 244, ratio_10d 0.92 to 0.94; 2026-12-10 down4 475 to 478, ratio_10d 0.96 to 0.97; 2026-12-09 down4 68 to 65, ratio_10d 1.46 to 1.47; 2026-12-08 up4 102 to 104, down4 120 to 124; and 13 more. 6 other sessions in this record's history were first published before these figures were retained.",
    "Real trades are not public: an execution agent fills a private copy of docs/positions-template.json, and tools/positions_compare.py reads it beside the published record on the owner's computer, real R beside model R."
   ],
   "settled": 6,
@@ -105,33 +110,33 @@
    "at_low": -6.85,
    "booked": -3.45
   },
-  "tickets": 40
+  "tickets": 43
  },
  "source": {
-  "applicable_session": "2026-12-22",
-  "context_sha256": "2815ae73a5ebbd3be55585eea67f4620d832106f0aea91042fbc7f685eea5563",
-  "data_sha256": "9f0bd17354f9935b84e35d8a3636a767875ea9cc373324f86283ef6d01c4a88f",
+  "applicable_session": "2026-12-23",
+  "context_sha256": "bd3b069f195ab8f565c5dc83e625ea702dd5c7aa5c12f4ccf0f71879ad18836c",
+  "data_sha256": "fe4ee60d65bb23d06d6e929939d81e6135ff57f8ff320b38d752418f6c689480",
   "dry_run": false,
   "fixture": false,
-  "picks_sha256": "9f9456a1080ceef99d2b5232383b3e2526e130657862f8e05bd4be08b1cfeaf7",
-  "published_at": "2026-12-21T23:20:33.010070+00:00",
+  "picks_sha256": "484cf9e0294aeb71d7e121b13a693fa7bd16818db46cddfe613ca78a04692e4a",
+  "published_at": "2026-12-22T23:20:37.370168+00:00",
   "rules_version": "6297a0070471",
-  "run_id": "50923842147",
+  "run_id": "51196250617",
   "run_problems": [
    "universe_cached"
   ],
   "run_status": "degraded",
-  "session": "2026-12-21"
+  "session": "2026-12-22"
  },
  "summary": {
   "blocked": 0,
-  "go": 3,
-  "human_review": 0,
+  "go": 2,
+  "human_review": 1,
   "tickets": 3
  },
  "tickets": [
   {
-   "applicable_session": "2026-12-22",
+   "applicable_session": "2026-12-23",
    "checks": [
     {
      "detail": "not_in_registry",
@@ -140,19 +145,19 @@
      "status": "pass"
     },
     {
-     "detail": null,
+     "detail": "8-K item 1.01 2026-11-30",
      "key": "sec_flags",
-     "reason": null,
-     "status": "pass"
+     "reason": "sec_flag",
+     "status": "fail"
     },
     {
-     "detail": "differs past the tolerance (a flag, no block): open, low, volume",
+     "detail": "differs past the tolerance (a flag, no block): volume",
      "key": "cross_check",
      "reason": null,
      "status": "pass"
     },
     {
-     "detail": "source frame and last two bars dated 2026-12-18 and 2026-12-21",
+     "detail": "source frame and last two bars dated 2026-12-21 and 2026-12-22",
      "key": "inputs",
      "reason": null,
      "status": "pass"
@@ -164,42 +169,42 @@
      "status": "pass"
     },
     {
-     "detail": "$922.20 at the limit against a $7,500.00 cap",
+     "detail": "$980.07 at the limit against a $7,500.00 cap",
      "key": "position_cap",
      "reason": null,
      "status": "pass"
     },
     {
-     "detail": "$36.60 at the limit against a $37.50 budget",
+     "detail": "$35.91 at the limit against a $37.50 budget",
      "key": "risk_budget",
      "reason": null,
      "status": "pass"
     }
    ],
-   "content_sha256": "7bdf9b9f3a202534c0ac5b1273e63ec25f6890cd1c795a62bf3c484f26298554",
+   "content_sha256": "4b21b00a9c1d04ca1f808d08d57ed5f4dd890e505f2352dd740d0cb036ee4de2",
    "entry": {
-    "cancel_if_unfilled_at": "2026-12-22T10:00:00-05:00",
-    "limit_price": 92.22,
-    "prepare_by": "2026-12-22T09:28:00-05:00",
+    "cancel_if_unfilled_at": "2026-12-23T10:00:00-05:00",
+    "limit_price": 46.67,
+    "prepare_by": "2026-12-23T09:28:00-05:00",
     "skip_if_open_above": null,
     "skip_if_open_below": null,
-    "stop_price": 91.31,
+    "stop_price": 46.21,
     "time_in_force": "day",
     "trigger_rule": null,
     "type": "buy_stop_limit",
-    "valid_from": "2026-12-22T09:30:00-05:00",
-    "valid_until": "2026-12-22T10:00:00-05:00"
+    "valid_from": "2026-12-23T09:30:00-05:00",
+    "valid_until": "2026-12-23T10:00:00-05:00"
    },
    "evidence": {
-    "evidence_id": "44ec1e6500faa7265b5b1870760f51f9e6ca2416fb3bfb44442dae600444873e",
-    "plan_sha256": "75754c9f6503fec569ab37945ec6049fc80bf1f36f9fa85d0b80e6d92aa58666"
+    "evidence_id": "63f76bb6576618a5903a4c51f0eeeb1bc45ecb65f5d1c4d87e73411d6b41bc39",
+    "plan_sha256": "61e01b9b4cb316284b73eabe98f438049e97cf935815f09c634dda7abfb5a6e7"
    },
    "exit_plan": {
     "entry_basis": "average_fill_price",
-    "half_shares": 5,
+    "half_shares": 11,
     "rules": [
      {
-      "from_date": "2026-12-22",
+      "from_date": "2026-12-23",
       "from_day": 1,
       "key": "stopped_at_open",
       "sequence": 1,
@@ -209,7 +214,7 @@
        "at": "open",
        "quantity": "all"
       },
-      "to_date": "2026-12-29",
+      "to_date": "2026-12-30",
       "to_day": 5,
       "when": {
        "level": "stop",
@@ -218,7 +223,7 @@
       }
      },
      {
-      "from_date": "2026-12-22",
+      "from_date": "2026-12-23",
       "from_day": 1,
       "key": "gap_20pct",
       "sequence": 2,
@@ -228,18 +233,18 @@
        "at": "open",
        "quantity": "all"
       },
-      "to_date": "2026-12-29",
+      "to_date": "2026-12-30",
       "to_day": 5,
       "when": {
        "level": "entry_pct",
        "op": "at_or_above",
        "pct": 20.0,
        "price": "open",
-       "price_at_trigger": 109.57
+       "price_at_trigger": 55.45
       }
      },
      {
-      "from_date": "2026-12-22",
+      "from_date": "2026-12-23",
       "from_day": 1,
       "key": "protective_stop",
       "sequence": 3,
@@ -250,7 +255,7 @@
        "order_type": "stop_market",
        "quantity": "all"
       },
-      "to_date": "2026-12-29",
+      "to_date": "2026-12-30",
       "to_day": 5,
       "when": {
        "level": "stop",
@@ -259,7 +264,7 @@
       }
      },
      {
-      "from_date": "2026-12-22",
+      "from_date": "2026-12-23",
       "from_day": 1,
       "key": "sell_half_8pct",
       "once": true,
@@ -271,21 +276,21 @@
        "cents": 0.25,
        "cents_max": 0.5,
        "quantity": "half",
-       "shares": 5,
+       "shares": 11,
        "stop_to": "day_high_minus"
       },
-      "to_date": "2026-12-29",
+      "to_date": "2026-12-30",
       "to_day": 5,
       "when": {
        "level": "entry_pct",
        "op": "at_or_above",
        "pct": 8.0,
        "price": "high",
-       "price_at_trigger": 98.61
+       "price_at_trigger": 49.91
       }
      },
      {
-      "from_date": "2026-12-22",
+      "from_date": "2026-12-23",
       "from_day": 1,
       "key": "abnormal_10pct",
       "sequence": 5,
@@ -296,18 +301,18 @@
        "stop_to": "day_high_minus",
        "take": "partial_profit"
       },
-      "to_date": "2026-12-29",
+      "to_date": "2026-12-30",
       "to_day": 5,
       "when": {
        "level": "entry_pct",
        "op": "at_or_above",
        "pct": 10.0,
        "price": "close",
-       "price_at_trigger": 100.44
+       "price_at_trigger": 50.83
       }
      },
      {
-      "from_date": "2026-12-24",
+      "from_date": "2026-12-28",
       "from_day": 3,
       "key": "day3_no_progress",
       "sequence": 6,
@@ -317,7 +322,7 @@
        "at": "close",
        "quantity": "all"
       },
-      "to_date": "2026-12-24",
+      "to_date": "2026-12-28",
       "to_day": 3,
       "when": {
        "level": "entry",
@@ -326,7 +331,7 @@
       }
      },
      {
-      "from_date": "2026-12-24",
+      "from_date": "2026-12-28",
       "from_day": 3,
       "key": "day3_sell_half",
       "sequence": 7,
@@ -335,9 +340,9 @@
        "action": "sell",
        "at": "close",
        "quantity": "half",
-       "shares": 5
+       "shares": 11
       },
-      "to_date": "2026-12-24",
+      "to_date": "2026-12-28",
       "to_day": 3,
       "when": {
        "op": "session_close",
@@ -346,7 +351,7 @@
       }
      },
      {
-      "from_date": "2026-12-22",
+      "from_date": "2026-12-23",
       "from_day": 1,
       "key": "entry_day_low",
       "sequence": 8,
@@ -356,7 +361,7 @@
        "only_up": true,
        "stop_to": "entry_day_low"
       },
-      "to_date": "2026-12-22",
+      "to_date": "2026-12-23",
       "to_day": 1,
       "when": {
        "op": "session_close",
@@ -364,7 +369,7 @@
       }
      },
      {
-      "from_date": "2026-12-24",
+      "from_date": "2026-12-28",
       "from_day": 3,
       "key": "trail_after_day3",
       "sequence": 9,
@@ -374,7 +379,7 @@
        "only_up": true,
        "stop_to": "day_low"
       },
-      "to_date": "2026-12-29",
+      "to_date": "2026-12-30",
       "to_day": 5,
       "when": {
        "op": "session_close",
@@ -382,7 +387,7 @@
       }
      },
      {
-      "from_date": "2026-12-29",
+      "from_date": "2026-12-30",
       "from_day": 5,
       "key": "day5_exit",
       "sequence": 10,
@@ -392,7 +397,7 @@
        "at": "close",
        "quantity": "remainder"
       },
-      "to_date": "2026-12-29",
+      "to_date": "2026-12-30",
       "to_day": 5,
       "when": {
        "op": "session_close",
@@ -400,7 +405,7 @@
       }
      },
      {
-      "from_date": "2026-12-23",
+      "from_date": "2026-12-24",
       "from_day": 2,
       "key": "no_breakeven",
       "sequence": 11,
@@ -409,7 +414,7 @@
        "action": "hold_stop",
        "do_not": "move_stop_to_breakeven"
       },
-      "to_date": "2026-12-28",
+      "to_date": "2026-12-29",
       "to_day": 4,
       "when": {
        "op": "session_close",
@@ -419,55 +424,55 @@
     ],
     "sessions": [
      {
-      "close_at": "2026-12-22T16:00:00-05:00",
-      "date": "2026-12-22",
-      "day": 1,
-      "early_close": false
-     },
-     {
       "close_at": "2026-12-23T16:00:00-05:00",
       "date": "2026-12-23",
-      "day": 2,
+      "day": 1,
       "early_close": false
      },
      {
       "close_at": "2026-12-24T13:00:00-05:00",
       "date": "2026-12-24",
-      "day": 3,
+      "day": 2,
       "early_close": true
      },
      {
       "close_at": "2026-12-28T16:00:00-05:00",
       "date": "2026-12-28",
-      "day": 4,
+      "day": 3,
       "early_close": false
      },
      {
       "close_at": "2026-12-29T16:00:00-05:00",
       "date": "2026-12-29",
+      "day": 4,
+      "early_close": false
+     },
+     {
+      "close_at": "2026-12-30T16:00:00-05:00",
+      "date": "2026-12-30",
       "day": 5,
       "early_close": false
      }
     ],
-    "shares": 10,
+    "shares": 21,
     "within_a_session": "open first, then the low against the stop, then the high, then the close: the order of a bar's high and low is unknown, so the stop wins"
    },
    "grade": null,
-   "id": "2026-12-21:anticipation:STN",
+   "id": "2026-12-22:anticipation:APG",
    "light": "yellow",
    "order_as_written": {
     "action": "buy",
     "conditional": "one_triggers_the_other",
-    "limit_price": 92.22,
+    "limit_price": 46.67,
     "order_type": "stop_limit",
-    "quantity": 10,
-    "stop_price": 91.31,
-    "symbol": "STN",
+    "quantity": 21,
+    "stop_price": 46.21,
+    "symbol": "APG",
     "then": {
      "action": "sell",
      "order_type": "stop",
-     "quantity": 10,
-     "stop_price": 88.56,
+     "quantity": 21,
+     "stop_price": 44.96,
      "time_in_force": "gtc"
     },
     "time_in_force": "day"
@@ -475,399 +480,33 @@
    "protective_stop": {
     "attached": "one_triggers_the_other",
     "note": "Fidelity releases an OTO's sell stop only when the buy fills in full; on a partial fill place a separate sell stop for the shares that filled",
-    "quantity": 10,
-    "stop_price": 88.56,
+    "quantity": 21,
+    "stop_price": 44.96,
     "time_in_force": "gtc",
     "type": "sell_stop"
    },
-   "reasons": [],
-   "risk": {
-    "plan_risk_usd": 36.6,
-    "position_cap_usd": 7500.0,
-    "position_usd": 922.2,
-    "r_basis": "the limit less the stop: the highest fill the ticket permits, which is the price the plan is sized at",
-    "r_per_share": 3.66,
-    "risk_budget_usd": 37.5,
-    "risk_usd": 36.6
-   },
-   "rules_version": "6297a0070471",
-   "session": "2026-12-21",
-   "setup_type": "anticipation",
-   "shares": 10,
-   "size_multiplier": 0.25,
-   "status": "go",
-   "symbol": "STN"
-  },
-  {
-   "applicable_session": "2026-12-22",
-   "checks": [
-    {
-     "detail": "not_in_registry",
-     "key": "event_registry",
-     "reason": null,
-     "status": "pass"
-    },
-    {
-     "detail": null,
-     "key": "sec_flags",
-     "reason": null,
-     "status": "pass"
-    },
-    {
-     "detail": null,
-     "key": "cross_check",
-     "reason": null,
-     "status": "pass"
-    },
-    {
-     "detail": "source frame and last two bars dated 2026-12-18 and 2026-12-21",
-     "key": "inputs",
-     "reason": null,
-     "status": "pass"
-    },
-    {
-     "detail": "not applicable: a setting-up ticket is measured, not chart-read",
-     "key": "reader",
-     "reason": null,
-     "status": "pass"
-    },
-    {
-     "detail": "$1,009.66 at the limit against a $7,500.00 cap",
-     "key": "position_cap",
-     "reason": null,
-     "status": "pass"
-    },
-    {
-     "detail": "$36.67 at the limit against a $37.50 budget",
-     "key": "risk_budget",
-     "reason": null,
-     "status": "pass"
-    }
+   "reasons": [
+    "sec_flag"
    ],
-   "content_sha256": "a509f029f38def70ed538a9e8253ed527a9b0f00e2f3c7c04558c3237be96b44",
-   "entry": {
-    "cancel_if_unfilled_at": "2026-12-22T10:00:00-05:00",
-    "limit_price": 53.14,
-    "prepare_by": "2026-12-22T09:28:00-05:00",
-    "skip_if_open_above": null,
-    "skip_if_open_below": null,
-    "stop_price": 52.61,
-    "time_in_force": "day",
-    "trigger_rule": null,
-    "type": "buy_stop_limit",
-    "valid_from": "2026-12-22T09:30:00-05:00",
-    "valid_until": "2026-12-22T10:00:00-05:00"
-   },
-   "evidence": {
-    "evidence_id": "3f63c1e8cb5630a9634e88cadbef7fd07b71682fc2bb3987f54c3cdd065e547b",
-    "plan_sha256": "3b6b62096337d6f47bf491d6b038a30f6edf2a9273db3a526fb61b0054817c8f"
-   },
-   "exit_plan": {
-    "entry_basis": "average_fill_price",
-    "half_shares": 10,
-    "rules": [
-     {
-      "from_date": "2026-12-22",
-      "from_day": 1,
-      "key": "stopped_at_open",
-      "sequence": 1,
-      "source": "B",
-      "then": {
-       "action": "sell",
-       "at": "open",
-       "quantity": "all"
-      },
-      "to_date": "2026-12-29",
-      "to_day": 5,
-      "when": {
-       "level": "stop",
-       "op": "at_or_below",
-       "price": "open"
-      }
-     },
-     {
-      "from_date": "2026-12-22",
-      "from_day": 1,
-      "key": "gap_20pct",
-      "sequence": 2,
-      "source": "B",
-      "then": {
-       "action": "sell",
-       "at": "open",
-       "quantity": "all"
-      },
-      "to_date": "2026-12-29",
-      "to_day": 5,
-      "when": {
-       "level": "entry_pct",
-       "op": "at_or_above",
-       "pct": 20.0,
-       "price": "open",
-       "price_at_trigger": 63.13
-      }
-     },
-     {
-      "from_date": "2026-12-22",
-      "from_day": 1,
-      "key": "protective_stop",
-      "sequence": 3,
-      "source": "B",
-      "then": {
-       "action": "sell",
-       "at": "stop",
-       "order_type": "stop_market",
-       "quantity": "all"
-      },
-      "to_date": "2026-12-29",
-      "to_day": 5,
-      "when": {
-       "level": "stop",
-       "op": "at_or_below",
-       "price": "low"
-      }
-     },
-     {
-      "from_date": "2026-12-22",
-      "from_day": 1,
-      "key": "sell_half_8pct",
-      "once": true,
-      "sequence": 4,
-      "source": "B",
-      "then": {
-       "action": "sell",
-       "at": "the_higher_of_open_and_level",
-       "cents": 0.25,
-       "cents_max": 0.5,
-       "quantity": "half",
-       "shares": 10,
-       "stop_to": "day_high_minus"
-      },
-      "to_date": "2026-12-29",
-      "to_day": 5,
-      "when": {
-       "level": "entry_pct",
-       "op": "at_or_above",
-       "pct": 8.0,
-       "price": "high",
-       "price_at_trigger": 56.82
-      }
-     },
-     {
-      "from_date": "2026-12-22",
-      "from_day": 1,
-      "key": "abnormal_10pct",
-      "sequence": 5,
-      "source": "B",
-      "then": {
-       "action": "raise_stop",
-       "cents": 0.25,
-       "stop_to": "day_high_minus",
-       "take": "partial_profit"
-      },
-      "to_date": "2026-12-29",
-      "to_day": 5,
-      "when": {
-       "level": "entry_pct",
-       "op": "at_or_above",
-       "pct": 10.0,
-       "price": "close",
-       "price_at_trigger": 57.87
-      }
-     },
-     {
-      "from_date": "2026-12-24",
-      "from_day": 3,
-      "key": "day3_no_progress",
-      "sequence": 6,
-      "source": "B",
-      "then": {
-       "action": "sell",
-       "at": "close",
-       "quantity": "all"
-      },
-      "to_date": "2026-12-24",
-      "to_day": 3,
-      "when": {
-       "level": "entry",
-       "op": "at_or_below",
-       "price": "close"
-      }
-     },
-     {
-      "from_date": "2026-12-24",
-      "from_day": 3,
-      "key": "day3_sell_half",
-      "sequence": 7,
-      "source": "B",
-      "then": {
-       "action": "sell",
-       "at": "close",
-       "quantity": "half",
-       "shares": 10
-      },
-      "to_date": "2026-12-24",
-      "to_day": 3,
-      "when": {
-       "op": "session_close",
-       "price": "close",
-       "unless": "sell_half_8pct"
-      }
-     },
-     {
-      "from_date": "2026-12-22",
-      "from_day": 1,
-      "key": "entry_day_low",
-      "sequence": 8,
-      "source": "B",
-      "then": {
-       "action": "raise_stop",
-       "only_up": true,
-       "stop_to": "entry_day_low"
-      },
-      "to_date": "2026-12-22",
-      "to_day": 1,
-      "when": {
-       "op": "session_close",
-       "price": "close"
-      }
-     },
-     {
-      "from_date": "2026-12-24",
-      "from_day": 3,
-      "key": "trail_after_day3",
-      "sequence": 9,
-      "source": "P",
-      "then": {
-       "action": "raise_stop",
-       "only_up": true,
-       "stop_to": "day_low"
-      },
-      "to_date": "2026-12-29",
-      "to_day": 5,
-      "when": {
-       "op": "session_close",
-       "price": "close"
-      }
-     },
-     {
-      "from_date": "2026-12-29",
-      "from_day": 5,
-      "key": "day5_exit",
-      "sequence": 10,
-      "source": "B",
-      "then": {
-       "action": "sell",
-       "at": "close",
-       "quantity": "remainder"
-      },
-      "to_date": "2026-12-29",
-      "to_day": 5,
-      "when": {
-       "op": "session_close",
-       "price": "close"
-      }
-     },
-     {
-      "from_date": "2026-12-23",
-      "from_day": 2,
-      "key": "no_breakeven",
-      "sequence": 11,
-      "source": "T",
-      "then": {
-       "action": "hold_stop",
-       "do_not": "move_stop_to_breakeven"
-      },
-      "to_date": "2026-12-28",
-      "to_day": 4,
-      "when": {
-       "op": "session_close",
-       "price": "close"
-      }
-     }
-    ],
-    "sessions": [
-     {
-      "close_at": "2026-12-22T16:00:00-05:00",
-      "date": "2026-12-22",
-      "day": 1,
-      "early_close": false
-     },
-     {
-      "close_at": "2026-12-23T16:00:00-05:00",
-      "date": "2026-12-23",
-      "day": 2,
-      "early_close": false
-     },
-     {
-      "close_at": "2026-12-24T13:00:00-05:00",
-      "date": "2026-12-24",
-      "day": 3,
-      "early_close": true
-     },
-     {
-      "close_at": "2026-12-28T16:00:00-05:00",
-      "date": "2026-12-28",
-      "day": 4,
-      "early_close": false
-     },
-     {
-      "close_at": "2026-12-29T16:00:00-05:00",
-      "date": "2026-12-29",
-      "day": 5,
-      "early_close": false
-     }
-    ],
-    "shares": 19,
-    "within_a_session": "open first, then the low against the stop, then the high, then the close: the order of a bar's high and low is unknown, so the stop wins"
-   },
-   "grade": null,
-   "id": "2026-12-21:anticipation:YUMC",
-   "light": "yellow",
-   "order_as_written": {
-    "action": "buy",
-    "conditional": "one_triggers_the_other",
-    "limit_price": 53.14,
-    "order_type": "stop_limit",
-    "quantity": 19,
-    "stop_price": 52.61,
-    "symbol": "YUMC",
-    "then": {
-     "action": "sell",
-     "order_type": "stop",
-     "quantity": 19,
-     "stop_price": 51.21,
-     "time_in_force": "gtc"
-    },
-    "time_in_force": "day"
-   },
-   "protective_stop": {
-    "attached": "one_triggers_the_other",
-    "note": "Fidelity releases an OTO's sell stop only when the buy fills in full; on a partial fill place a separate sell stop for the shares that filled",
-    "quantity": 19,
-    "stop_price": 51.21,
-    "time_in_force": "gtc",
-    "type": "sell_stop"
-   },
-   "reasons": [],
    "risk": {
-    "plan_risk_usd": 36.67,
+    "plan_risk_usd": 35.91,
     "position_cap_usd": 7500.0,
-    "position_usd": 1009.66,
+    "position_usd": 980.07,
     "r_basis": "the limit less the stop: the highest fill the ticket permits, which is the price the plan is sized at",
-    "r_per_share": 1.93,
+    "r_per_share": 1.71,
     "risk_budget_usd": 37.5,
-    "risk_usd": 36.67
+    "risk_usd": 35.91
    },
    "rules_version": "6297a0070471",
-   "session": "2026-12-21",
+   "session": "2026-12-22",
    "setup_type": "anticipation",
-   "shares": 19,
+   "shares": 21,
    "size_multiplier": 0.25,
-   "status": "go",
-   "symbol": "YUMC"
+   "status": "human_review",
+   "symbol": "APG"
   },
   {
-   "applicable_session": "2026-12-22",
+   "applicable_session": "2026-12-23",
    "checks": [
     {
      "detail": "not_in_registry",
@@ -888,7 +527,7 @@
      "status": "pass"
     },
     {
-     "detail": "source frame and last two bars dated 2026-12-18 and 2026-12-21",
+     "detail": "source frame and last two bars dated 2026-12-21 and 2026-12-22",
      "key": "inputs",
      "reason": null,
      "status": "pass"
@@ -900,42 +539,42 @@
      "status": "pass"
     },
     {
-     "detail": "$1,210.65 at the limit against a $7,500.00 cap",
+     "detail": "$3,824.64 at the limit against a $7,500.00 cap",
      "key": "position_cap",
      "reason": null,
      "status": "pass"
     },
     {
-     "detail": "$36.96 at the limit against a $37.50 budget",
+     "detail": "$74.88 at the limit against a $75.00 budget",
      "key": "risk_budget",
      "reason": null,
      "status": "pass"
     }
    ],
-   "content_sha256": "4f803dc8002c699b45b37afc6e2213dac583b54672305b14cf164ba40d72324d",
+   "content_sha256": "c546b1f7818b3df65f7ed1bf702c242124fb88bb9891dcdf5250ad8a28e177b6",
    "entry": {
-    "cancel_if_unfilled_at": "2026-12-22T10:00:00-05:00",
-    "limit_price": 57.65,
-    "prepare_by": "2026-12-22T09:28:00-05:00",
+    "cancel_if_unfilled_at": "2026-12-23T10:00:00-05:00",
+    "limit_price": 119.52,
+    "prepare_by": "2026-12-23T09:28:00-05:00",
     "skip_if_open_above": null,
     "skip_if_open_below": null,
-    "stop_price": 57.08,
+    "stop_price": 118.34,
     "time_in_force": "day",
     "trigger_rule": null,
     "type": "buy_stop_limit",
-    "valid_from": "2026-12-22T09:30:00-05:00",
-    "valid_until": "2026-12-22T10:00:00-05:00"
+    "valid_from": "2026-12-23T09:30:00-05:00",
+    "valid_until": "2026-12-23T10:00:00-05:00"
    },
    "evidence": {
-    "evidence_id": "2367e8bb1c4efaa1dee0384d28e52338a3dc36b6987e4386aa2ea921400238bb",
-    "plan_sha256": "ebf787123360d83aa19dbf6274958aa5e7a5b82daa921faf0a555bf2223fc67e"
+    "evidence_id": "5fe5ae5685de711967af2498df0eb2aefcaaecca3d8c00f0f697b5cbc53871ae",
+    "plan_sha256": "e1e4c2a1a229152bf4de83127ac413f29c801e61cdab02cb66b0bc545fa398d8"
    },
    "exit_plan": {
     "entry_basis": "average_fill_price",
-    "half_shares": 11,
+    "half_shares": 16,
     "rules": [
      {
-      "from_date": "2026-12-22",
+      "from_date": "2026-12-23",
       "from_day": 1,
       "key": "stopped_at_open",
       "sequence": 1,
@@ -945,7 +584,7 @@
        "at": "open",
        "quantity": "all"
       },
-      "to_date": "2026-12-29",
+      "to_date": "2026-12-30",
       "to_day": 5,
       "when": {
        "level": "stop",
@@ -954,7 +593,7 @@
       }
      },
      {
-      "from_date": "2026-12-22",
+      "from_date": "2026-12-23",
       "from_day": 1,
       "key": "gap_20pct",
       "sequence": 2,
@@ -964,18 +603,18 @@
        "at": "open",
        "quantity": "all"
       },
-      "to_date": "2026-12-29",
+      "to_date": "2026-12-30",
       "to_day": 5,
       "when": {
        "level": "entry_pct",
        "op": "at_or_above",
        "pct": 20.0,
        "price": "open",
-       "price_at_trigger": 68.5
+       "price_at_trigger": 142.01
       }
      },
      {
-      "from_date": "2026-12-22",
+      "from_date": "2026-12-23",
       "from_day": 1,
       "key": "protective_stop",
       "sequence": 3,
@@ -986,7 +625,7 @@
        "order_type": "stop_market",
        "quantity": "all"
       },
-      "to_date": "2026-12-29",
+      "to_date": "2026-12-30",
       "to_day": 5,
       "when": {
        "level": "stop",
@@ -995,7 +634,7 @@
       }
      },
      {
-      "from_date": "2026-12-22",
+      "from_date": "2026-12-23",
       "from_day": 1,
       "key": "sell_half_8pct",
       "once": true,
@@ -1007,21 +646,21 @@
        "cents": 0.25,
        "cents_max": 0.5,
        "quantity": "half",
-       "shares": 11,
+       "shares": 16,
        "stop_to": "day_high_minus"
       },
-      "to_date": "2026-12-29",
+      "to_date": "2026-12-30",
       "to_day": 5,
       "when": {
        "level": "entry_pct",
        "op": "at_or_above",
        "pct": 8.0,
        "price": "high",
-       "price_at_trigger": 61.65
+       "price_at_trigger": 127.81
       }
      },
      {
-      "from_date": "2026-12-22",
+      "from_date": "2026-12-23",
       "from_day": 1,
       "key": "abnormal_10pct",
       "sequence": 5,
@@ -1032,18 +671,18 @@
        "stop_to": "day_high_minus",
        "take": "partial_profit"
       },
-      "to_date": "2026-12-29",
+      "to_date": "2026-12-30",
       "to_day": 5,
       "when": {
        "level": "entry_pct",
        "op": "at_or_above",
        "pct": 10.0,
        "price": "close",
-       "price_at_trigger": 62.79
+       "price_at_trigger": 130.17
       }
      },
      {
-      "from_date": "2026-12-24",
+      "from_date": "2026-12-28",
       "from_day": 3,
       "key": "day3_no_progress",
       "sequence": 6,
@@ -1053,7 +692,7 @@
        "at": "close",
        "quantity": "all"
       },
-      "to_date": "2026-12-24",
+      "to_date": "2026-12-28",
       "to_day": 3,
       "when": {
        "level": "entry",
@@ -1062,7 +701,7 @@
       }
      },
      {
-      "from_date": "2026-12-24",
+      "from_date": "2026-12-28",
       "from_day": 3,
       "key": "day3_sell_half",
       "sequence": 7,
@@ -1071,9 +710,9 @@
        "action": "sell",
        "at": "close",
        "quantity": "half",
-       "shares": 11
+       "shares": 16
       },
-      "to_date": "2026-12-24",
+      "to_date": "2026-12-28",
       "to_day": 3,
       "when": {
        "op": "session_close",
@@ -1082,7 +721,7 @@
       }
      },
      {
-      "from_date": "2026-12-22",
+      "from_date": "2026-12-23",
       "from_day": 1,
       "key": "entry_day_low",
       "sequence": 8,
@@ -1092,7 +731,7 @@
        "only_up": true,
        "stop_to": "entry_day_low"
       },
-      "to_date": "2026-12-22",
+      "to_date": "2026-12-23",
       "to_day": 1,
       "when": {
        "op": "session_close",
@@ -1100,7 +739,7 @@
       }
      },
      {
-      "from_date": "2026-12-24",
+      "from_date": "2026-12-28",
       "from_day": 3,
       "key": "trail_after_day3",
       "sequence": 9,
@@ -1110,7 +749,7 @@
        "only_up": true,
        "stop_to": "day_low"
       },
-      "to_date": "2026-12-29",
+      "to_date": "2026-12-30",
       "to_day": 5,
       "when": {
        "op": "session_close",
@@ -1118,7 +757,7 @@
       }
      },
      {
-      "from_date": "2026-12-29",
+      "from_date": "2026-12-30",
       "from_day": 5,
       "key": "day5_exit",
       "sequence": 10,
@@ -1128,7 +767,7 @@
        "at": "close",
        "quantity": "remainder"
       },
-      "to_date": "2026-12-29",
+      "to_date": "2026-12-30",
       "to_day": 5,
       "when": {
        "op": "session_close",
@@ -1136,7 +775,7 @@
       }
      },
      {
-      "from_date": "2026-12-23",
+      "from_date": "2026-12-24",
       "from_day": 2,
       "key": "no_breakeven",
       "sequence": 11,
@@ -1145,7 +784,7 @@
        "action": "hold_stop",
        "do_not": "move_stop_to_breakeven"
       },
-      "to_date": "2026-12-28",
+      "to_date": "2026-12-29",
       "to_day": 4,
       "when": {
        "op": "session_close",
@@ -1155,55 +794,55 @@
     ],
     "sessions": [
      {
-      "close_at": "2026-12-22T16:00:00-05:00",
-      "date": "2026-12-22",
-      "day": 1,
-      "early_close": false
-     },
-     {
       "close_at": "2026-12-23T16:00:00-05:00",
       "date": "2026-12-23",
-      "day": 2,
+      "day": 1,
       "early_close": false
      },
      {
       "close_at": "2026-12-24T13:00:00-05:00",
       "date": "2026-12-24",
-      "day": 3,
+      "day": 2,
       "early_close": true
      },
      {
       "close_at": "2026-12-28T16:00:00-05:00",
       "date": "2026-12-28",
-      "day": 4,
+      "day": 3,
       "early_close": false
      },
      {
       "close_at": "2026-12-29T16:00:00-05:00",
       "date": "2026-12-29",
+      "day": 4,
+      "early_close": false
+     },
+     {
+      "close_at": "2026-12-30T16:00:00-05:00",
+      "date": "2026-12-30",
       "day": 5,
       "early_close": false
      }
     ],
-    "shares": 21,
+    "shares": 32,
     "within_a_session": "open first, then the low against the stop, then the high, then the close: the order of a bar's high and low is unknown, so the stop wins"
    },
    "grade": null,
-   "id": "2026-12-21:anticipation:CART",
+   "id": "2026-12-22:anticipation:SYNA",
    "light": "yellow",
    "order_as_written": {
     "action": "buy",
     "conditional": "one_triggers_the_other",
-    "limit_price": 57.65,
+    "limit_price": 119.52,
     "order_type": "stop_limit",
-    "quantity": 21,
-    "stop_price": 57.08,
-    "symbol": "CART",
+    "quantity": 32,
+    "stop_price": 118.34,
+    "symbol": "SYNA",
     "then": {
      "action": "sell",
      "order_type": "stop",
-     "quantity": 21,
-     "stop_price": 55.89,
+     "quantity": 32,
+     "stop_price": 117.18,
      "time_in_force": "gtc"
     },
     "time_in_force": "day"
@@ -1211,28 +850,396 @@
    "protective_stop": {
     "attached": "one_triggers_the_other",
     "note": "Fidelity releases an OTO's sell stop only when the buy fills in full; on a partial fill place a separate sell stop for the shares that filled",
-    "quantity": 21,
-    "stop_price": 55.89,
+    "quantity": 32,
+    "stop_price": 117.18,
     "time_in_force": "gtc",
     "type": "sell_stop"
    },
    "reasons": [],
    "risk": {
-    "plan_risk_usd": 36.96,
+    "plan_risk_usd": 74.88,
     "position_cap_usd": 7500.0,
-    "position_usd": 1210.65,
+    "position_usd": 3824.64,
     "r_basis": "the limit less the stop: the highest fill the ticket permits, which is the price the plan is sized at",
-    "r_per_share": 1.76,
-    "risk_budget_usd": 37.5,
-    "risk_usd": 36.96
+    "r_per_share": 2.34,
+    "risk_budget_usd": 75.0,
+    "risk_usd": 74.88
    },
    "rules_version": "6297a0070471",
-   "session": "2026-12-21",
+   "session": "2026-12-22",
    "setup_type": "anticipation",
-   "shares": 21,
+   "shares": 32,
+   "size_multiplier": 0.5,
+   "status": "go",
+   "symbol": "SYNA"
+  },
+  {
+   "applicable_session": "2026-12-23",
+   "checks": [
+    {
+     "detail": "not_in_registry",
+     "key": "event_registry",
+     "reason": null,
+     "status": "pass"
+    },
+    {
+     "detail": null,
+     "key": "sec_flags",
+     "reason": null,
+     "status": "pass"
+    },
+    {
+     "detail": "differs past the tolerance (a flag, no block): volume",
+     "key": "cross_check",
+     "reason": null,
+     "status": "pass"
+    },
+    {
+     "detail": "source frame and last two bars dated 2026-12-21 and 2026-12-22",
+     "key": "inputs",
+     "reason": null,
+     "status": "pass"
+    },
+    {
+     "detail": "not applicable: a setting-up ticket is measured, not chart-read",
+     "key": "reader",
+     "reason": null,
+     "status": "pass"
+    },
+    {
+     "detail": "$1,014.42 at the limit against a $7,500.00 cap",
+     "key": "position_cap",
+     "reason": null,
+     "status": "pass"
+    },
+    {
+     "detail": "$36.74 at the limit against a $37.50 budget",
+     "key": "risk_budget",
+     "reason": null,
+     "status": "pass"
+    }
+   ],
+   "content_sha256": "024ff703b0ff71d419022b58f08b03c21f00a32c5132082367dcedc97d509883",
+   "entry": {
+    "cancel_if_unfilled_at": "2026-12-23T10:00:00-05:00",
+    "limit_price": 92.22,
+    "prepare_by": "2026-12-23T09:28:00-05:00",
+    "skip_if_open_above": null,
+    "skip_if_open_below": null,
+    "stop_price": 91.31,
+    "time_in_force": "day",
+    "trigger_rule": null,
+    "type": "buy_stop_limit",
+    "valid_from": "2026-12-23T09:30:00-05:00",
+    "valid_until": "2026-12-23T10:00:00-05:00"
+   },
+   "evidence": {
+    "evidence_id": "03e218c91a45e1480a59c4382225de7a5ded2b2645036f6eff1f5595600b204e",
+    "plan_sha256": "f0bf92dcc0385f5363e245df78d9566b8c5d038d8c3f73ee4c90ad327ad18045"
+   },
+   "exit_plan": {
+    "entry_basis": "average_fill_price",
+    "half_shares": 6,
+    "rules": [
+     {
+      "from_date": "2026-12-23",
+      "from_day": 1,
+      "key": "stopped_at_open",
+      "sequence": 1,
+      "source": "B",
+      "then": {
+       "action": "sell",
+       "at": "open",
+       "quantity": "all"
+      },
+      "to_date": "2026-12-30",
+      "to_day": 5,
+      "when": {
+       "level": "stop",
+       "op": "at_or_below",
+       "price": "open"
+      }
+     },
+     {
+      "from_date": "2026-12-23",
+      "from_day": 1,
+      "key": "gap_20pct",
+      "sequence": 2,
+      "source": "B",
+      "then": {
+       "action": "sell",
+       "at": "open",
+       "quantity": "all"
+      },
+      "to_date": "2026-12-30",
+      "to_day": 5,
+      "when": {
+       "level": "entry_pct",
+       "op": "at_or_above",
+       "pct": 20.0,
+       "price": "open",
+       "price_at_trigger": 109.57
+      }
+     },
+     {
+      "from_date": "2026-12-23",
+      "from_day": 1,
+      "key": "protective_stop",
+      "sequence": 3,
+      "source": "B",
+      "then": {
+       "action": "sell",
+       "at": "stop",
+       "order_type": "stop_market",
+       "quantity": "all"
+      },
+      "to_date": "2026-12-30",
+      "to_day": 5,
+      "when": {
+       "level": "stop",
+       "op": "at_or_below",
+       "price": "low"
+      }
+     },
+     {
+      "from_date": "2026-12-23",
+      "from_day": 1,
+      "key": "sell_half_8pct",
+      "once": true,
+      "sequence": 4,
+      "source": "B",
+      "then": {
+       "action": "sell",
+       "at": "the_higher_of_open_and_level",
+       "cents": 0.25,
+       "cents_max": 0.5,
+       "quantity": "half",
+       "shares": 6,
+       "stop_to": "day_high_minus"
+      },
+      "to_date": "2026-12-30",
+      "to_day": 5,
+      "when": {
+       "level": "entry_pct",
+       "op": "at_or_above",
+       "pct": 8.0,
+       "price": "high",
+       "price_at_trigger": 98.61
+      }
+     },
+     {
+      "from_date": "2026-12-23",
+      "from_day": 1,
+      "key": "abnormal_10pct",
+      "sequence": 5,
+      "source": "B",
+      "then": {
+       "action": "raise_stop",
+       "cents": 0.25,
+       "stop_to": "day_high_minus",
+       "take": "partial_profit"
+      },
+      "to_date": "2026-12-30",
+      "to_day": 5,
+      "when": {
+       "level": "entry_pct",
+       "op": "at_or_above",
+       "pct": 10.0,
+       "price": "close",
+       "price_at_trigger": 100.44
+      }
+     },
+     {
+      "from_date": "2026-12-28",
+      "from_day": 3,
+      "key": "day3_no_progress",
+      "sequence": 6,
+      "source": "B",
+      "then": {
+       "action": "sell",
+       "at": "close",
+       "quantity": "all"
+      },
+      "to_date": "2026-12-28",
+      "to_day": 3,
+      "when": {
+       "level": "entry",
+       "op": "at_or_below",
+       "price": "close"
+      }
+     },
+     {
+      "from_date": "2026-12-28",
+      "from_day": 3,
+      "key": "day3_sell_half",
+      "sequence": 7,
+      "source": "B",
+      "then": {
+       "action": "sell",
+       "at": "close",
+       "quantity": "half",
+       "shares": 6
+      },
+      "to_date": "2026-12-28",
+      "to_day": 3,
+      "when": {
+       "op": "session_close",
+       "price": "close",
+       "unless": "sell_half_8pct"
+      }
+     },
+     {
+      "from_date": "2026-12-23",
+      "from_day": 1,
+      "key": "entry_day_low",
+      "sequence": 8,
+      "source": "B",
+      "then": {
+       "action": "raise_stop",
+       "only_up": true,
+       "stop_to": "entry_day_low"
+      },
+      "to_date": "2026-12-23",
+      "to_day": 1,
+      "when": {
+       "op": "session_close",
+       "price": "close"
+      }
+     },
+     {
+      "from_date": "2026-12-28",
+      "from_day": 3,
+      "key": "trail_after_day3",
+      "sequence": 9,
+      "source": "P",
+      "then": {
+       "action": "raise_stop",
+       "only_up": true,
+       "stop_to": "day_low"
+      },
+      "to_date": "2026-12-30",
+      "to_day": 5,
+      "when": {
+       "op": "session_close",
+       "price": "close"
+      }
+     },
+     {
+      "from_date": "2026-12-30",
+      "from_day": 5,
+      "key": "day5_exit",
+      "sequence": 10,
+      "source": "B",
+      "then": {
+       "action": "sell",
+       "at": "close",
+       "quantity": "remainder"
+      },
+      "to_date": "2026-12-30",
+      "to_day": 5,
+      "when": {
+       "op": "session_close",
+       "price": "close"
+      }
+     },
+     {
+      "from_date": "2026-12-24",
+      "from_day": 2,
+      "key": "no_breakeven",
+      "sequence": 11,
+      "source": "T",
+      "then": {
+       "action": "hold_stop",
+       "do_not": "move_stop_to_breakeven"
+      },
+      "to_date": "2026-12-29",
+      "to_day": 4,
+      "when": {
+       "op": "session_close",
+       "price": "close"
+      }
+     }
+    ],
+    "sessions": [
+     {
+      "close_at": "2026-12-23T16:00:00-05:00",
+      "date": "2026-12-23",
+      "day": 1,
+      "early_close": false
+     },
+     {
+      "close_at": "2026-12-24T13:00:00-05:00",
+      "date": "2026-12-24",
+      "day": 2,
+      "early_close": true
+     },
+     {
+      "close_at": "2026-12-28T16:00:00-05:00",
+      "date": "2026-12-28",
+      "day": 3,
+      "early_close": false
+     },
+     {
+      "close_at": "2026-12-29T16:00:00-05:00",
+      "date": "2026-12-29",
+      "day": 4,
+      "early_close": false
+     },
+     {
+      "close_at": "2026-12-30T16:00:00-05:00",
+      "date": "2026-12-30",
+      "day": 5,
+      "early_close": false
+     }
+    ],
+    "shares": 11,
+    "within_a_session": "open first, then the low against the stop, then the high, then the close: the order of a bar's high and low is unknown, so the stop wins"
+   },
+   "grade": null,
+   "id": "2026-12-22:anticipation:STN",
+   "light": "yellow",
+   "order_as_written": {
+    "action": "buy",
+    "conditional": "one_triggers_the_other",
+    "limit_price": 92.22,
+    "order_type": "stop_limit",
+    "quantity": 11,
+    "stop_price": 91.31,
+    "symbol": "STN",
+    "then": {
+     "action": "sell",
+     "order_type": "stop",
+     "quantity": 11,
+     "stop_price": 88.88,
+     "time_in_force": "gtc"
+    },
+    "time_in_force": "day"
+   },
+   "protective_stop": {
+    "attached": "one_triggers_the_other",
+    "note": "Fidelity releases an OTO's sell stop only when the buy fills in full; on a partial fill place a separate sell stop for the shares that filled",
+    "quantity": 11,
+    "stop_price": 88.88,
+    "time_in_force": "gtc",
+    "type": "sell_stop"
+   },
+   "reasons": [],
+   "risk": {
+    "plan_risk_usd": 36.74,
+    "position_cap_usd": 7500.0,
+    "position_usd": 1014.42,
+    "r_basis": "the limit less the stop: the highest fill the ticket permits, which is the price the plan is sized at",
+    "r_per_share": 3.34,
+    "risk_budget_usd": 37.5,
+    "risk_usd": 36.74
+   },
+   "rules_version": "6297a0070471",
+   "session": "2026-12-22",
+   "setup_type": "anticipation",
+   "shares": 11,
    "size_multiplier": 0.25,
    "status": "go",
-   "symbol": "CART"
+   "symbol": "STN"
   }
  ],
  "trade_allowed": true,

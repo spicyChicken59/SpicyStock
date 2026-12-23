@@ -1,9 +1,9 @@
 {
- "applicable_session": "2026-12-22",
- "content_sha256": "3402b2aadbdafe3ffeb5d30aeba38f650f667b46b76f765e9413ee512bb5df68",
+ "applicable_session": "2026-12-23",
+ "content_sha256": "c2edd173d938944e9e2ce5b22dfd7c22f261aeac1781b93784359826608e5822",
  "kind": "positions",
  "mode": "paper",
- "orders_sha256": "7e8bc061c11366c4e6f92854973cd98e05d2df258d53af0e9107d152437aa924",
+ "orders_sha256": "1b9b9ffb836f76415b2b10682a564ac6337afa354e06ed23743dc4fd5ad6326f",
  "positions": [
   {
    "broker": {
@@ -17,69 +17,69 @@
    "fills": [],
    "notes": null,
    "planned": {
+    "limit_price": 46.67,
+    "protective_stop": 44.96,
+    "shares": 21,
+    "stop_price": 46.21
+   },
+   "status": "not_submitted",
+   "submitted_at": null,
+   "submitted_shares": null,
+   "symbol": "APG",
+   "ticket_id": "2026-12-22:anticipation:APG",
+   "ticket_sha256": "4b21b00a9c1d04ca1f808d08d57ed5f4dd890e505f2352dd740d0cb036ee4de2"
+  },
+  {
+   "broker": {
+    "account_label": null,
+    "entry_order_id": null,
+    "stop_order_id": null
+   },
+   "cancelled_shares": null,
+   "exits": [],
+   "fees_usd": null,
+   "fills": [],
+   "notes": null,
+   "planned": {
+    "limit_price": 119.52,
+    "protective_stop": 117.18,
+    "shares": 32,
+    "stop_price": 118.34
+   },
+   "status": "not_submitted",
+   "submitted_at": null,
+   "submitted_shares": null,
+   "symbol": "SYNA",
+   "ticket_id": "2026-12-22:anticipation:SYNA",
+   "ticket_sha256": "c546b1f7818b3df65f7ed1bf702c242124fb88bb9891dcdf5250ad8a28e177b6"
+  },
+  {
+   "broker": {
+    "account_label": null,
+    "entry_order_id": null,
+    "stop_order_id": null
+   },
+   "cancelled_shares": null,
+   "exits": [],
+   "fees_usd": null,
+   "fills": [],
+   "notes": null,
+   "planned": {
     "limit_price": 92.22,
-    "protective_stop": 88.56,
-    "shares": 10,
+    "protective_stop": 88.88,
+    "shares": 11,
     "stop_price": 91.31
    },
    "status": "not_submitted",
    "submitted_at": null,
    "submitted_shares": null,
    "symbol": "STN",
-   "ticket_id": "2026-12-21:anticipation:STN",
-   "ticket_sha256": "7bdf9b9f3a202534c0ac5b1273e63ec25f6890cd1c795a62bf3c484f26298554"
-  },
-  {
-   "broker": {
-    "account_label": null,
-    "entry_order_id": null,
-    "stop_order_id": null
-   },
-   "cancelled_shares": null,
-   "exits": [],
-   "fees_usd": null,
-   "fills": [],
-   "notes": null,
-   "planned": {
-    "limit_price": 53.14,
-    "protective_stop": 51.21,
-    "shares": 19,
-    "stop_price": 52.61
-   },
-   "status": "not_submitted",
-   "submitted_at": null,
-   "submitted_shares": null,
-   "symbol": "YUMC",
-   "ticket_id": "2026-12-21:anticipation:YUMC",
-   "ticket_sha256": "a509f029f38def70ed538a9e8253ed527a9b0f00e2f3c7c04558c3237be96b44"
-  },
-  {
-   "broker": {
-    "account_label": null,
-    "entry_order_id": null,
-    "stop_order_id": null
-   },
-   "cancelled_shares": null,
-   "exits": [],
-   "fees_usd": null,
-   "fills": [],
-   "notes": null,
-   "planned": {
-    "limit_price": 57.65,
-    "protective_stop": 55.89,
-    "shares": 21,
-    "stop_price": 57.08
-   },
-   "status": "not_submitted",
-   "submitted_at": null,
-   "submitted_shares": null,
-   "symbol": "CART",
-   "ticket_id": "2026-12-21:anticipation:CART",
-   "ticket_sha256": "4f803dc8002c699b45b37afc6e2213dac583b54672305b14cf164ba40d72324d"
+   "ticket_id": "2026-12-22:anticipation:STN",
+   "ticket_sha256": "024ff703b0ff71d419022b58f08b03c21f00a32c5132082367dcedc97d509883"
   }
  ],
  "privacy": "a filled copy holds the owner's real orders and fills: keep it private and never commit it to the public repository",
  "schema": "docs/operations/orders-schema.json#/$defs/positions",
- "session": "2026-12-21",
+ "session": "2026-12-22",
  "version": 6
 }
