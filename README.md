@@ -92,7 +92,7 @@ page prints its figures as the file writes them and adds no figure of its own.
 
 `docs/index.html` is one screen, the **Signal & Health Feed**, built to sit
 beside DeepVue. `docs/feed.js` draws it from the published files and computes
-nothing of the market. It has three blocks and a chart:
+nothing of the market. It has three blocks and the chosen stock's card:
 
 1. **Health bar.** The run's status (`ok`, `degraded` or `partial`, opening to
    its problem messages), when the evening record was published and when the
@@ -110,16 +110,22 @@ nothing of the market. It has three blocks and a chart:
    request. **Tight Anticipation** lists `watchlist.top`, with the also-quiet
    setups on request. Each row carries the ticker, the grade or setup, the
    trigger, the stop's distance, the morning go or cancel, and why there is no
-   ticket or what to check. No share counts are shown. **Copy Tickers** copies
+   ticket or what to check. No share counts are shown. Beside the card the
+   stop's price is left to it. **Copy Tickers** copies
    the rows a table is showing, comma-separated; **Copy All Feed Tickers**
    copies both tables without repeats.
-4. **Chart.** One stock at a time, drawn by `docs/app-chart.js`: up to 60 daily
+4. **The chosen stock's card.** From 800 px wide the two tables are a list to
+   choose from on the left, and the chosen stock's card fills the rest of the
+   screen; the page itself does not scroll, only the list does (a window under
+   680 px tall scrolls as one page). It opens on the first row, clicking a row
+   chooses it, and the up and down arrows flip through both tables from a
+   ticker. On a phone the card opens under the tapped row. The card says the
+   grade, whether there is a ticket and why not, the close, trigger, limit,
+   stop and morning status, over the chart `docs/app-chart.js` draws: daily
    candles and volume, the base, the burst day, and the row's own trigger,
-   limit and stop, with Setup, Candles and Line views. Clicking a row picks
-   it, and the up and down arrows flip through both tables from a ticker. It
-   sits beside the tables on a wide screen, opening on the first row, and
-   opens under the tapped row on a phone. The bars are the record's own series
-   where it carries one, and otherwise the agent feed's
+   limit and stop, with Setup, Candles and Line views. **Base** frames the base
+   and the run-up to it; **60 days** shows every bar. The bars are the record's
+   own series where it carries one, and otherwise the agent feed's
    `docs/agent/sessions/<session>/bars.json`, asked for only when a stock needs
    it and refused when it names another record.
 

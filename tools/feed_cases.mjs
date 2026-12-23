@@ -44,6 +44,7 @@ export async function checkFeed({ browser, base, check, eq, shotsDir }) {
   const clipboard = (page) => page.evaluate(() => navigator.clipboard.readText());
   // the stock the chart panel says it shows, once its chart is drawn
   const charted = async (page, t) => { await page.waitForFunction((x) => document.querySelector('#chart .sc-chart') && document.getElementById('chart').dataset.chart === x, t, { timeout: 5000 }).catch(() => {}); return (await page.locator('#chart h2').allInnerTexts())[0]; };
+  const facts = (page) => page.locator('.fd-facts [data-fact]').evaluateAll((els) => Object.fromEntries(els.map((e) => [e.dataset.fact, e.querySelector('dd').innerText.replace(/\s+/g, ' ').trim()])));
   const marked = (page) => page.locator('.is-picked').evaluateAll((els) => els.map((e) => e.dataset.ticker));
   const wrap = (record, sha = 'a'.repeat(64)) => ({ projection_version: 1, canonical: { sha256: sha }, data: record });
 
@@ -97,7 +98,7 @@ export async function checkFeed({ browser, base, check, eq, shotsDir }) {
   {
     const o = await open(files, { now: AFTER }), { page } = o;
     eq('full: A+ / A 4% bursts in rank order, the dollar-only name left out', await tickers(page, 'bursts'), ['AAPL', 'AMD', 'NVDA', 'TSLA']);
-    eq('full: a ticket shows its buy stop and its stop from the limit', [await cell(page, 'bursts', 'AAPL', 'trigger'), await cell(page, 'bursts', 'AAPL', 'stop')], ['$124.33', '3.99% $121.42']);
+    eq('full: a ticket shows its buy stop and its stop from the limit', [await cell(page, 'bursts', 'AAPL', 'trigger'), await cell(page, 'bursts', 'AAPL', 'stop')], ['$124.33', '3.99%']);
     eq('full: a cancelled ticket says so, why, and on what quote', await cell(page, 'bursts', 'AAPL', 'morning'), 'CANCEL night not cleared to trade, held by evening checks, already through the trigger · $125.00 × $125.02');
     eq('full: the ticket is marked', await cell(page, 'bursts', 'AAPL', 'why'), 'ticket SEC 8-K item 1.01 · earnings due in the hold');
     eq('full: no stop inside 4% is never a number', await cell(page, 'bursts', 'TSLA', 'stop'), '>4%');
@@ -198,7 +199,9 @@ export async function checkFeed({ browser, base, check, eq, shotsDir }) {
     const levels = { identity: { run_id: full.run.run_id, published_at: full.run.published_at }, candidates: { detailed: [{ ticker: 'PLUG', research_levels: { trigger: 12.34, stop: 11.9, limit: 12.4, stop_pct_at_limit: 4.03 } }] } };
     let o = await open({ 'reader.json': wrap(ready), 'brief.json': levels }, { now: EVENING });
     eq('gate: ready is said', (await o.page.locator('#gate .sc-chip').innerText()).toLowerCase(), 'go-live ready');
-    eq('a burst without a ticket takes the brief\'s levels', [await cell(o.page, 'bursts', 'PLUG', 'trigger'), await cell(o.page, 'bursts', 'PLUG', 'stop')], ['$12.34', '4.03% $11.90']);
+    eq('a burst without a ticket takes the brief\'s levels', [await cell(o.page, 'bursts', 'PLUG', 'trigger'), await cell(o.page, 'bursts', 'PLUG', 'stop')], ['$12.34', '4.03%']);
+    await row(o.page, 'bursts', 'PLUG').click();
+    eq('and its card says them too', await facts(o.page), { close: `$${ready.bursts.find((b) => b.ticker === 'PLUG').close.toFixed(2)}`, trigger: '$12.34', limit: '$12.40', stop: '$11.90 4.03%', morning: '—' });
     check('and says the chart review moved its grade', (await cell(o.page, 'bursts', 'PLUG', 'why')).includes('chart review A+ → A'));
     await o.close();
     levels.identity.published_at = '2026-09-09T22:30:00+00:00';
@@ -226,8 +229,15 @@ export async function checkFeed({ browser, base, check, eq, shotsDir }) {
     const o = await open(files, { now: AFTER }), { page } = o, dates = (t) => (full.bursts.find((b) => b.ticker === t).series || []).slice(-60);
     eq('chart: opens on the first row', [await charted(page, 'AAPL'), await marked(page)], ['AAPL', ['AAPL']]);
     const a = full.bursts.find((b) => b.ticker === 'AAPL'), g = await page.evaluate(() => { const x = document.querySelector('#chart .sc-chart').geometry(); return { n: x.n, last: x.bars[x.n - 1].date, close: x.lastClose, burst: x.burst && x.burst.date, trigger: x.trigger.price, stop: x.stop.price, base: x.box && [x.box.low, x.box.high] }; });
-    eq('chart: draws the record\'s bars and the row\'s own levels', g, { n: dates('AAPL').length, last: full.run.session, close: a.close, burst: full.run.session, trigger: a.plan.entry_ref, stop: a.plan.stop, base: [a.quality.base.low, a.quality.base.high] });
-    eq('chart: the levels are said in words', await page.locator('#levels').innerText(), `Trigger $${a.plan.entry_ref.toFixed(2)} · limit $${a.plan.limit.toFixed(2)} · stop $${a.plan.stop.toFixed(2)}`);
+    const framed = dates('AAPL').findIndex((x) => x.date === a.quality.base.start);
+    eq('chart: draws the record\'s bars and the row\'s own levels', g, { n: 30, last: full.run.session, close: a.close, burst: full.run.session, trigger: a.plan.entry_ref, stop: a.plan.stop, base: [a.quality.base.low, a.quality.base.high] });
+    eq('card: the row\'s own figures', await facts(page), { close: `$${a.close.toFixed(2)}`, trigger: `$${a.plan.entry_ref.toFixed(2)}`, limit: `$${a.plan.limit.toFixed(2)}`, stop: `$${a.plan.stop.toFixed(2)} 3.99%`, morning: await cell(page, 'bursts', 'AAPL', 'morning') });
+    eq('card: grade, ticket and reason', [(await page.locator('.fd-chart__head .sc-chip').allInnerTexts()), (await page.locator('.fd-chart__why').innerText()).includes('earnings due in the hold')], [['A+', 'ticket'], true]);
+    check('chart: zoomed, the whole base is in view with a run-up before it', framed > 30 && dates('AAPL').length - 30 < framed);
+    await page.locator('#chart [data-set="all"]').click();
+    eq('chart: 60 days shows them all, on the same chart', await page.evaluate(() => [document.querySelector('#chart .sc-chart').geometry().n, SCStock.liveCharts()]), [dates('AAPL').length, 1]);
+    await page.locator('#chart [data-set="base"]').click();
+    eq('chart: and back', await page.evaluate(() => document.querySelector('#chart .sc-chart').geometry().n), 30);
     await row(page, 'bursts', 'NVDA').locator('.fd-why').click();
     eq('chart: a click anywhere on a row picks it', [await charted(page, 'NVDA'), await marked(page)], ['NVDA', ['NVDA']]);
     await row(page, 'bursts', 'TSLA').locator('.fd-pick').focus();
@@ -235,16 +245,35 @@ export async function checkFeed({ browser, base, check, eq, shotsDir }) {
     eq('chart: the down arrow flips on into the next table', [await charted(page, 'COIL'), await page.evaluate(() => document.activeElement.textContent)], ['COIL', 'COIL']);
     await page.keyboard.press('ArrowUp');
     eq('chart: and the up arrow back', await charted(page, 'TSLA'), 'TSLA');
-    eq('chart: a stock with no stop inside 4% draws none', [await page.evaluate(() => document.querySelector('#chart .sc-chart').geometry().stop), (await page.locator('#levels').innerText()).includes('no stop fits inside 4%')], [null, true]);
-    await page.locator('#chart [data-mode="line"]').click();
+    eq('chart: a stock with no stop inside 4% draws none', [await page.evaluate(() => document.querySelector('#chart .sc-chart').geometry().stop), (await page.locator('.fd-chart__why').innerText()).includes('no stop fits inside 4%')], [null, true]);
+    await page.locator('#chart [data-set="line"]').click();
     await row(page, 'bursts', 'AAPL').locator('.fd-pick').click(); await charted(page, 'AAPL');
-    eq('chart: the chosen view holds for the next stock', [await page.locator('#chart .sc-chart').getAttribute('data-mode'), await page.locator('#chart [aria-pressed="true"]').innerText()], ['line', 'Line']);
+    eq('chart: the chosen view holds for the next stock', [await page.locator('#chart .sc-chart').getAttribute('data-mode'), await page.locator('#chart [aria-pressed="true"]').allInnerTexts()], ['line', ['Base', 'Line']]);
     await page.locator('#tight [data-view="all"]').click();
     eq('chart: stays on its stock when a table is redrawn', [await marked(page), await page.evaluate(() => SCStock.liveCharts())], [['AAPL'], 1]);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForFunction(() => document.querySelector('.fd-chartrow .sc-chart'));
     eq('chart: a narrowed window moves it under its row', await page.locator('.fd-chartrow').evaluate((e) => e.previousSibling.dataset.ticker), 'AAPL');
     eq('chart: no error', o.errors, []);
+    await o.close();
+  }
+  // a computer's screen is one screen: a list that scrolls and a card that fills the rest of it
+  for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080], [820, 1100]]) {
+    const o = await open(null, { width }), { page } = o, at = `one screen ${width}x${height}`;
+    await page.setViewportSize({ width, height });
+    await page.locator('#bursts [data-view="all"]').click();
+    await page.waitForFunction(() => { const c = document.getElementById('chart').getBoundingClientRect(), v = document.querySelector('#chart svg.sc-chart__svg, #chart .sc-chart svg'); return v && c.bottom - v.getBoundingClientRect().bottom < 70; }, null, { timeout: 5000 }).catch(() => {});
+    const m = await page.evaluate(() => { const box = (q) => document.querySelector(q).getBoundingClientRect(), card = box('#chart'), pane = box('.fd-lists'), foot = box('.fd-foot'), svg = document.querySelector('#chart .sc-chart svg').getBoundingClientRect(), list = document.querySelector('.fd-lists');
+      return { page: document.documentElement.scrollHeight - innerHeight, sides: innerWidth - card.right, gap: card.left - pane.right, under: foot.top - card.bottom, level: Math.abs(card.bottom - pane.bottom), chart: card.bottom - svg.bottom, wide: svg.width / card.width, scrolls: list.scrollHeight > list.clientHeight, card: document.getElementById('chart').scrollHeight - document.getElementById('chart').clientHeight }; });
+    check(`${at}: nothing below the fold, and no empty space around or in the card`, m.page <= 0 && m.sides <= 16 && m.gap <= 16 && m.under <= 1 && m.level < 1 && m.chart < 70 && m.wide > 0.9 && m.card <= 0, JSON.stringify(m));
+    check(`${at}: the list scrolls on its own`, m.scrolls);
+    const last = page.locator('#bursts .fd-pick').last(), t = await last.innerText();
+    await last.scrollIntoViewIfNeeded();
+    const was = await page.evaluate(() => document.querySelector('.fd-lists').scrollTop);
+    await last.click();
+    eq(`${at}: choosing far down the list keeps the place and fills the card`, [await charted(page, t), await page.evaluate(() => document.querySelector('.fd-lists').scrollTop) === was && was > 0], [t, true]);
+    if (shotsDir) await page.screenshot({ path: path.join(shotsDir, `feed-screen-${width}.png`) });
+    eq(`${at}: no error`, o.errors, []);
     await o.close();
   }
   for (const width of [390, 320]) {

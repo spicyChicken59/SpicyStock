@@ -16958,8 +16958,10 @@ only when it names the record on screen, and computes nothing of the market.
   row.
 - The page reads no Railway receipt: the static morning file only.
 - The chart came back at Mo's ask the next day: `app-chart.js` unchanged, one
-  stock picked from either table, beside them from 1080 px and under the tapped
-  row below that. The record carries bars for a few dozen names; the agent
+  stock picked from either table. Beside the tables it left half the screen
+  empty, so Mo asked for the old shape: from 800 px the tables are a list on
+  the left and the chosen stock's card fills the rest of one screen, zoomed to
+  its base; under 800 px it opens under the tapped row. The record carries bars for a few dozen names; the agent
   feed's `bars.json` (60 sessions) covers every other listed stock.
 
 **The earlier page moved, whole, to `docs/desk.html`.** Setups and trade

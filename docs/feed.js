@@ -89,7 +89,7 @@
       const first = !feed;
       feed = next; loadedAt = Date.now();
       renderHealth(); renderBreadth(); renderTables();
-      if (first) { say(roomy.matches ? 'Pick a stock to see its chart; ↑ and ↓ flip through them.' : 'Tap a stock to open its chart.'); follow(); }
+      if (first) { say(roomy.matches ? 'Choose a stock, or flip with ↑ ↓' : 'Tap a stock to open its chart.'); follow(); }
       document.documentElement.dataset.feed = 'ready';
     })().catch((e) => {
       // a failed refresh keeps the feed already on screen
@@ -226,7 +226,7 @@
   }
 
   function morningCell(r) {
-    if (!r.ticket) return h('span', { class: 'fd-dim' }, '—');
+    if (!r.ticket) return h('span', { class: 'fd-dim fd-none' }, '—');
     const { orders, morning } = feed;
     const o = orders && list(orders.tickets).find((t) => t.symbol === r.ticker && String(t.ticket_id).includes(`:${r.kind}:`));
     if (orders && orders.status === 'checked' && o) {
@@ -307,10 +307,11 @@
   }
 
   /* ---------- chart ---------- */
-  // beside the tables where there is room, else opened under the row it belongs to
-  const roomy = matchMedia('(min-width: 1080px)');
+  // the chosen stock's card: beside the lists where there is room, else opened under its row
+  const roomy = matchMedia('(min-width: 800px)');
   const MODES = { setup: 'Setup', candles: 'Candles', line: 'Line' };
-  let panel, host = null, drawn = null, mode = 'setup';
+  const ZOOMS = { base: 'Base', all: `${CHART_SESSIONS} days` };
+  let panel, host = null, drawn = null, mode = 'setup', zoom = 'base';
   const rowOf = (p) => [...$(p.id).querySelectorAll('tr[data-ticker]')].find((tr) => tr.dataset.ticker === p.ticker);
 
   function pick(id, ticker) {
@@ -358,11 +359,19 @@
     const dates = t.dates || b.axis.slice(-t.rows.length);
     return t.rows.map(([o, hi, l, c, v], i) => ({ date: dates[i], o, h: hi, l, c, v })).slice(-CHART_SESSIONS);
   }
+  const quietOf = (r) => (r.kind === 'burst' ? (r.row.quality || {}).base : r.row.box) || {};
+  // zoomed, the chart starts a little before the base; without base dates it shows everything
+  function framed(r, bars) {
+    const from = bars.findIndex((b) => b.date === quietOf(r).start), pad = Math.max(8, Math.round((bars.length - from) / 2));
+    return zoom === 'all' || from < 0 ? bars : bars.slice(Math.max(0, Math.min(from - pad, bars.length - 30)));
+  }
+  // in the card the chart takes the height that is left; under a row, its own
+  const chartHeight = () => roomy.matches ? Math.max(260, panel.clientHeight - panel.querySelector('.fd-chart__body').offsetTop - 48) : 300;
   function chartOptions(r, series) {
-    const q = r.row.quality || {}, burst = r.kind === 'burst', quiet = (burst ? q.base : r.row.box) || {}, plan = r.row.plan || {}, aim = plan.targets || {};
+    const q = r.row.quality || {}, burst = r.kind === 'burst', quiet = quietOf(r), plan = r.row.plan || {}, aim = plan.targets || {};
     const on = (date) => series.findIndex((b) => b.date === date), check = (key) => list(q.checks).find((c) => c.key === key) || {};
     const end = on(quiet.end), zone = isNum(r.trigger) && isNum(r.limit);
-    return { ticker: r.ticker, mode, height: roomy.matches ? 380 : 300, head: false, card: true, gutterLabels: true, targetRuler: true, futureSlots: 5, ma: [], volumeAvg: 20,
+    return { ticker: r.ticker, mode, height: chartHeight(), head: false, card: true, gutterLabels: true, targetRuler: true, futureSlots: 5, ma: [], volumeAvg: 20,
       ariaLabel: `${r.ticker} daily chart, ${series.length} sessions. ${levelWords(r)}. Use the left and right arrow keys to step through the sessions.`,
       box: end >= 0 ? { start: Math.max(0, on(quiet.start)), end, low: quiet.low, high: quiet.high, depthPct: quiet.depth_pct } : null,
       burstIndex: burst ? on(feed.record.run.session) : null,
@@ -374,23 +383,37 @@
   const levelWords = (r) => [isNum(r.trigger) ? 'Trigger ' + usd(r.trigger) : 'No levels published', isNum(r.limit) ? 'limit ' + usd(r.limit) : null,
     r.noStop ? 'no stop fits inside 4%' : isNum(r.stop) ? 'stop ' + usd(r.stop) : null, r.ticket ? null : 'no ticket'].filter(Boolean).join(' · ');
 
+  function toggle(label, words, now, set) {
+    const box = h('div', { class: 'fd-views', role: 'group', 'aria-label': label }, Object.entries(words).map(([k, text]) =>
+      h('button', { type: 'button', 'data-set': k, 'aria-pressed': String(k === now), onclick: () => {
+        set(k);
+        for (const b of box.children) b.setAttribute('aria-pressed', String(b.dataset.set === k));
+      } }, text)));
+    return box;
+  }
+  function factsOf(r) {
+    const close = r.kind === 'burst' ? r.close : r.row.close;
+    return h('dl', { class: 'fd-facts' }, [['Close', usd(close)], ['Trigger / Pivot', usd(r.trigger)], ['Limit', usd(r.limit)],
+      ['Stop', r.noStop ? '>4%' : isNum(r.stop) ? [usd(r.stop), sub(isNum(r.pct) ? r.pct.toFixed(2) + '%' : null)] : '—'], ['Morning Status', morningCell(r)]]
+      .map(([k, v]) => h('div', { 'data-fact': k.split(' ')[0].toLowerCase() }, h('dt', null, k), h('dd', null, v))));
+  }
   async function draw(r) {
-    const mine = drawn = { record: feed.record, id: picked.id, ticker: r.ticker };
+    const mine = drawn = { record: feed.record, id: picked.id, ticker: r.ticker }, why = r.why.filter(Boolean).join(' · ');
     const body = h('div', { class: 'fd-chart__body' }, h('p', { class: 'fd-empty' }, 'Loading the chart…'));
-    const modes = h('div', { class: 'fd-views', role: 'group', 'aria-label': 'Chart view' }, Object.entries(MODES).map(([k, words]) =>
-      h('button', { type: 'button', 'data-mode': k, 'aria-pressed': String(k === mode), onclick: () => {
-        mode = k;
-        for (const b of modes.children) b.setAttribute('aria-pressed', String(b.dataset.mode === k));
-        if (host) host.update({ mode });
-      } }, words)));
+    let bars = [];
     drop();
     panel.replaceChildren(
-      h('div', { class: 'fd-chart__head' }, h('h2', null, r.ticker), h('span', { class: 'fd-chart__name' }, r.name), modes), body,
-      h('p', { class: 'fd-foot-note', id: 'levels' }, levelWords(r)));
+      h('div', { class: 'fd-chart__head' }, h('h2', null, r.ticker), chip('brand', r.grade || '—', { class: 'sc-chip sc-chip--brand fd-grade-chip' }), chip(r.ticket ? 'good' : 'neutral', r.ticket ? 'ticket' : 'no ticket'), h('span', { class: 'fd-chart__name' }, r.name),
+        h('div', { class: 'fd-tools' },
+          toggle('Chart range', ZOOMS, zoom, (k) => { zoom = k; if (host) { const s = framed(r, bars); host.update({ series: s, ...chartOptions(r, s) }); } }),
+          toggle('Chart view', MODES, mode, (k) => { mode = k; if (host) host.update({ mode }); }))),
+      h('p', { class: 'fd-chart__why' }, [r.setup, why].filter(Boolean).join(' · ')), factsOf(r), body);
+    panel.scrollTop = 0;
     try {
-      const series = await barsOf(r);
+      bars = await barsOf(r);
       if (drawn !== mine) return;
-      if (!series.length) { body.replaceChildren(h('p', { class: 'fd-empty' }, `No price bars were published for ${r.ticker}.`)); return; }
+      if (!bars.length) { body.replaceChildren(h('p', { class: 'fd-empty' }, `No price bars were published for ${r.ticker}.`)); return; }
+      const series = framed(r, bars);
       host = window.SCStock.chart(series, chartOptions(r, series));
       body.replaceChildren(host); host.redraw();
       panel.dataset.chart = r.ticker;
@@ -400,6 +423,8 @@
       body.replaceChildren(h('p', { class: 'fd-empty' }, `The chart for ${r.ticker} did not load. `, h('button', { type: 'button', class: 'sc-btn sc-btn--secondary sc-btn--sm', onclick: show }, 'Retry')));
     }
   }
+  // the chart follows the card's height; app-chart.js already follows its width
+  function resize() { if (host && host.geometry().height !== chartHeight()) host.update({ height: chartHeight() }); }
   // up and down from a ticker flip through both tables
   function flip(e) {
     const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
@@ -417,7 +442,7 @@
     let ticker; try { ticker = decodeURIComponent(m[2]).toUpperCase(); } catch (e) { return; }
     const id = m[1] === 'bursts' ? 'bursts' : 'tight';
     if (!visible[id].includes(ticker) && !wide[id]) { wide[id] = true; renderTables(); if (!visible[id].includes(ticker)) { wide[id] = false; renderTables(); } }
-    if (visible[id].includes(ticker)) { picked = { id, ticker }; show(); rowOf(picked).scrollIntoView({ block: roomy.matches ? 'center' : 'start' }); }
+    if (visible[id].includes(ticker)) { picked = { id, ticker }; show(); rowOf(picked).scrollIntoView({ block: roomy.matches ? 'nearest' : 'start' }); }
     else {
       const known = list(feed.record.bursts).find((b) => b.ticker === ticker);
       say(!known ? `${ticker} is not in the ${onDay(feed.record.run.session)} scan.` : known.scan === 'dollar' ? `${ticker} was found by the dollar scan only, so it is not in the 4% list.` : `${ticker} closed under $${MIN_PRICE}, so it is not in the list.`);
@@ -435,6 +460,7 @@
     $('work').addEventListener('keydown', flip);
     roomy.addEventListener('change', () => { if (feed) { drawn = null; settle(); } });
     addEventListener('hashchange', follow);
+    new ResizeObserver(resize).observe(panel);
     document.addEventListener('visibilitychange', () => { if (!document.hidden && feed) { if (Date.now() - loadedAt > RELOAD_AFTER_MS) load(); else renderHealth(); } });
     load();
   });
