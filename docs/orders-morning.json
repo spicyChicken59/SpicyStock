@@ -1,96 +1,25 @@
 {
- "applicable_session": "2026-12-23",
- "cancel_all": false,
- "cancel_all_reason": null,
- "content_sha256": "4353dca13f07f4bdc2ec19192de79277576d3f2cd4c54b1968ab16a6b38737da",
- "data_sha256": "fe4ee60d65bb23d06d6e929939d81e6135ff57f8ff320b38d752418f6c689480",
+ "applicable_session": "2026-12-24",
+ "cancel_all": true,
+ "cancel_all_reason": "morning_check_pending",
+ "content_sha256": "d746ba844f89cb8fecc96417c3ae905962c146ff57a3fc088755c485666e6a7a",
+ "data_sha256": "1b918d381cfe50c9cdaa92c30fe4c018913ba8675786f79562c0d02f8ed77639",
  "kind": "orders_morning",
  "mode": "paper",
- "morning_bound": true,
- "morning_generated_at": "2026-12-23T14:21:49.700954+00:00",
- "morning_sha256": "652fc3b7034eed258cb631c4d742ea6d93221675a3ef5793ba84b998b2f2f9f3",
- "morning_status": "partial",
- "observation_run_id": "51354617845",
- "orders_sha256": "1b9b9ffb836f76415b2b10682a564ac6337afa354e06ed23743dc4fd5ad6326f",
+ "morning_bound": false,
+ "morning_generated_at": null,
+ "morning_sha256": null,
+ "morning_status": null,
+ "observation_run_id": null,
+ "orders_sha256": "937e556d05595a43c464112391d4c5c6ddc278e7244ba4d728eb7c65a904823d",
  "schema": "docs/operations/orders-schema.json#/$defs/orders_morning",
- "session": "2026-12-22",
- "status": "checked",
+ "session": "2026-12-23",
+ "status": "pending",
  "summary": {
-  "cancel": 3,
+  "cancel": 0,
   "go": 0,
-  "tickets": 3
+  "tickets": 0
  },
- "tickets": [
-  {
-   "decision": "cancel",
-   "observed": {
-    "ask": 49.62,
-    "bid": 39.56,
-    "price_checks": {
-     "ask": "unknown",
-     "trade": "unknown"
-    },
-    "quote_at": "2026-12-23T14:19:58.281906+00:00",
-    "quote_status": "stale",
-    "trade_at": "2026-12-22T20:59:58.454547+00:00",
-    "trade_price": 45.885,
-    "trade_status": "stale"
-   },
-   "reasons": [
-    "news_or_sec_flag",
-    "stale_data"
-   ],
-   "symbol": "APG",
-   "ticket_id": "2026-12-22:anticipation:APG",
-   "ticket_sha256": "4b21b00a9c1d04ca1f808d08d57ed5f4dd890e505f2352dd740d0cb036ee4de2",
-   "valid_until": "2026-12-23T10:00:00-05:00"
-  },
-  {
-   "decision": "cancel",
-   "observed": {
-    "ask": 134.47,
-    "bid": 100.35,
-    "price_checks": {
-     "ask": "unknown",
-     "trade": "unknown"
-    },
-    "quote_at": "2026-12-23T14:19:58.146195+00:00",
-    "quote_status": "stale",
-    "trade_at": "2026-12-22T20:59:57.172496+00:00",
-    "trade_price": 117.58,
-    "trade_status": "stale"
-   },
-   "reasons": [
-    "stale_data"
-   ],
-   "symbol": "SYNA",
-   "ticket_id": "2026-12-22:anticipation:SYNA",
-   "ticket_sha256": "c546b1f7818b3df65f7ed1bf702c242124fb88bb9891dcdf5250ad8a28e177b6",
-   "valid_until": "2026-12-23T10:00:00-05:00"
-  },
-  {
-   "decision": "cancel",
-   "observed": {
-    "ask": 104.88,
-    "bid": 76.67,
-    "price_checks": {
-     "ask": "unknown",
-     "trade": "unknown"
-    },
-    "quote_at": "2026-12-23T14:19:58.181394+00:00",
-    "quote_status": "stale",
-    "trade_at": "2026-12-22T20:59:58.572445+00:00",
-    "trade_price": 90.165,
-    "trade_status": "stale"
-   },
-   "reasons": [
-    "stale_data"
-   ],
-   "symbol": "STN",
-   "ticket_id": "2026-12-22:anticipation:STN",
-   "ticket_sha256": "024ff703b0ff71d419022b58f08b03c21f00a32c5132082367dcedc97d509883",
-   "valid_until": "2026-12-23T10:00:00-05:00"
-  }
- ],
+ "tickets": [],
  "version": 6
 }
