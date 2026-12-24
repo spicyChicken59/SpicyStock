@@ -1,21 +1,21 @@
 {
   "schema_version": 1,
-  "collection_started_at": "2026-12-23T14:21:47.670575+00:00",
-  "generated_at": "2026-12-23T14:21:49.700954+00:00",
-  "expires_at": "2026-12-23T14:26:49.700954+00:00",
-  "observation_run_id": "51354617845",
-  "previous_observation_sha256": "23f8359e4bff386c754031cbd1563da0375300f983690becc79f09ec3fadef21",
+  "collection_started_at": "2026-12-24T14:20:37.573272+00:00",
+  "generated_at": "2026-12-24T14:20:38.619632+00:00",
+  "expires_at": "2026-12-24T14:25:38.619632+00:00",
+  "observation_run_id": "51603315145",
+  "previous_observation_sha256": "652fc3b7034eed258cb631c4d742ea6d93221675a3ef5793ba84b998b2f2f9f3",
   "dry_run": false,
   "publication": {
-    "data_sha256": "fe4ee60d65bb23d06d6e929939d81e6135ff57f8ff320b38d752418f6c689480",
-    "context_sha256": "bd3b069f195ab8f565c5dc83e625ea702dd5c7aa5c12f4ccf0f71879ad18836c",
-    "run_id": "51196250617",
-    "rules_version": "6297a0070471",
-    "measured_session": "2026-12-22",
-    "applicable_session": "2026-12-23",
-    "published_at": "2026-12-22T23:20:37.370168+00:00",
+    "data_sha256": "1b918d381cfe50c9cdaa92c30fe4c018913ba8675786f79562c0d02f8ed77639",
+    "context_sha256": "1870252f1dacb894e46df6d0255f57e715d5a7f653fba1fbe6b5e362fd3d9456",
+    "run_id": "51462222592",
+    "rules_version": "354d7f2c34c4",
+    "measured_session": "2026-12-23",
+    "applicable_session": "2026-12-24",
+    "published_at": "2026-12-23T23:20:42.474500+00:00",
     "reader_projection_version": 1,
-    "reader_sha256": "810b5f2e7dce7de252e518b76facaf5ff3ca21006f48c1ca0f41c17a03b5af84"
+    "reader_sha256": "2f7bb4b812654c8c8b43bb70443b671263407db65e4c8e503188efad0bd973b1"
   },
   "policy": {
     "version": 1,
@@ -80,25 +80,25 @@
       ]
     }
   },
-  "status": "partial",
+  "status": "no_tickets",
   "reason": null,
   "entry_phase": "upcoming",
   "sources": {
     "iex": {
-      "status": "ok",
+      "status": "not_requested",
       "feed": "iex",
       "scope": "single_venue",
-      "entitlement": "request_succeeded",
-      "checked_at": "2026-12-23T14:21:49.323804+00:00",
+      "entitlement": "not_requested",
+      "checked_at": null,
       "error_kind": null,
       "minimum_delay_seconds": 0
     },
     "delayed_sip": {
-      "status": "ok",
+      "status": "not_requested",
       "feed": "delayed_sip",
       "scope": "consolidated_delayed",
-      "entitlement": "request_succeeded",
-      "checked_at": "2026-12-23T14:21:49.351981+00:00",
+      "entitlement": "not_requested",
+      "checked_at": null,
       "error_kind": null,
       "minimum_delay_seconds": 900
     }
@@ -108,17 +108,17 @@
       "provider": "Nasdaq Trader current trade halts RSS",
       "source_url": "https://www.nasdaqtrader.com/rss.aspx?feed=tradehalts",
       "scope": "Nasdaq and other exchange-listed securities reported in this RSS snapshot; absence is not clearance.",
-      "status": "fresh",
-      "checked_at": "2026-12-23T14:21:49.695063Z",
-      "fetched_at": "2026-12-23T14:21:49.695001Z",
-      "source_published_at": "2026-12-23T14:21:21Z",
-      "expires_at": "2026-12-23T14:24:21Z",
-      "source_sha256": "925b213828c790a71ccb202f42b21ea0b39028dc6aeb01a35d0c60e143948d6a",
-      "http_date": "Wed, 23 Dec 2026 14:21:48 GMT",
-      "item_count": 20,
-      "source_age_seconds": 28.695063,
-      "receipt_age_seconds": 6.2e-05,
-      "reason": "Snapshot retrieved; unmatched names are not cleared."
+      "status": "not_requested",
+      "checked_at": "2026-12-24T14:20:38.619554Z",
+      "fetched_at": null,
+      "source_published_at": null,
+      "expires_at": null,
+      "source_sha256": null,
+      "http_date": null,
+      "item_count": null,
+      "source_age_seconds": null,
+      "receipt_age_seconds": null,
+      "reason": "No admitted candidates required a halt lookup."
     },
     "issuer_news": {
       "status": "not_checked",
@@ -132,242 +132,7 @@
   "halt_memory": {},
   "corporate_memory": {},
   "corporate_resolutions": [],
-  "rows": [
-    {
-      "ticker": "APG",
-      "kind": "anticipation",
-      "evidence_id": "63f76bb6576618a5903a4c51f0eeeb1bc45ecb65f5d1c4d87e73411d6b41bc39",
-      "plan_sha256": "61e01b9b4cb316284b73eabe98f438049e97cf935815f09c634dda7abfb5a6e7",
-      "levels": {
-        "trigger": 46.21,
-        "limit": 46.67,
-        "stop": 44.96,
-        "entry_low": 46.21,
-        "day2_spent_above": null
-      },
-      "trade": {
-        "status": "stale",
-        "timestamp": "2026-12-22T20:59:58.454547+00:00",
-        "age_seconds": 62511.246407,
-        "price": 45.885,
-        "exchange": "V",
-        "conditions": [
-          " "
-        ]
-      },
-      "quote": {
-        "status": "stale",
-        "timestamp": "2026-12-23T14:19:58.281906+00:00",
-        "age_seconds": 111.419048,
-        "bid": 39.56,
-        "ask": 49.62,
-        "bid_size": 100.0,
-        "ask_size": 100.0,
-        "bid_exchange": "V",
-        "ask_exchange": "V",
-        "conditions": [
-          "R"
-        ],
-        "spread_usd": 10.06,
-        "spread_pct": 22.56111236
-      },
-      "price_checks": {
-        "trade": "unknown",
-        "ask": "unknown"
-      },
-      "delayed_volume": {
-        "status": "prior_session",
-        "daily_timestamp": "2026-12-22T05:00:00+00:00",
-        "previous_timestamp": "2026-12-21T05:00:00+00:00",
-        "latest_trade_timestamp": "2026-12-23T00:00:00.002520+00:00",
-        "session": "2026-12-22",
-        "partial_volume": 2447672.0,
-        "previous_volume": 2193828.0,
-        "comparison": "unknown",
-        "data_through": null
-      },
-      "events": {
-        "halt": {
-          "status": "not_listed",
-          "blocks_entry": null,
-          "reason": "No matching halt in this snapshot; absence is not trading clearance.",
-          "events": [],
-          "event_count": 0,
-          "source_url": "https://www.nasdaqtrader.com/rss.aspx?feed=tradehalts",
-          "retained_source": null
-        },
-        "corporate_action": {
-          "version": 1,
-          "coverage": "manual_known_events_only",
-          "registry_sha256": "66926faa7715277d1103c79a8225e1ec8fcc0e643b9b7c5da7f890cc949a0660",
-          "registry_reviewed_on": "2026-11-25",
-          "session": "2026-12-23",
-          "symbol": "APG",
-          "blocked": false,
-          "status": "not_in_registry",
-          "reason": "No applicable entry in the manual event registry; live news and other corporate events have not been cleared.",
-          "matches": []
-        },
-        "retained_corporate_actions": []
-      }
-    },
-    {
-      "ticker": "SYNA",
-      "kind": "anticipation",
-      "evidence_id": "5fe5ae5685de711967af2498df0eb2aefcaaecca3d8c00f0f697b5cbc53871ae",
-      "plan_sha256": "e1e4c2a1a229152bf4de83127ac413f29c801e61cdab02cb66b0bc545fa398d8",
-      "levels": {
-        "trigger": 118.34,
-        "limit": 119.52,
-        "stop": 117.18,
-        "entry_low": 118.34,
-        "day2_spent_above": null
-      },
-      "trade": {
-        "status": "stale",
-        "timestamp": "2026-12-22T20:59:57.172496+00:00",
-        "age_seconds": 62512.528458,
-        "price": 117.58,
-        "exchange": "V",
-        "conditions": [
-          "@"
-        ]
-      },
-      "quote": {
-        "status": "stale",
-        "timestamp": "2026-12-23T14:19:58.146195+00:00",
-        "age_seconds": 111.554759,
-        "bid": 100.35,
-        "ask": 134.47,
-        "bid_size": 100.0,
-        "ask_size": 100.0,
-        "bid_exchange": "V",
-        "ask_exchange": "V",
-        "conditions": [
-          "R"
-        ],
-        "spread_usd": 34.12,
-        "spread_pct": 29.06055702
-      },
-      "price_checks": {
-        "trade": "unknown",
-        "ask": "unknown"
-      },
-      "delayed_volume": {
-        "status": "prior_session",
-        "daily_timestamp": "2026-12-22T05:00:00+00:00",
-        "previous_timestamp": "2026-12-21T05:00:00+00:00",
-        "latest_trade_timestamp": "2026-12-22T21:00:00.339737+00:00",
-        "session": "2026-12-22",
-        "partial_volume": 721109.0,
-        "previous_volume": 615311.0,
-        "comparison": "unknown",
-        "data_through": null
-      },
-      "events": {
-        "halt": {
-          "status": "not_listed",
-          "blocks_entry": null,
-          "reason": "No matching halt in this snapshot; absence is not trading clearance.",
-          "events": [],
-          "event_count": 0,
-          "source_url": "https://www.nasdaqtrader.com/rss.aspx?feed=tradehalts",
-          "retained_source": null
-        },
-        "corporate_action": {
-          "version": 1,
-          "coverage": "manual_known_events_only",
-          "registry_sha256": "66926faa7715277d1103c79a8225e1ec8fcc0e643b9b7c5da7f890cc949a0660",
-          "registry_reviewed_on": "2026-11-25",
-          "session": "2026-12-23",
-          "symbol": "SYNA",
-          "blocked": false,
-          "status": "not_in_registry",
-          "reason": "No applicable entry in the manual event registry; live news and other corporate events have not been cleared.",
-          "matches": []
-        },
-        "retained_corporate_actions": []
-      }
-    },
-    {
-      "ticker": "STN",
-      "kind": "anticipation",
-      "evidence_id": "03e218c91a45e1480a59c4382225de7a5ded2b2645036f6eff1f5595600b204e",
-      "plan_sha256": "f0bf92dcc0385f5363e245df78d9566b8c5d038d8c3f73ee4c90ad327ad18045",
-      "levels": {
-        "trigger": 91.31,
-        "limit": 92.22,
-        "stop": 88.88,
-        "entry_low": 91.31,
-        "day2_spent_above": null
-      },
-      "trade": {
-        "status": "stale",
-        "timestamp": "2026-12-22T20:59:58.572445+00:00",
-        "age_seconds": 62511.128509,
-        "price": 90.165,
-        "exchange": "V",
-        "conditions": [
-          " "
-        ]
-      },
-      "quote": {
-        "status": "stale",
-        "timestamp": "2026-12-23T14:19:58.181394+00:00",
-        "age_seconds": 111.51956,
-        "bid": 76.67,
-        "ask": 104.88,
-        "bid_size": 100.0,
-        "ask_size": 100.0,
-        "bid_exchange": "V",
-        "ask_exchange": "V",
-        "conditions": [
-          "R"
-        ],
-        "spread_usd": 28.21,
-        "spread_pct": 31.07683834
-      },
-      "price_checks": {
-        "trade": "unknown",
-        "ask": "unknown"
-      },
-      "delayed_volume": {
-        "status": "prior_session",
-        "daily_timestamp": "2026-12-22T05:00:00+00:00",
-        "previous_timestamp": "2026-12-21T05:00:00+00:00",
-        "latest_trade_timestamp": "2026-12-23T00:00:00.001381+00:00",
-        "session": "2026-12-22",
-        "partial_volume": 205720.0,
-        "previous_volume": 169832.0,
-        "comparison": "unknown",
-        "data_through": null
-      },
-      "events": {
-        "halt": {
-          "status": "not_listed",
-          "blocks_entry": null,
-          "reason": "No matching halt in this snapshot; absence is not trading clearance.",
-          "events": [],
-          "event_count": 0,
-          "source_url": "https://www.nasdaqtrader.com/rss.aspx?feed=tradehalts",
-          "retained_source": null
-        },
-        "corporate_action": {
-          "version": 1,
-          "coverage": "manual_known_events_only",
-          "registry_sha256": "66926faa7715277d1103c79a8225e1ec8fcc0e643b9b7c5da7f890cc949a0660",
-          "registry_reviewed_on": "2026-11-25",
-          "session": "2026-12-23",
-          "symbol": "STN",
-          "blocked": false,
-          "status": "not_in_registry",
-          "reason": "No applicable entry in the manual event registry; live news and other corporate events have not been cleared.",
-          "matches": []
-        },
-        "retained_corporate_actions": []
-      }
-    }
-  ],
+  "rows": [],
   "limits": [
     "dated_best_effort_snapshot",
     "iex_single_venue_not_consolidated",
