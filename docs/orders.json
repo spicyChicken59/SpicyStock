@@ -8,11 +8,11 @@
   "risk_pct": 0.5,
   "slots_used": 9
  },
- "content_sha256": "03630ecf4089de245f2fbe2d8c491982118ca339e580cdbd56d069b16c0763b1",
+ "content_sha256": "3f473309f232b0fb6da423cf27334ad9b555964377f60324c9872be9d45dc130",
  "entry_window": {
-  "cutoff_at": "2026-12-24T10:00:00-05:00",
-  "opens_at": "2026-12-24T09:30:00-05:00",
-  "prepare_by": "2026-12-24T09:28:00-05:00",
+  "cutoff_at": "2026-12-28T10:00:00-05:00",
+  "opens_at": "2026-12-28T09:30:00-05:00",
+  "prepare_by": "2026-12-28T09:28:00-05:00",
   "timezone": "America/New_York"
  },
  "kind": "orders",
@@ -34,10 +34,10 @@
  },
  "night_checks": [
   {
-   "detail": "red",
+   "detail": "yellow",
    "key": "light",
-   "reason": "light_red",
-   "status": "fail"
+   "reason": null,
+   "status": "pass"
   },
   {
    "detail": "227 of 227 intended stocks had usable bars; 0 without, against a limit of 2; the stock directory failed and the seed list stood in; run status degraded (universe_cached)",
@@ -46,7 +46,7 @@
    "status": "fail"
   },
   {
-   "detail": "2026-12-23T23:20:42.474500+00:00",
+   "detail": "2026-12-24T23:20:56.974171+00:00",
    "key": "publication_time",
    "reason": null,
    "status": "pass"
@@ -65,10 +65,6 @@
   }
  ],
  "reasons": [
-  {
-   "code": "light_red",
-   "scope": "night"
-  },
   {
    "code": "market_inputs_incomplete",
    "scope": "night"
@@ -111,7 +107,7 @@
   "sentences": [
    "43 tickets in the scorecard's window are 35 distinct setups.",
    "By model account: $10,000 at 0.5% risk, 2 tickets from 2026-10-08 through 2026-10-08, 0 settled, no R yet; $2,000 at 0.5% risk, 8 tickets from 2026-10-09 through 2026-11-02, 0 settled, no R yet; $30,000 at 0.5% risk, 33 tickets from 2026-11-04 through 2026-12-22, 0 settled, no R yet.",
-   "Of the 24 sessions whose first publication's breadth this record carries, 24 read differently tonight than that night published, newest first: 2026-12-22 up4 53 to 1, down4 110 to 11, ratio_10d 1.26 to 0.86; 2026-12-21 up4 71 to 2, down4 37 to 1, ratio_10d 1.29 to 1.04; 2026-12-18 up4 324 to 16, down4 102 to 2, ratio_10d 1.1 to 0.94; 2026-12-17 up4 470 to 31, down4 20 to 1, ratio_10d 0.93 to 0.73; 2026-12-16 up4 273 to 23, down4 94 to 3, ratio_10d 0.73 to 0.59; 2026-12-15 up4 91 to 4, down4 181 to 11, ratio_10d 0.68 to 0.43; 2026-12-14 up4 64 to 1, down4 125 to 11, ratio_10d 0.8 to 0.48; 2026-12-11 up4 214 to 7, down4 240 to 18, ratio_10d 0.92 to 0.61; 2026-12-10 up4 45 to 0, down4 475 to 49, ratio_10d 0.96 to 0.65; 2026-12-09 up4 259 to 11, down4 68 to 4, ratio_10d 1.46 to 1.17; and 14 more. 5 other sessions in this record's history were first published before these figures were retained.",
+   "Of the 25 sessions whose first publication's breadth this record carries, 24 read differently tonight than that night published, newest first: 2026-12-22 up4 53 to 1, down4 110 to 11, ratio_10d 1.26 to 0.86; 2026-12-21 up4 71 to 2, down4 37 to 1, ratio_10d 1.29 to 1.04; 2026-12-18 up4 324 to 16, down4 102 to 2, ratio_10d 1.1 to 0.94; 2026-12-17 up4 470 to 31, down4 20 to 1, ratio_10d 0.93 to 0.73; 2026-12-16 up4 273 to 23, down4 94 to 3, ratio_10d 0.73 to 0.59; 2026-12-15 up4 91 to 4, down4 181 to 11, ratio_10d 0.68 to 0.43; 2026-12-14 up4 64 to 1, down4 125 to 11, ratio_10d 0.8 to 0.48; 2026-12-11 up4 214 to 7, down4 240 to 18, ratio_10d 0.92 to 0.61; 2026-12-10 up4 45 to 0, down4 475 to 49, ratio_10d 0.96 to 0.65; 2026-12-09 up4 259 to 11, down4 68 to 4, ratio_10d 1.46 to 1.17; and 14 more. 4 other sessions in this record's history were first published before these figures were retained.",
    "Real trades are not public: an execution agent fills a private copy of docs/positions-template.json, and tools/positions_compare.py reads it beside the published record on the owner's computer, real R beside model R."
   ],
   "settled": 0,
@@ -124,20 +120,20 @@
   "tickets": 43
  },
  "source": {
-  "applicable_session": "2026-12-24",
-  "context_sha256": "1870252f1dacb894e46df6d0255f57e715d5a7f653fba1fbe6b5e362fd3d9456",
-  "data_sha256": "1b918d381cfe50c9cdaa92c30fe4c018913ba8675786f79562c0d02f8ed77639",
+  "applicable_session": "2026-12-28",
+  "context_sha256": "3e3b6e65b4cb73af06b562bd08c1d944424d8f30cce25f9e116bf2ed7336ad18",
+  "data_sha256": "d1de6b15764b3a06587e6e2a53602411e66f4e4b24dda6616d904dcabd6b86fa",
   "dry_run": false,
   "fixture": false,
   "picks_sha256": "484cf9e0294aeb71d7e121b13a693fa7bd16818db46cddfe613ca78a04692e4a",
-  "published_at": "2026-12-23T23:20:42.474500+00:00",
+  "published_at": "2026-12-24T23:20:56.974171+00:00",
   "rules_version": "354d7f2c34c4",
-  "run_id": "51462222592",
+  "run_id": "51685283914",
   "run_problems": [
    "universe_cached"
   ],
   "run_status": "degraded",
-  "session": "2026-12-23"
+  "session": "2026-12-24"
  },
  "summary": {
   "blocked": 0,
