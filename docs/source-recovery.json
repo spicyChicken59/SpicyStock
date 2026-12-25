@@ -1,24 +1,24 @@
 {
   "schema_version": 1,
-  "collection_started_at": "2026-12-24T15:03:42.960770+00:00",
-  "generated_at": "2026-12-24T15:03:43.881324+00:00",
-  "observation_run_id": "51610527023",
-  "previous_observation_sha256": "0bd37dee04db209baca8c88d3c7c7d503226b2c0a6bd2c8c70c5f20265928893",
+  "collection_started_at": "2026-12-25T15:07:02.816436+00:00",
+  "generated_at": "2026-12-25T15:07:03.494896+00:00",
+  "observation_run_id": "51804361467",
+  "previous_observation_sha256": "94506e307370ee66fc8b1ff43f3cadbda9622856d428068eec1ff996961c36a7",
   "dry_run": false,
   "publication": {
-    "data_sha256": "1b918d381cfe50c9cdaa92c30fe4c018913ba8675786f79562c0d02f8ed77639",
-    "context_sha256": "1870252f1dacb894e46df6d0255f57e715d5a7f653fba1fbe6b5e362fd3d9456",
-    "run_id": "51462222592",
+    "data_sha256": "d1de6b15764b3a06587e6e2a53602411e66f4e4b24dda6616d904dcabd6b86fa",
+    "context_sha256": "3e3b6e65b4cb73af06b562bd08c1d944424d8f30cce25f9e116bf2ed7336ad18",
+    "run_id": "51685283914",
     "rules_version": "354d7f2c34c4",
-    "measured_session": "2026-12-23",
-    "applicable_session": "2026-12-24",
-    "published_at": "2026-12-23T23:20:42.474500+00:00",
+    "measured_session": "2026-12-24",
+    "applicable_session": "2026-12-28",
+    "published_at": "2026-12-24T23:20:56.974171+00:00",
     "reader_projection_version": 1,
-    "reader_sha256": "2f7bb4b812654c8c8b43bb70443b671263407db65e4c8e503188efad0bd973b1"
+    "reader_sha256": "b51d2477e10e6a675a479109685a9cea4ff1cda62c8c270a205925d2f42d46dd"
   },
   "frozen": {
-    "session": "2026-12-23",
-    "expected_session": "2026-12-23",
+    "session": "2026-12-24",
+    "expected_session": "2026-12-24",
     "feed": "sip",
     "adjustment": "split",
     "timeframe": "1Day",
@@ -28,13 +28,13 @@
     "universe_snapshot_sha256": null,
     "universe_size": 227,
     "intended_identity": "35f13fcd120871a7",
-    "coverage_sha256": "9e5c61f1b6861a6bc85bf119895c0c9e2c27a2d8a254acbbea1b1d288e580213",
+    "coverage_sha256": "824850b7654f9192a6fe3eea4ef0381a160017ced8e1099f924dd7e05f73b158",
     "rules_version": "354d7f2c34c4"
   },
   "window": {
-    "next_session": "2026-12-24",
-    "next_open_at": "2026-12-24T09:30:00-05:00",
-    "before_next_open": false
+    "next_session": "2026-12-28",
+    "next_open_at": "2026-12-28T09:30:00-05:00",
+    "before_next_open": true
   },
   "original": {
     "acceptance_status": "ok",
@@ -124,8 +124,8 @@
     "named_stocks": 0,
     "unnamed_frames": 0,
     "ledger": {
-      "path": "quality-ledger/v1/1b918d381cfe50c9cdaa92c30fe4c018913ba8675786f79562c0d02f8ed77639.json.gz",
-      "sha256": "d7b29ffff5739df632d302e9e3e9e1fe5d4ee7db77f1cc9b9fc8f2d87f9b88c7",
+      "path": "quality-ledger/v1/d1de6b15764b3a06587e6e2a53602411e66f4e4b24dda6616d904dcabd6b86fa.json.gz",
+      "sha256": "5725b9aacfe892fa831f91dac949a3dba58866c1b98fbfe748b80132f8923f37",
       "used": false
     }
   },
@@ -152,7 +152,7 @@
     "basis": "the publication's own feed, adjustment, session and lookback"
   },
   "status": "inapplicable",
-  "reason": "recovery_window_ended",
+  "reason": "no_coverage_deficit",
   "requested": [],
   "source": {
     "provider": "Alpaca",
@@ -198,5 +198,5 @@
     "scheduled_dispatch_is_best_effort",
     "prior_session_followup_is_separate"
   ],
-  "sentence": "No source recovery for the 2026-12-23 publication at 10:03 AM ET on Thu 24 Dec: the next session opened before this check ran; nothing was fetched."
+  "sentence": "No source recovery for the 2026-12-24 publication at 10:07 AM ET on Fri 25 Dec: every intended stock's session bar arrived; nothing was fetched."
 }
