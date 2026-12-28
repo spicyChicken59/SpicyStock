@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "collection_started_at": "2026-12-25T15:07:02.816436+00:00",
-  "generated_at": "2026-12-25T15:07:03.494896+00:00",
-  "observation_run_id": "51804361467",
-  "previous_observation_sha256": "94506e307370ee66fc8b1ff43f3cadbda9622856d428068eec1ff996961c36a7",
+  "collection_started_at": "2026-12-28T18:06:47.008134+00:00",
+  "generated_at": "2026-12-28T18:06:48.006317+00:00",
+  "observation_run_id": "52354274729",
+  "previous_observation_sha256": "9ab4a8fb81bdb31858de78976671950f97bc6d2d5293eeba65b0f079d722b616",
   "dry_run": false,
   "publication": {
     "data_sha256": "d1de6b15764b3a06587e6e2a53602411e66f4e4b24dda6616d904dcabd6b86fa",
@@ -34,7 +34,7 @@
   "window": {
     "next_session": "2026-12-28",
     "next_open_at": "2026-12-28T09:30:00-05:00",
-    "before_next_open": true
+    "before_next_open": false
   },
   "original": {
     "acceptance_status": "ok",
@@ -152,7 +152,7 @@
     "basis": "the publication's own feed, adjustment, session and lookback"
   },
   "status": "inapplicable",
-  "reason": "no_coverage_deficit",
+  "reason": "recovery_window_ended",
   "requested": [],
   "source": {
     "provider": "Alpaca",
@@ -198,5 +198,5 @@
     "scheduled_dispatch_is_best_effort",
     "prior_session_followup_is_separate"
   ],
-  "sentence": "No source recovery for the 2026-12-24 publication at 10:07 AM ET on Fri 25 Dec: every intended stock's session bar arrived; nothing was fetched."
+  "sentence": "No source recovery for the 2026-12-24 publication at 1:06 PM ET on Mon 28 Dec: the next session opened before this check ran; nothing was fetched."
 }
