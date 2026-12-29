@@ -1,12 +1,12 @@
 {
- "applicable_session": "2026-12-29",
- "content_sha256": "09e162a26452bb5b9d2a7175dd4afe175e262748e14cac0904ab8074d9212f86",
+ "applicable_session": "2026-12-30",
+ "content_sha256": "4f580dae3eda27e1fd2775de0bfb97f42aa37bf57775023b21b13c32f5e1dfde",
  "kind": "positions",
  "mode": "paper",
- "orders_sha256": "1d072f4112cf198408d430c07677fad2a45b62d62a813ef360c3f3ad0fd00723",
+ "orders_sha256": "62e84eed81d2b05f4697d08da2aa12d6db43ebf41d022b967f266c9342cf2984",
  "positions": [],
  "privacy": "a filled copy holds the owner's real orders and fills: keep it private and never commit it to the public repository",
  "schema": "docs/operations/orders-schema.json#/$defs/positions",
- "session": "2026-12-28",
+ "session": "2026-12-29",
  "version": 6
 }
