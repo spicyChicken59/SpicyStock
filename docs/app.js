@@ -600,13 +600,14 @@
     line.appendChild(el('span', { 'class': 'ss-light__dot', 'aria-hidden': 'true' }));
     line.appendChild(el('strong', { 'class': 'ss-light__word', text: weak ? 'UNRELIABLE' : verdict.toUpperCase() }));
     line.appendChild(el('span', { 'class': 'ss-light__day', text: dateWords(b.date || (data.run || {}).session) }));
-    if (weak) line.appendChild(el('span', { 'class': 'ss-light__day', 'data-breadth-unreliable': '', text: weak.text }));
     const g = HOME.gate(data.run || {}), box = clear($('light-gate'));
     box.appendChild(chip(g.ready ? 'go-live ready' : 'paper only', g.ready ? 'good' : 'neutral'));
     if (g.criteria.length) box.appendChild(el('ul', { 'aria-label': 'Go-live gate' }, g.criteria.map((c) => el('li', { 'data-met': String(c.met), text: (c.met ? '✓ ' : '✗ ') + c.text }))));
     const nums = clear($('light-numbers'));
     HOME.numbers(b).forEach((n) => nums.appendChild(el('div', null, [el('dt', { text: n[0] }), el('dd', { text: n[1] })])));
     const why = clear($('light-why'));
+    // the full-width row: the light's own line sits in an auto-width column and would widen with it
+    if (weak) why.appendChild(el('span', { 'data-breadth-unreliable': '', text: weak.text }));
     (reg.reasons || []).forEach((r) => why.appendChild(el('span', { text: r })));
     why.appendChild(el('a', { 'class': 'sc-link--quiet', href: '#/market', text: 'All five rules' }));
   }
