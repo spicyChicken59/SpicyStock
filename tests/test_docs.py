@@ -1147,14 +1147,18 @@ def test_the_readme_dates_the_registry_review_as_the_registry_does():
     # the 19 November review, as the README dates it, and the review since
     assert "reviewed again on 19 November 2026" in README
     assert "MG to 25 November, ZIM to 2 December, PRTH, ARX, BWIN and CCC to 17 December" in README
-    assert reviewed == "2026-11-25" and "MG was reviewed again on 25 November 2026" in README
-    due = {event["symbol"]: event["review_due"] for event in event_risk.REGISTRY["events"]}
+    assert "MG was reviewed again on 25 November 2026" in README
     assert "its next review is due 17 December" in README
-    assert due == {"MG": "2026-12-17", "ZIM": "2026-12-02", "PRTH": "2026-12-17", "ARX": "2026-12-17",
-                   "BWIN": "2026-12-17", "CCC": "2026-12-17", "ACVA": "2026-11-25"}
+    # the 30 December review of the six that lapsed, and the dates it set
+    assert reviewed == "2026-12-30" and "reviewed again on 30 December 2026" in README
+    due = {event["symbol"]: event["review_due"] for event in event_risk.REGISTRY["events"]}
+    assert "ARX and CCC to 6 January 2027, MG, BWIN and ZIM to 13 January and PRTH to 14 January" in README
+    assert due == {"MG": "2027-01-13", "ZIM": "2027-01-13", "PRTH": "2027-01-14", "ARX": "2027-01-06",
+                   "BWIN": "2027-01-13", "CCC": "2027-01-06", "ACVA": "2026-11-25"}
     # ACVA is resolved, and the README says when its interval ends
     acva = next(e for e in event_risk.REGISTRY["events"] if e["symbol"] == "ACVA")
     assert acva["active_until"] == "2026-10-16" and "its interval\n  ends on 16 October" in README_RAW
-    for folder in ("2026-11-19-event-review", "2026-11-25-event-review", "2026-11-25-acva-resolution"):
+    for folder in ("2026-11-19-event-review", "2026-11-25-event-review", "2026-11-25-acva-resolution",
+                   "2026-12-30-event-review"):
         assert f"release-evidence/{folder}/manifest.json" in README_RAW
         assert (ROOT / "release-evidence" / folder / "manifest.json").is_file()

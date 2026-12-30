@@ -6,15 +6,15 @@
   "previous_observation_sha256": null,
   "dry_run": true,
   "publication": {
-    "data_sha256": "4bb628fcb23cabe6d67891e5ffb6460fef1f934aa253eee6834438631614ffa7",
-    "context_sha256": "94adecfdae19a1b6481be83b803a2a024528da9319a581981b5bc2add38042d0",
+    "data_sha256": "fce226dd386b2ee47b13fdb11ecb8fdd2674145052889b81d5562f2cfa4397a2",
+    "context_sha256": "95efa114bf4201187d7876c2ad3807bd046e9723987c2636b33b9544b90b09aa",
     "run_id": null,
-    "rules_version": "00b3b8e65077",
+    "rules_version": "13f8f4175f8e",
     "measured_session": "2026-09-10",
     "applicable_session": "2026-09-11",
     "published_at": "2026-09-10T22:30:00+00:00",
     "reader_projection_version": 1,
-    "reader_sha256": "44e64d75a80d4933268711aa2d5ea61d36105829ff53c53e29deb220e3e7d422"
+    "reader_sha256": "e37e41d5ceeb8ceec1d872e68111e939b919f6f3b83bc860c6ff4b6b34561577"
   },
   "frozen": {
     "session": "2026-09-10",
@@ -29,7 +29,7 @@
     "universe_size": 32,
     "intended_identity": "2eeaf7357449213e",
     "coverage_sha256": "b5725d052b5f5f706d92b51f406dd53f06577b133e57f4ed97c8237c11af9060",
-    "rules_version": "00b3b8e65077"
+    "rules_version": "13f8f4175f8e"
   },
   "window": {
     "next_session": "2026-09-11",

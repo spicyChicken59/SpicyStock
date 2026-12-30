@@ -140,8 +140,10 @@ def test_ccc_review_and_expected_closing_dates_never_resolve_the_pending_event()
     assert reviewed["blocked"] is True and reviewed["status"] == "known_event"
     assert reviewed["matches"][0]["active_until"] is None
     assert reviewed["matches"][0]["evidence_as_of"] == "2026-10-15"
-    for session in ("2026-12-18", "2027-04-01"):
-        overdue = event_risk.classify("CCC", session)
+    # past the review of 17 December as it stood, and past the one the 30 December review set
+    standing = _before_the_review_of_30_december()
+    for session, registry in (("2026-12-18", standing), ("2027-01-07", None), ("2027-04-01", None)):
+        overdue = event_risk.classify("CCC", session, registry=registry)
         assert overdue["blocked"] is True and overdue["status"] == "review_required"
         assert overdue["matches"][0]["active_until"] is None
 
@@ -204,10 +206,30 @@ def _acva_resolution():
     return json.loads((ROOT / "release-evidence" / "2026-11-25-acva-resolution" / "manifest.json").read_text())
 
 
+#: what the 30 December 2026 review moved: each entry's review dates as the earlier reviews left them
+DECEMBER_30_UNDONE = {"MG": ("2026-11-25", "2026-12-17"), "ZIM": ("2026-11-19", "2026-12-02"),
+                      "PRTH": ("2026-11-19", "2026-12-17"), "ARX": ("2026-11-19", "2026-12-17"),
+                      "BWIN": ("2026-11-19", "2026-12-17"), "CCC": ("2026-11-19", "2026-12-17")}
+
+
+def _review_of_30_december():
+    return json.loads((ROOT / "release-evidence" / "2026-12-30-event-review" / "manifest.json").read_text())
+
+
+def _before_the_review_of_30_december():
+    """The registry with the 30 December review undone: its own date, and six entries' two dates."""
+    before = copy.deepcopy(event_risk.REGISTRY)
+    before["reviewed_on"] = "2026-11-25"
+    for event in before["events"]:
+        if event["symbol"] in DECEMBER_30_UNDONE:
+            event["reviewed_on"], event["review_due"] = DECEMBER_30_UNDONE[event["symbol"]]
+    return event_risk.validate_registry(before)
+
+
 def _before_the_acva_resolution():
     """The registry with ACVA's resolution undone: no end, no resolution, its review dates of
     9 October and the review note of 19 November it carried."""
-    before = copy.deepcopy(event_risk.REGISTRY)
+    before = copy.deepcopy(_before_the_review_of_30_december())
     acva = next(e for e in before["events"] if e["symbol"] == "ACVA")
     del acva["resolution"]
     acva.update(active_until=None, reviewed_on="2026-10-09", review_due="2026-10-15")
@@ -252,13 +274,15 @@ def test_the_review_of_25_november_moved_dates_and_added_no_source():
     others = lambda registry: [e for e in registry["events"] if e["symbol"] != "MG"]  # noqa: E731
     assert others(_before_the_acva_resolution()) == others(_before_the_review_of_25_november())
     # still blocked after the vote, at its new review date and past it
+    # (read as the registry stood until the 30 December review moved MG's dates again)
+    standing = _before_the_review_of_30_december()
     for session, status in (("2026-11-25", "known_event"), ("2026-12-17", "known_event"),
                             ("2026-12-18", "review_required")):
-        read = event_risk.classify("MG", session)
+        read = event_risk.classify("MG", session, registry=standing)
         assert read["blocked"] is True and read["status"] == status, session
     # CI's own rule: nothing lapses on the review's date, and MG's next date is the first to pass
-    assert event_risk.lapsed_reviews(event_risk.REGISTRY, "2026-11-26") == []
-    assert event_risk.lapsed_reviews(event_risk.REGISTRY, "2026-12-03") == ["ZIM"]
+    assert event_risk.lapsed_reviews(standing, "2026-11-26") == []
+    assert event_risk.lapsed_reviews(standing, "2026-12-03") == ["ZIM"]
 
 
 def test_the_review_manifest_says_how_each_entry_was_read():
@@ -275,8 +299,9 @@ def test_the_review_manifest_says_how_each_entry_was_read():
     assert resolved["registry_before"] == later["registry_after"] == {
         "reviewed_on": _before_the_acva_resolution()["reviewed_on"],
         "sha256": event_risk.registry_digest(_before_the_acva_resolution())}
-    assert resolved["registry_after"] == {"reviewed_on": event_risk.REGISTRY["reviewed_on"],
-                                          "sha256": event_risk.registry_digest(event_risk.REGISTRY)}
+    december = _before_the_review_of_30_december()
+    assert resolved["registry_after"] == _review_of_30_december()["registry_before"] == {
+        "reviewed_on": december["reviewed_on"], "sha256": event_risk.registry_digest(december)}
     before = _before_the_review_of_25_november()
     assert note["registry_after"] == {"reviewed_on": before["reviewed_on"],
                                       "sha256": event_risk.registry_digest(before)}
@@ -421,7 +446,7 @@ def test_acva_is_resolved_by_the_release_captured_from_a_runner():
     # undoing exactly what the manifest says it changed gives the registry before it
     before = _before_the_acva_resolution()
     assert [e for e in before["events"] if e["symbol"] != "ACVA"] == \
-        [e for e in event_risk.REGISTRY["events"] if e["symbol"] != "ACVA"]
+        [e for e in _before_the_review_of_30_december()["events"] if e["symbol"] != "ACVA"]
     # inside the interval it still blocks, and an older session shows no resolution it could not have known
     inside = event_risk.classify("ACVA", "2026-10-15")
     assert inside["blocked"] is True and inside["status"] == "known_event"
@@ -442,9 +467,11 @@ def test_the_zim_draft_is_a_draft_and_the_registry_is_not_marked_reviewed():
     folder = ROOT / "release-evidence" / "2026-11-29-zim-review-draft"
     manifest = json.loads((folder / "manifest.draft.json").read_text())
     proposed = json.loads((folder / "zim-entry.proposed.json").read_text())
-    zim = next(e for e in event_risk.REGISTRY["events"] if e["symbol"] == "ZIM")
+    # read against the registry as it stood until the 30 December review, which supersedes the draft
+    standing = _before_the_review_of_30_december()
+    zim = next(e for e in standing["events"] if e["symbol"] == "ZIM")
     assert manifest["status"] == "draft_not_applied" and manifest["prepared_on"] == "2026-11-29"
-    assert manifest["registry_now"] == {"reviewed_on": event_risk.REGISTRY["reviewed_on"],
+    assert manifest["registry_now"] == {"reviewed_on": standing["reviewed_on"],
                                         "zim_reviewed_on": zim["reviewed_on"], "zim_review_due": zim["review_due"]}
     # nothing applied: ZIM is still as the 19 November review left it, due on 2 December
     assert (zim["reviewed_on"], zim["review_due"], zim["active_until"]) == ("2026-11-19", "2026-12-02", None)
@@ -455,3 +482,33 @@ def test_the_zim_draft_is_a_draft_and_the_registry_is_not_marked_reviewed():
     entry = manifest["entries"][0]
     assert entry["symbol"] == "ZIM" and "page bytes not captured" in entry["basis"]
     assert all(f["pointers"] for f in entry["findings"]) and "no source is proposed" in manifest["how_read"]
+
+
+def test_the_review_of_30_december_moved_six_entries_dates_and_added_no_source():
+    """The six reviews that lapsed in December, reviewed on 30 December 2026 at the owner's word.
+    Every finding is a search or news summary, so none is a source: each entry keeps its sources,
+    stays unresolved and blocked, and only its two review dates and the registry's own moved."""
+    manifest = _review_of_30_december()
+    now, was = event_risk.REGISTRY, _before_the_review_of_30_december()
+    assert manifest["reviewed_on"] == now["reviewed_on"] == "2026-12-30"
+    assert manifest["registry_after"] == {"reviewed_on": now["reviewed_on"], "sha256": event_risk.registry_digest(now)}
+    assert manifest["registry_before"] == {"reviewed_on": was["reviewed_on"], "sha256": event_risk.registry_digest(was)}
+    assert sorted(entry["symbol"] for entry in manifest["entries"]) == sorted(DECEMBER_30_UNDONE)
+    for entry in manifest["entries"]:
+        assert entry["basis"] == "read as a search-result summary on 2026-12-30; page bytes not captured"
+        assert entry["registry_action"] == "review dates moved; no source added"
+        assert "source" not in entry and "quote" not in entry and entry["status_found"].startswith("pending")
+    assert "no page bytes were captured" in manifest["how_read"]
+    assert sorted(manifest["not_reviewed_on_this_date"]["symbols"] + list(DECEMBER_30_UNDONE)) == \
+        sorted(event["symbol"] for event in now["events"])
+    for after, before in zip(now["events"], was["events"]):
+        assert {k: v for k, v in after.items() if k not in ("reviewed_on", "review_due")} == \
+            {k: v for k, v in before.items() if k not in ("reviewed_on", "review_due")}
+        if after["symbol"] in DECEMBER_30_UNDONE:
+            assert after["reviewed_on"] == "2026-12-30" and after["active_until"] is None
+    # still blocked on the review's date and past every new due date; CI is green on the day
+    for symbol in DECEMBER_30_UNDONE:
+        assert event_risk.classify(symbol, "2026-12-30")["blocked"] is True
+        assert event_risk.classify(symbol, "2027-01-15")["status"] == "review_required"
+    assert event_risk.lapsed_reviews(now, "2026-12-30") == []
+    assert event_risk.lapsed_reviews(now, "2027-01-07") == ["ARX", "CCC"]
