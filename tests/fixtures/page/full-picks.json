@@ -2026,9 +2026,9 @@
   {
    "evidence_ref": {
     "version": 1,
-    "id": "9d2e23ade2b28873bfcafb82604b263c7d35dabbc819e2832ac1e5e0e04ae5ee",
-    "context_sha256": "94adecfdae19a1b6481be83b803a2a024528da9319a581981b5bc2add38042d0",
-    "plan_sha256": "b2c7baddf0fd0ae86206f434a35a10377758f89c8583d8fbb01a0621947553b8",
+    "id": "7b394ea764fd4114f413d5b9711ae200b23aee2c80c2368bc0f4f06c1f6ce5f8",
+    "context_sha256": "95efa114bf4201187d7876c2ad3807bd046e9723987c2636b33b9544b90b09aa",
+    "plan_sha256": "125e5bf3dc2d000ade58db32e129f0b947b2252820bed40bc92c8762767b0792",
     "pick_sha256": "d61b9dc9c4f9b326d6040cc11ede22947c65e15fe7434f1f82c6bec390bf6ae5"
    },
    "ticker": "AAPL",

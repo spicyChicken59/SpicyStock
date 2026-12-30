@@ -4,7 +4,7 @@
  "app": {
   "name": "SpicyStock",
   "version": "2.0",
-  "rules_version": "00b3b8e65077"
+  "rules_version": "13f8f4175f8e"
  },
  "cover": {
   "h1": "Nothing qualifies. Keep cash.",
@@ -937,7 +937,7 @@
   },
   "evidence": {
    "version": 1,
-   "context_sha256": "be34746967ae0af3ce78184c38cafaacf5375ec793c4e3c0d38ad1345b81d5ee"
+   "context_sha256": "04ead0ea10917d705913f7fc4758389d189e4ed2cb03f94fe8e17bd82af5b2c3"
   },
   "earnings": {
    "version": 2,
@@ -1368,11 +1368,11 @@
    "max_events": 128,
    "max_sources": 8,
    "max_text_length": 2000,
-   "registry_sha256": "66926faa7715277d1103c79a8225e1ec8fcc0e643b9b7c5da7f890cc949a0660",
+   "registry_sha256": "be522ad0d576abb831fba390dd84fab94297e58657b6f227d82b32448352e448",
    "registry": {
     "version": 1,
     "coverage": "manual_known_events_only",
-    "reviewed_on": "2026-11-25",
+    "reviewed_on": "2026-12-30",
     "coverage_note": "A bounded manual registry of known cash-acquisition events, not a live news feed, exhaustive corporate-action screen, or clearance of unlisted stocks. Each event records its own source dates and manual review date. Unresolved events stay excluded after review_due and require a new source review; expected closing dates and go-shop deadlines never automatically clear a stock.",
     "events": [
      {
@@ -1384,8 +1384,8 @@
       "active_from": "2026-09-18",
       "active_until": null,
       "evidence_as_of": "2026-10-28",
-      "reviewed_on": "2026-11-25",
-      "review_due": "2026-12-17",
+      "reviewed_on": "2026-12-30",
+      "review_due": "2027-01-13",
       "reason": "MISTRAS announced an agreement for H.I.G. affiliates to acquire its shares for $20.35 in cash. The announced go-shop runs through October 27, 2026. Deal pricing and a possible deal break are outside this momentum strategy; no new entry ticket.",
       "sources": [
        {
@@ -1413,8 +1413,8 @@
       "active_from": "2026-09-21",
       "active_until": null,
       "evidence_as_of": "2026-09-21",
-      "reviewed_on": "2026-11-19",
-      "review_due": "2026-12-17",
+      "reviewed_on": "2026-12-30",
+      "review_due": "2027-01-14",
       "reason": "Priority announced a CEO-led take-private agreement for $8.05 per share in cash, expected at announcement to close in the first half of 2027. Deal pricing and a possible deal break are outside this momentum strategy; no new entry ticket.",
       "sources": [
        {
@@ -1435,8 +1435,8 @@
       "active_from": "2026-08-13",
       "active_until": null,
       "evidence_as_of": "2026-09-23",
-      "reviewed_on": "2026-11-19",
-      "review_due": "2026-12-17",
+      "reviewed_on": "2026-12-30",
+      "review_due": "2027-01-06",
       "reason": "Accelerant announced an all-cash acquisition by Thoma Bravo at $20.25 per share. Deal pricing and a possible deal break are outside this momentum strategy; no new entry ticket.",
       "sources": [
        {
@@ -1464,8 +1464,8 @@
       "active_from": "2026-09-14",
       "active_until": null,
       "evidence_as_of": "2026-09-14",
-      "reviewed_on": "2026-11-19",
-      "review_due": "2026-12-17",
+      "reviewed_on": "2026-12-30",
+      "review_due": "2027-01-13",
       "reason": "Baldwin announced an acquisition by affiliates of Sequence Holdings and the Dell Family Office for $32.50 per share in cash, expected at announcement to close in the first quarter of 2027. Deal pricing and a possible deal break are outside this momentum strategy; no new entry ticket.",
       "sources": [
        {
@@ -1522,8 +1522,8 @@
       "active_from": "2026-02-16",
       "active_until": null,
       "evidence_as_of": "2026-10-06",
-      "reviewed_on": "2026-11-19",
-      "review_due": "2026-12-02",
+      "reviewed_on": "2026-12-30",
+      "review_due": "2027-01-13",
       "reason": "ZIM announced an agreement for Hapag-Lloyd to acquire its shares for $35.00 in cash. Deal pricing and a possible deal break are outside this momentum strategy; no new entry ticket.",
       "sources": [
        {
@@ -1558,8 +1558,8 @@
       "active_from": "2026-10-15",
       "active_until": null,
       "evidence_as_of": "2026-10-15",
-      "reviewed_on": "2026-11-19",
-      "review_due": "2026-12-17",
+      "reviewed_on": "2026-12-30",
+      "review_due": "2027-01-06",
       "reason": "CCC announced an agreement to be acquired by a consortium led by GTCR and including Elliott for $7.75 per share in cash. Deal pricing and a possible deal break are outside this momentum strategy; no new entry ticket.",
       "sources": [
        {
@@ -2324,7 +2324,7 @@
    "expected_session": "2026-09-10",
    "evaluated_session": "2026-09-10"
   },
-  "replay_rules_version": "00b3b8e65077"
+  "replay_rules_version": "13f8f4175f8e"
  },
  "observations": {
   "as_of": "2026-09-10",

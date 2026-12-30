@@ -1018,8 +1018,8 @@ KEY_SENTENCES = (
     ('event_risk', 'policy', 'unresolved_cash_acquisitions_withhold_new_entries_qzx', (
         ('events', 'research and no ticket is offered (unresolved_cash_acquisitions_withhold_new_entries_qzx, version 1). An entry with'),
     )),
-    ('event_risk', 'registry_sha256', '66926faa7715277d1103c79a8225e1ec8fcc0e643b9b7c5da7f890cc949a0660_qzx', (
-        ('events', "been cleared. This record's registry (digest 66926faa7715277d1103c79a8225e1ec8fcc0e643b9b7c5da7f890cc949a0660_qzx) was reviewed on 2026-11-25 and"),
+    ('event_risk', 'registry_sha256', 'be522ad0d576abb831fba390dd84fab94297e58657b6f227d82b32448352e448_qzx', (
+        ('events', "been cleared. This record's registry (digest be522ad0d576abb831fba390dd84fab94297e58657b6f227d82b32448352e448_qzx) was reviewed on 2026-12-30 and"),
     )),
     ('event_risk', 'version', 4, (
         ('events', 'no ticket is offered (unresolved_cash_acquisitions_withhold_new_entries, version 4). An entry with a resolution'),

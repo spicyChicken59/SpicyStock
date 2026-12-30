@@ -1,0 +1,107 @@
+{
+  "purpose": "A dated review of the six unresolved entries of the manual event registry (knowledge/event-risk.json) whose reviews lapsed in December 2026: MG, PRTH, ARX, BWIN and CCC due 17 December, ZIM due 2 December. The owner asked for them to be cleared. It records what each entry's status was found to be on 30 December 2026 and how it was read. It is not news coverage, clears no stock, and resolves no entry.",
+  "reviewed_on": "2026-12-30",
+  "registry_before": {
+    "reviewed_on": "2026-11-25",
+    "sha256": "66926faa7715277d1103c79a8225e1ec8fcc0e643b9b7c5da7f890cc949a0660"
+  },
+  "registry_after": {
+    "reviewed_on": "2026-12-30",
+    "sha256": "be522ad0d576abb831fba390dd84fab94297e58657b6f227d82b32448352e448"
+  },
+  "how_read": "This review ran in a sandbox that reaches neither sec.gov nor issuer sites (each request was refused at the proxy on 30 December 2026). Each finding is a web-search result or a fetched news or filing summary, named as such below; no page bytes were captured and no source was added to the registry.",
+  "changes": [
+    "registry reviewed_on 2026-11-25 -> 2026-12-30",
+    "MG: reviewed_on 2026-11-25 -> 2026-12-30, review_due 2026-12-17 -> 2027-01-13; sources, evidence_as_of, reason and status unchanged",
+    "PRTH: reviewed_on 2026-11-19 -> 2026-12-30, review_due 2026-12-17 -> 2027-01-14; sources, evidence_as_of, reason and status unchanged",
+    "ARX: reviewed_on 2026-11-19 -> 2026-12-30, review_due 2026-12-17 -> 2027-01-06; sources, evidence_as_of, reason and status unchanged",
+    "BWIN: reviewed_on 2026-11-19 -> 2026-12-30, review_due 2026-12-17 -> 2027-01-13; sources, evidence_as_of, reason and status unchanged",
+    "ZIM: reviewed_on 2026-11-19 -> 2026-12-30, review_due 2026-12-02 -> 2027-01-13; sources, evidence_as_of, reason and status unchanged",
+    "CCC: reviewed_on 2026-11-19 -> 2026-12-30, review_due 2026-12-17 -> 2027-01-06; sources, evidence_as_of, reason and status unchanged"
+  ],
+  "entries": [
+    {
+      "symbol": "MG",
+      "status_found": "pending; stockholders approved on 24 November 2026",
+      "pointer": {
+        "url": "https://www.investing.com/news/company-news/mistras-stockholders-approve-2035pershare-hig-buyout-93CH-5049110",
+        "dated": "2026-11-24"
+      },
+      "basis": "read as a search-result summary on 2026-12-30; page bytes not captured",
+      "summary": "A news report of 24 November 2026 says MISTRAS stockholders approved the H.I.G. merger and that it is expected to close in late 2026 or early 2027, subject to customary conditions including regulatory approvals. No report of completion or termination was found.",
+      "registry_action": "review dates moved; no source added",
+      "note": "Pending by this reading, so the entry stays listed and blocked. Next review 13 January 2027; a closing found before then needs a captured source to resolve the entry."
+    },
+    {
+      "symbol": "PRTH",
+      "status_found": "pending; special meeting set for 13 January 2027",
+      "pointer": {
+        "url": "https://www.stocktitan.net/sec-filings/PRTH/defm14a-priority-technology-holdings-inc-merger-proxy-statement-53af955a51c6.html",
+        "dated": "2026-12-10"
+      },
+      "basis": "read as a search-result summary on 2026-12-30; page bytes not captured",
+      "summary": "A summary of the definitive merger proxy, accepted on EDGAR on 10 December 2026, sets the special meeting for 13 January 2027; closing follows stockholder approval and state money-transmitter consents. No report of completion or termination was found.",
+      "registry_action": "review dates moved; no source added",
+      "note": "Pending; the entry stays listed and blocked. Next review the day after the meeting, 14 January 2027."
+    },
+    {
+      "symbol": "ARX",
+      "status_found": "pending; special meeting was set for 29 December 2026, result not found",
+      "pointer": {
+        "url": "https://wiseek.ai/ticker/arx/accelerant-files-definitive-proxy-for-20-25-per-share-thoma-bravo-buyout-special-meeting-december-29-2026-000110465926133447/",
+        "dated": "2026-12-01"
+      },
+      "basis": "read as a search-result summary on 2026-12-30; page bytes not captured",
+      "summary": "Summaries of the definitive merger proxy set the special meeting for 29 December 2026. No vote result, completion or termination was found on 30 December 2026.",
+      "registry_action": "review dates moved; no source added",
+      "note": "Pending; the entry stays listed and blocked. Next review 6 January 2027, after the vote result should be filed."
+    },
+    {
+      "symbol": "BWIN",
+      "status_found": "pending; note redemption of 12 January 2027 is conditional on the merger closing",
+      "pointer": {
+        "url": "https://in.investing.com/news/stock-market-news/baldwin-insurance-group-announces-conditional-redemption-of-7125-senior-notes-93CH-5775453",
+        "dated": "2026-12-30"
+      },
+      "basis": "read as a search-result summary on 2026-12-30; page bytes not captured",
+      "summary": "A news report of 30 December 2026 says Baldwin set a redemption of its 7.125% senior notes for 12 January 2027, subject to completion of the merger, and that it may be delayed or cancelled if the merger conditions are not met by then. No report of completion or termination was found.",
+      "registry_action": "review dates moved; no source added",
+      "note": "Pending; the entry stays listed and blocked. Next review 13 January 2027, the day after the conditional redemption date."
+    },
+    {
+      "symbol": "ZIM",
+      "status_found": "pending; improved proposal before the Government of Israel",
+      "pointer": {
+        "url": "https://www.hapag-lloyd.com/en/company/press/releases/2026/12/fimi-and-hapag-lloyd-submit-significantly-improved-proposal-to-t.html",
+        "dated": "2026-12-14"
+      },
+      "basis": "read as a search-result summary on 2026-12-30; page bytes not captured",
+      "summary": "Hapag-Lloyd's release, dated 14 December 2026 by its address, says FIMI and Hapag-Lloyd presented the Government of Israel with an improved proposal. No report of approval, completion or termination was found.",
+      "registry_action": "review dates moved; no source added",
+      "note": "Pending; the entry stays listed and blocked. Next review 13 January 2027. This review supersedes the unapplied draft of 29 November 2026."
+    },
+    {
+      "symbol": "CCC",
+      "status_found": "pending; shareholder vote set for 30 December 2026",
+      "pointer": {
+        "url": "https://theinference.org/article/ccc-shareholders-vote-december-30-on-the-7-75-gtcr-and-elliott-buyout",
+        "dated": "2026-12-21"
+      },
+      "basis": "read as a search-result summary on 2026-12-30; page bytes not captured",
+      "summary": "A report of 21 December 2026 says the shareholder vote is on 30 December 2026 and closing is expected in the first quarter of 2027. No report of completion or termination was found.",
+      "registry_action": "review dates moved; no source added",
+      "note": "Pending; the entry stays listed and blocked. Next review 6 January 2027, after the vote result should be filed."
+    }
+  ],
+  "not_reviewed_on_this_date": {
+    "symbols": [
+      "ACVA"
+    ],
+    "why": "ACVA is resolved: its interval ended on 16 October 2026 (release-evidence/2026-11-25-acva-resolution/manifest.json)."
+  },
+  "limitations": [
+    "A review date says a person or agent looked on that day and how; it is not a source. Only the dated sources in the registry, each with the digest of captured bytes, are evidence the run prints.",
+    "A passed review date never clears an entry, and a current one does not establish that a deal is still pending today.",
+    "The registry is a manual list of known cash acquisitions. A stock that is not in it has not been cleared: nothing here reads company news."
+  ]
+}

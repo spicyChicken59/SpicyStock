@@ -8,7 +8,7 @@
   "risk_pct": 0.5,
   "slots_used": 4
  },
- "content_sha256": "64cfe26db3189aeda5c79f26d5a4e27953cb8a4c2344c4612be9f66a6e0f38c2",
+ "content_sha256": "153f17aa78230e9873716ea5b8287c211c91cf820cd2425edd66aa7d7b34a3ea",
  "entry_window": {
   "cutoff_at": "2026-09-11T10:00:00-04:00",
   "opens_at": "2026-09-11T09:30:00-04:00",
@@ -109,13 +109,13 @@
  },
  "source": {
   "applicable_session": "2026-09-11",
-  "context_sha256": "94adecfdae19a1b6481be83b803a2a024528da9319a581981b5bc2add38042d0",
-  "data_sha256": "4bb628fcb23cabe6d67891e5ffb6460fef1f934aa253eee6834438631614ffa7",
+  "context_sha256": "95efa114bf4201187d7876c2ad3807bd046e9723987c2636b33b9544b90b09aa",
+  "data_sha256": "fce226dd386b2ee47b13fdb11ecb8fdd2674145052889b81d5562f2cfa4397a2",
   "dry_run": false,
   "fixture": true,
-  "picks_sha256": "724b524af3afbeb5067ac886c749123dbe565300275dc290eecebee719f54b80",
+  "picks_sha256": "35f9f0a52cbdb9ae6c187f608ae98091ae5e74c6b9750c99611429724a422bbf",
   "published_at": "2026-09-10T22:30:00+00:00",
-  "rules_version": "00b3b8e65077",
+  "rules_version": "13f8f4175f8e",
   "run_id": null,
   "run_problems": [],
   "run_status": "ok",
@@ -174,7 +174,7 @@
      "status": "pass"
     }
    ],
-   "content_sha256": "785443d63f6bee03298cb7b25ab01fc3a6930c0f8dcad90e1aa2d21e976916da",
+   "content_sha256": "c39db068978b4387090a94ef1d87bfe1df8a93e22a9f52821f92925a7a305310",
    "entry": {
     "cancel_if_unfilled_at": "2026-09-11T10:00:00-04:00",
     "limit_price": 126.47,
@@ -189,8 +189,8 @@
     "valid_until": "2026-09-11T10:00:00-04:00"
    },
    "evidence": {
-    "evidence_id": "9d2e23ade2b28873bfcafb82604b263c7d35dabbc819e2832ac1e5e0e04ae5ee",
-    "plan_sha256": "b2c7baddf0fd0ae86206f434a35a10377758f89c8583d8fbb01a0621947553b8"
+    "evidence_id": "7b394ea764fd4114f413d5b9711ae200b23aee2c80c2368bc0f4f06c1f6ce5f8",
+    "plan_sha256": "125e5bf3dc2d000ade58db32e129f0b947b2252820bed40bc92c8762767b0792"
    },
    "exit_plan": {
     "entry_basis": "average_fill_price",
@@ -490,7 +490,7 @@
     "risk_budget_usd": 25.0,
     "risk_usd": 20.2
    },
-   "rules_version": "00b3b8e65077",
+   "rules_version": "13f8f4175f8e",
    "session": "2026-09-10",
    "setup_type": "burst",
    "shares": 4,

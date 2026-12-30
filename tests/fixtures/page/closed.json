@@ -4,7 +4,7 @@
  "app": {
   "name": "SpicyStock",
   "version": "2.0",
-  "rules_version": "00b3b8e65077"
+  "rules_version": "13f8f4175f8e"
  },
  "cover": {
   "h1": "Trade next session. 1 A-quality burst.",
@@ -954,7 +954,7 @@
   },
   "evidence": {
    "version": 1,
-   "context_sha256": "c5f53518cc8f2aef074b08d5932e427cc5e36f227d667951c97f6d919bd1ef53"
+   "context_sha256": "db04668cfc7fed500610d2d8177792840d28517809c65b176545880406b9091b"
   },
   "earnings": {
    "version": 2,
@@ -1565,11 +1565,11 @@
    "max_events": 128,
    "max_sources": 8,
    "max_text_length": 2000,
-   "registry_sha256": "66926faa7715277d1103c79a8225e1ec8fcc0e643b9b7c5da7f890cc949a0660",
+   "registry_sha256": "be522ad0d576abb831fba390dd84fab94297e58657b6f227d82b32448352e448",
    "registry": {
     "version": 1,
     "coverage": "manual_known_events_only",
-    "reviewed_on": "2026-11-25",
+    "reviewed_on": "2026-12-30",
     "coverage_note": "A bounded manual registry of known cash-acquisition events, not a live news feed, exhaustive corporate-action screen, or clearance of unlisted stocks. Each event records its own source dates and manual review date. Unresolved events stay excluded after review_due and require a new source review; expected closing dates and go-shop deadlines never automatically clear a stock.",
     "events": [
      {
@@ -1581,8 +1581,8 @@
       "active_from": "2026-09-18",
       "active_until": null,
       "evidence_as_of": "2026-10-28",
-      "reviewed_on": "2026-11-25",
-      "review_due": "2026-12-17",
+      "reviewed_on": "2026-12-30",
+      "review_due": "2027-01-13",
       "reason": "MISTRAS announced an agreement for H.I.G. affiliates to acquire its shares for $20.35 in cash. The announced go-shop runs through October 27, 2026. Deal pricing and a possible deal break are outside this momentum strategy; no new entry ticket.",
       "sources": [
        {
@@ -1610,8 +1610,8 @@
       "active_from": "2026-09-21",
       "active_until": null,
       "evidence_as_of": "2026-09-21",
-      "reviewed_on": "2026-11-19",
-      "review_due": "2026-12-17",
+      "reviewed_on": "2026-12-30",
+      "review_due": "2027-01-14",
       "reason": "Priority announced a CEO-led take-private agreement for $8.05 per share in cash, expected at announcement to close in the first half of 2027. Deal pricing and a possible deal break are outside this momentum strategy; no new entry ticket.",
       "sources": [
        {
@@ -1632,8 +1632,8 @@
       "active_from": "2026-08-13",
       "active_until": null,
       "evidence_as_of": "2026-09-23",
-      "reviewed_on": "2026-11-19",
-      "review_due": "2026-12-17",
+      "reviewed_on": "2026-12-30",
+      "review_due": "2027-01-06",
       "reason": "Accelerant announced an all-cash acquisition by Thoma Bravo at $20.25 per share. Deal pricing and a possible deal break are outside this momentum strategy; no new entry ticket.",
       "sources": [
        {
@@ -1661,8 +1661,8 @@
       "active_from": "2026-09-14",
       "active_until": null,
       "evidence_as_of": "2026-09-14",
-      "reviewed_on": "2026-11-19",
-      "review_due": "2026-12-17",
+      "reviewed_on": "2026-12-30",
+      "review_due": "2027-01-13",
       "reason": "Baldwin announced an acquisition by affiliates of Sequence Holdings and the Dell Family Office for $32.50 per share in cash, expected at announcement to close in the first quarter of 2027. Deal pricing and a possible deal break are outside this momentum strategy; no new entry ticket.",
       "sources": [
        {
@@ -1719,8 +1719,8 @@
       "active_from": "2026-02-16",
       "active_until": null,
       "evidence_as_of": "2026-10-06",
-      "reviewed_on": "2026-11-19",
-      "review_due": "2026-12-02",
+      "reviewed_on": "2026-12-30",
+      "review_due": "2027-01-13",
       "reason": "ZIM announced an agreement for Hapag-Lloyd to acquire its shares for $35.00 in cash. Deal pricing and a possible deal break are outside this momentum strategy; no new entry ticket.",
       "sources": [
        {
@@ -1755,8 +1755,8 @@
       "active_from": "2026-10-15",
       "active_until": null,
       "evidence_as_of": "2026-10-15",
-      "reviewed_on": "2026-11-19",
-      "review_due": "2026-12-17",
+      "reviewed_on": "2026-12-30",
+      "review_due": "2027-01-06",
       "reason": "CCC announced an agreement to be acquired by a consortium led by GTCR and including Elliott for $7.75 per share in cash. Deal pricing and a possible deal break are outside this momentum strategy; no new entry ticket.",
       "sources": [
        {
@@ -2805,8 +2805,8 @@
     "event_risk": {
      "version": 1,
      "coverage": "manual_known_events_only",
-     "registry_sha256": "66926faa7715277d1103c79a8225e1ec8fcc0e643b9b7c5da7f890cc949a0660",
-     "registry_reviewed_on": "2026-11-25",
+     "registry_sha256": "be522ad0d576abb831fba390dd84fab94297e58657b6f227d82b32448352e448",
+     "registry_reviewed_on": "2026-12-30",
      "session": "2026-09-04",
      "symbol": "AAPL",
      "blocked": false,
@@ -2821,9 +2821,9 @@
     },
     "evidence_ref": {
      "version": 1,
-     "id": "b65ad94d8a878ea2c07262ce680de94e00800e2fb74133e2aabfeee4b83aa4f3",
-     "context_sha256": "c5f53518cc8f2aef074b08d5932e427cc5e36f227d667951c97f6d919bd1ef53",
-     "plan_sha256": "9fe187bd2da92d1fb8ca081b149d3628cc902d143667a0deb3f0b68d13533268",
+     "id": "89c9e9927ec1df932c561e32abbd73f6f3119175cdc4a80c68ef7bf697863aa4",
+     "context_sha256": "db04668cfc7fed500610d2d8177792840d28517809c65b176545880406b9091b",
+     "plan_sha256": "f43949ebe51deed889d74b48c387a60c88ba33b2714bf048a7cdc40f6aa39031",
      "pick_sha256": "d61b9dc9c4f9b326d6040cc11ede22947c65e15fe7434f1f82c6bec390bf6ae5"
     }
    },
@@ -2928,7 +2928,7 @@
      },
      "regime_sha256": "0ccd9945d3681e7f9f470d51fcb5ccf7c80396177cde619476c349ea9e071317",
      "session": "2026-09-04",
-     "output_sha256": "9fe187bd2da92d1fb8ca081b149d3628cc902d143667a0deb3f0b68d13533268",
+     "output_sha256": "f43949ebe51deed889d74b48c387a60c88ba33b2714bf048a7cdc40f6aa39031",
      "error": null,
      "pick_sha256": "d61b9dc9c4f9b326d6040cc11ede22947c65e15fe7434f1f82c6bec390bf6ae5"
     },
@@ -2955,8 +2955,8 @@
     "kind": "burst",
     "ticker": "AAPL",
     "session": "2026-09-04",
-    "rules_version": "00b3b8e65077",
-    "context_sha256": "c5f53518cc8f2aef074b08d5932e427cc5e36f227d667951c97f6d919bd1ef53",
+    "rules_version": "13f8f4175f8e",
+    "context_sha256": "db04668cfc7fed500610d2d8177792840d28517809c65b176545880406b9091b",
     "gate": {
      "reader_coverage": "accepted",
      "regime": "green",
@@ -2969,7 +2969,7 @@
      "reason": null,
      "detail": null
     },
-    "id": "b65ad94d8a878ea2c07262ce680de94e00800e2fb74133e2aabfeee4b83aa4f3"
+    "id": "89c9e9927ec1df932c561e32abbd73f6f3119175cdc4a80c68ef7bf697863aa4"
    },
    "series": [
     {
@@ -4396,8 +4396,8 @@
     "event_risk": {
      "version": 1,
      "coverage": "manual_known_events_only",
-     "registry_sha256": "66926faa7715277d1103c79a8225e1ec8fcc0e643b9b7c5da7f890cc949a0660",
-     "registry_reviewed_on": "2026-11-25",
+     "registry_sha256": "be522ad0d576abb831fba390dd84fab94297e58657b6f227d82b32448352e448",
+     "registry_reviewed_on": "2026-12-30",
      "session": "2026-09-04",
      "symbol": "AMD",
      "blocked": false,
@@ -4412,9 +4412,9 @@
     },
     "evidence_ref": {
      "version": 1,
-     "id": "043edcc9cd176d260261a8b27e891c58939d4eb6a8ab302001b9be73f0c80383",
-     "context_sha256": "c5f53518cc8f2aef074b08d5932e427cc5e36f227d667951c97f6d919bd1ef53",
-     "plan_sha256": "fa497fdc7ab2a71ede4aa7fb62181b92210fb6c242c29e139d86640a185f5a36",
+     "id": "8a994ec610aab8c1be2cd8c476ecfac4744c868b39eca3264f64aaf37e97dde1",
+     "context_sha256": "db04668cfc7fed500610d2d8177792840d28517809c65b176545880406b9091b",
+     "plan_sha256": "2d2f63165bdd456c43ac33efd1d080075583c1496d0e101a7cf1a901c63e0602",
      "pick_sha256": "8f933e430b6a79aff8f452ac9bbc59a6679dbaf6883ad89404037c73b9baf1f1"
     }
    },
@@ -4519,7 +4519,7 @@
      },
      "regime_sha256": "0ccd9945d3681e7f9f470d51fcb5ccf7c80396177cde619476c349ea9e071317",
      "session": "2026-09-04",
-     "output_sha256": "fa497fdc7ab2a71ede4aa7fb62181b92210fb6c242c29e139d86640a185f5a36",
+     "output_sha256": "2d2f63165bdd456c43ac33efd1d080075583c1496d0e101a7cf1a901c63e0602",
      "error": null,
      "pick_sha256": "8f933e430b6a79aff8f452ac9bbc59a6679dbaf6883ad89404037c73b9baf1f1"
     },
@@ -4546,8 +4546,8 @@
     "kind": "burst",
     "ticker": "AMD",
     "session": "2026-09-04",
-    "rules_version": "00b3b8e65077",
-    "context_sha256": "c5f53518cc8f2aef074b08d5932e427cc5e36f227d667951c97f6d919bd1ef53",
+    "rules_version": "13f8f4175f8e",
+    "context_sha256": "db04668cfc7fed500610d2d8177792840d28517809c65b176545880406b9091b",
     "gate": {
      "reader_coverage": "accepted",
      "regime": "green",
@@ -4560,7 +4560,7 @@
      "reason": "slot_cap",
      "detail": "the 4-slot model cap: 3 open model plans and AAPL take the rest; take AMD only if a plan above is not held or stops out"
     },
-    "id": "043edcc9cd176d260261a8b27e891c58939d4eb6a8ab302001b9be73f0c80383"
+    "id": "8a994ec610aab8c1be2cd8c476ecfac4744c868b39eca3264f64aaf37e97dde1"
    },
    "series": [
     {
@@ -5956,8 +5956,8 @@
     "event_risk": {
      "version": 1,
      "coverage": "manual_known_events_only",
-     "registry_sha256": "66926faa7715277d1103c79a8225e1ec8fcc0e643b9b7c5da7f890cc949a0660",
-     "registry_reviewed_on": "2026-11-25",
+     "registry_sha256": "be522ad0d576abb831fba390dd84fab94297e58657b6f227d82b32448352e448",
+     "registry_reviewed_on": "2026-12-30",
      "session": "2026-09-04",
      "symbol": "NVDA",
      "blocked": false,
@@ -5972,9 +5972,9 @@
     },
     "evidence_ref": {
      "version": 1,
-     "id": "5515e1fb57fa911cd04a45382068d7a16a0f01348e0e75c744641928a41968b0",
-     "context_sha256": "c5f53518cc8f2aef074b08d5932e427cc5e36f227d667951c97f6d919bd1ef53",
-     "plan_sha256": "f650138f4b35b22567ea34ae411ed7712498014684ede8627bb8d80cb0530a1e",
+     "id": "3021fc8dd720fc97918094e5edda80705bd516a448a5ecae7c09d9381c8f6a56",
+     "context_sha256": "db04668cfc7fed500610d2d8177792840d28517809c65b176545880406b9091b",
+     "plan_sha256": "4aa52c7db83c77fd7232aaeea1c9e8a648197705b5fdd4bdc813567fc8034d13",
      "pick_sha256": "606e21507ad145e565718b380744ff94e50a216ea481cbae138a7e7b98676d04"
     }
    },
@@ -6079,7 +6079,7 @@
      },
      "regime_sha256": "0ccd9945d3681e7f9f470d51fcb5ccf7c80396177cde619476c349ea9e071317",
      "session": "2026-09-04",
-     "output_sha256": "f650138f4b35b22567ea34ae411ed7712498014684ede8627bb8d80cb0530a1e",
+     "output_sha256": "4aa52c7db83c77fd7232aaeea1c9e8a648197705b5fdd4bdc813567fc8034d13",
      "error": null,
      "pick_sha256": "606e21507ad145e565718b380744ff94e50a216ea481cbae138a7e7b98676d04"
     },
@@ -6106,8 +6106,8 @@
     "kind": "burst",
     "ticker": "NVDA",
     "session": "2026-09-04",
-    "rules_version": "00b3b8e65077",
-    "context_sha256": "c5f53518cc8f2aef074b08d5932e427cc5e36f227d667951c97f6d919bd1ef53",
+    "rules_version": "13f8f4175f8e",
+    "context_sha256": "db04668cfc7fed500610d2d8177792840d28517809c65b176545880406b9091b",
     "gate": {
      "reader_coverage": "accepted",
      "regime": "green",
@@ -6120,7 +6120,7 @@
      "reason": "slot_cap",
      "detail": "the 4-slot model cap: 3 open model plans and AAPL take the rest; take NVDA only if a plan above is not held or stops out"
     },
-    "id": "5515e1fb57fa911cd04a45382068d7a16a0f01348e0e75c744641928a41968b0"
+    "id": "3021fc8dd720fc97918094e5edda80705bd516a448a5ecae7c09d9381c8f6a56"
    },
    "series": [
     {
@@ -7556,8 +7556,8 @@
     "event_risk": {
      "version": 1,
      "coverage": "manual_known_events_only",
-     "registry_sha256": "66926faa7715277d1103c79a8225e1ec8fcc0e643b9b7c5da7f890cc949a0660",
-     "registry_reviewed_on": "2026-11-25",
+     "registry_sha256": "be522ad0d576abb831fba390dd84fab94297e58657b6f227d82b32448352e448",
+     "registry_reviewed_on": "2026-12-30",
      "session": "2026-09-04",
      "symbol": "TSLA",
      "blocked": false,
@@ -7572,9 +7572,9 @@
     },
     "evidence_ref": {
      "version": 1,
-     "id": "26642d319fcb109f87724a2f3aa2283542137ab5dc7f0fcad8e0076124b746c1",
-     "context_sha256": "c5f53518cc8f2aef074b08d5932e427cc5e36f227d667951c97f6d919bd1ef53",
-     "plan_sha256": "74b236a40889fd7c480fce21a824399d71782e30a59248439d2cdaa7db9efad4",
+     "id": "e9168f4e1a5108ae4fe59d12c4bc328fbe8a86937351893467636645bca9c99e",
+     "context_sha256": "db04668cfc7fed500610d2d8177792840d28517809c65b176545880406b9091b",
+     "plan_sha256": "baa7e8b3df3655b06e9f1f1ff9363463f1be4d5e26db58b05c4555f68da872af",
      "pick_sha256": "620d81c9b78501afc48631af3164fe79bef1c9ae32af158fc4167efaaa4e5149"
     }
    },
@@ -7681,7 +7681,7 @@
      },
      "regime_sha256": "0ccd9945d3681e7f9f470d51fcb5ccf7c80396177cde619476c349ea9e071317",
      "session": "2026-09-04",
-     "output_sha256": "74b236a40889fd7c480fce21a824399d71782e30a59248439d2cdaa7db9efad4",
+     "output_sha256": "baa7e8b3df3655b06e9f1f1ff9363463f1be4d5e26db58b05c4555f68da872af",
      "error": null,
      "pick_sha256": "620d81c9b78501afc48631af3164fe79bef1c9ae32af158fc4167efaaa4e5149"
     },
@@ -7710,8 +7710,8 @@
     "kind": "burst",
     "ticker": "TSLA",
     "session": "2026-09-04",
-    "rules_version": "00b3b8e65077",
-    "context_sha256": "c5f53518cc8f2aef074b08d5932e427cc5e36f227d667951c97f6d919bd1ef53",
+    "rules_version": "13f8f4175f8e",
+    "context_sha256": "db04668cfc7fed500610d2d8177792840d28517809c65b176545880406b9091b",
     "gate": {
      "reader_coverage": "accepted",
      "regime": "green",
@@ -7724,7 +7724,7 @@
      "reason": "withheld",
      "detail": "ticket withheld: no limit above the $124.33 buy stop keeps a stop inside his 4% line — the burst day's low $113.59 caps the limit at $118.32, at or under that buy stop; the bar's midpoint $119.18 caps the limit at $124.14, at or under that buy stop; the setup stands, the ticket does not"
     },
-    "id": "26642d319fcb109f87724a2f3aa2283542137ab5dc7f0fcad8e0076124b746c1"
+    "id": "e9168f4e1a5108ae4fe59d12c4bc328fbe8a86937351893467636645bca9c99e"
    },
    "series": [
     {
@@ -8969,8 +8969,8 @@
     "kind": "burst",
     "ticker": "MSFT",
     "session": "2026-09-04",
-    "rules_version": "00b3b8e65077",
-    "context_sha256": "c5f53518cc8f2aef074b08d5932e427cc5e36f227d667951c97f6d919bd1ef53",
+    "rules_version": "13f8f4175f8e",
+    "context_sha256": "db04668cfc7fed500610d2d8177792840d28517809c65b176545880406b9091b",
     "gate": {
      "reader_coverage": "not_selected_budget",
      "regime": "green",
@@ -8983,7 +8983,7 @@
      "reason": "route_not_admitted",
      "detail": null
     },
-    "id": "264cd26ff5c50cdb88bcd8e2cfdd78db4397af5c424cb8b39084c883576ccb59"
+    "id": "bdc79b38f621ab5919c1ec47977f0cc1934e8b5fe8da9fa59f47d8836f774bc9"
    },
    "series": [
     {
@@ -10229,8 +10229,8 @@
     "kind": "burst",
     "ticker": "PLUG",
     "session": "2026-09-04",
-    "rules_version": "00b3b8e65077",
-    "context_sha256": "c5f53518cc8f2aef074b08d5932e427cc5e36f227d667951c97f6d919bd1ef53",
+    "rules_version": "13f8f4175f8e",
+    "context_sha256": "db04668cfc7fed500610d2d8177792840d28517809c65b176545880406b9091b",
     "gate": {
      "reader_coverage": "not_selected_budget",
      "regime": "green",
@@ -10243,7 +10243,7 @@
      "reason": "quality_grade",
      "detail": null
     },
-    "id": "ebc570f6fb46853a0545905aa741b33dd6c04c2bdb0b8668a26cbfdef922c230"
+    "id": "a3df90094d28a2c97ce705df86c173fdeda143083c6ffc26760af7db70bd3ec4"
    },
    "series": [
     {
@@ -11491,8 +11491,8 @@
     "kind": "burst",
     "ticker": "DLLR",
     "session": "2026-09-04",
-    "rules_version": "00b3b8e65077",
-    "context_sha256": "c5f53518cc8f2aef074b08d5932e427cc5e36f227d667951c97f6d919bd1ef53",
+    "rules_version": "13f8f4175f8e",
+    "context_sha256": "db04668cfc7fed500610d2d8177792840d28517809c65b176545880406b9091b",
     "gate": {
      "reader_coverage": "not_selected_budget",
      "regime": "green",
@@ -11505,7 +11505,7 @@
      "reason": "quality_grade",
      "detail": null
     },
-    "id": "b16574c389ffedcb01da992fbf5405320ddfdc662587f839e4c28b873bed8785"
+    "id": "a4f59802073e7821b1d4f2d27c14de68455800ab5a60279e28e021a40cc6e303"
    },
    "series": [
     {
@@ -12807,8 +12807,8 @@
      "event_risk": {
       "version": 1,
       "coverage": "manual_known_events_only",
-      "registry_sha256": "66926faa7715277d1103c79a8225e1ec8fcc0e643b9b7c5da7f890cc949a0660",
-      "registry_reviewed_on": "2026-11-25",
+      "registry_sha256": "be522ad0d576abb831fba390dd84fab94297e58657b6f227d82b32448352e448",
+      "registry_reviewed_on": "2026-12-30",
       "session": "2026-09-04",
       "symbol": "COIL",
       "blocked": false,
@@ -12823,9 +12823,9 @@
      },
      "evidence_ref": {
       "version": 1,
-      "id": "6cb165d1d355c96e6cb0d65f2b2fbd3eff95d35e651c7f21e7553f7e350f3129",
-      "context_sha256": "c5f53518cc8f2aef074b08d5932e427cc5e36f227d667951c97f6d919bd1ef53",
-      "plan_sha256": "8a6cd680616fd73f5e87a81f269f1fc598b974293c70f8c463ba743d1d5d0f0d",
+      "id": "73bb0b7b4770f887fff0a052f35fea3b4369778c472057487fe3217fc6c941dc",
+      "context_sha256": "db04668cfc7fed500610d2d8177792840d28517809c65b176545880406b9091b",
+      "plan_sha256": "a25d8a6c6b731ba09d3353f299522acdeb696bc5e277ffb70c3c5f26f6c1c4f5",
       "pick_sha256": "ee35be7c2467fd384e7258f64381c37bd2af9327638a86cc7de6a77583f2f2d5"
      }
     },
@@ -13824,7 +13824,7 @@
       },
       "regime_sha256": "0ccd9945d3681e7f9f470d51fcb5ccf7c80396177cde619476c349ea9e071317",
       "session": "2026-09-04",
-      "output_sha256": "8a6cd680616fd73f5e87a81f269f1fc598b974293c70f8c463ba743d1d5d0f0d",
+      "output_sha256": "a25d8a6c6b731ba09d3353f299522acdeb696bc5e277ffb70c3c5f26f6c1c4f5",
       "error": null,
       "pick_sha256": "ee35be7c2467fd384e7258f64381c37bd2af9327638a86cc7de6a77583f2f2d5"
      },
@@ -13832,8 +13832,8 @@
      "kind": "anticipation",
      "ticker": "COIL",
      "session": "2026-09-04",
-     "rules_version": "00b3b8e65077",
-     "context_sha256": "c5f53518cc8f2aef074b08d5932e427cc5e36f227d667951c97f6d919bd1ef53",
+     "rules_version": "13f8f4175f8e",
+     "context_sha256": "db04668cfc7fed500610d2d8177792840d28517809c65b176545880406b9091b",
      "gate": {
       "regime": "green",
       "final_grade": "watch",
@@ -13842,7 +13842,7 @@
       "reason": "no_order",
       "detail": "the 4-slot model cap: 3 open model plans and AAPL take the rest; take COIL only if a plan above is not held or stops out"
      },
-     "id": "6cb165d1d355c96e6cb0d65f2b2fbd3eff95d35e651c7f21e7553f7e350f3129"
+     "id": "73bb0b7b4770f887fff0a052f35fea3b4369778c472057487fe3217fc6c941dc"
     }
    }
   ],
@@ -14095,7 +14095,7 @@
    "expected_session": "2026-09-04",
    "evaluated_session": "2026-09-04"
   },
-  "replay_rules_version": "00b3b8e65077"
+  "replay_rules_version": "13f8f4175f8e"
  },
  "observations": {
   "as_of": "2026-09-04",
@@ -14334,60 +14334,60 @@
    }
   },
   "signals": {
-   "burst:AAPL:2026-09-04:00b3b8e65077": {
+   "burst:AAPL:2026-09-04:13f8f4175f8e": {
     "ticker": "AAPL",
     "session": "2026-09-04",
     "kind": "burst",
-    "rules_version": "00b3b8e65077",
+    "rules_version": "13f8f4175f8e",
     "coverage": "observed"
    },
-   "burst:AMD:2026-09-04:00b3b8e65077": {
+   "burst:AMD:2026-09-04:13f8f4175f8e": {
     "ticker": "AMD",
     "session": "2026-09-04",
     "kind": "burst",
-    "rules_version": "00b3b8e65077",
+    "rules_version": "13f8f4175f8e",
     "coverage": "observed"
    },
-   "burst:NVDA:2026-09-04:00b3b8e65077": {
+   "burst:NVDA:2026-09-04:13f8f4175f8e": {
     "ticker": "NVDA",
     "session": "2026-09-04",
     "kind": "burst",
-    "rules_version": "00b3b8e65077",
+    "rules_version": "13f8f4175f8e",
     "coverage": "observed"
    },
-   "burst:TSLA:2026-09-04:00b3b8e65077": {
+   "burst:TSLA:2026-09-04:13f8f4175f8e": {
     "ticker": "TSLA",
     "session": "2026-09-04",
     "kind": "burst",
-    "rules_version": "00b3b8e65077",
+    "rules_version": "13f8f4175f8e",
     "coverage": "observed"
    },
-   "burst:MSFT:2026-09-04:00b3b8e65077": {
+   "burst:MSFT:2026-09-04:13f8f4175f8e": {
     "ticker": "MSFT",
     "session": "2026-09-04",
     "kind": "burst",
-    "rules_version": "00b3b8e65077",
+    "rules_version": "13f8f4175f8e",
     "coverage": "observed"
    },
-   "burst:PLUG:2026-09-04:00b3b8e65077": {
+   "burst:PLUG:2026-09-04:13f8f4175f8e": {
     "ticker": "PLUG",
     "session": "2026-09-04",
     "kind": "burst",
-    "rules_version": "00b3b8e65077",
+    "rules_version": "13f8f4175f8e",
     "coverage": "observed"
    },
-   "burst:DLLR:2026-09-04:00b3b8e65077": {
+   "burst:DLLR:2026-09-04:13f8f4175f8e": {
     "ticker": "DLLR",
     "session": "2026-09-04",
     "kind": "burst",
-    "rules_version": "00b3b8e65077",
+    "rules_version": "13f8f4175f8e",
     "coverage": "observed"
    },
-   "anticipation:COIL:2026-09-04:00b3b8e65077": {
+   "anticipation:COIL:2026-09-04:13f8f4175f8e": {
     "ticker": "COIL",
     "session": "2026-09-04",
     "kind": "anticipation",
-    "rules_version": "00b3b8e65077",
+    "rules_version": "13f8f4175f8e",
     "coverage": "observed"
    }
   },

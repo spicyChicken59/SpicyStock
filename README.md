@@ -683,7 +683,16 @@ archived, and a record from before the block is asked for none. The run:
   is targeted for the first quarter of 2027), and it proposes keeping the entry
   blocked with its next review on 17 December. It is not applied: the registry
   and ZIM's review date are unchanged until the owner reviews it, and CI is red
-  from 3 December until then. A review date says someone looked that day and how; it
+  from 3 December until then. All six unresolved entries (MG, PRTH, ARX, BWIN,
+  ZIM and CCC) were reviewed again on 30 December 2026, at the owner's word,
+  after their reviews had lapsed (ZIM on 2 December, the rest on 17 December):
+  search and news summaries of that day say each deal is still pending and none
+  has closed or ended, so every entry stays listed and blocked. Their review
+  dates moved (ARX and CCC to 6 January 2027, MG, BWIN and ZIM to 13 January and PRTH to 14 January),
+  each just after a vote, a conditional redemption or a check that was due;
+  no source was added (the
+  [30 December manifest](release-evidence/2026-12-30-event-review/manifest.json)
+  says how each was read, and it supersedes the ZIM draft). A review date says someone looked that day and how; it
   does not establish that a deal is still pending today. The daily brief
   states how old the review is. CI runs
   `tools/check_event_reviews.py` on the real New York date
