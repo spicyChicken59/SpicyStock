@@ -2150,6 +2150,156 @@
    },
    "date": "2026-12-22",
    "regime": "yellow"
+  },
+  {
+   "evidence_ref": {
+    "version": 1,
+    "id": "10cbdf2c44d71b1a064e9b78dc15c5fc7890e0ebaa9243e829f02d41366957b3",
+    "context_sha256": "279191a5381a1b0d545491e900d9832efaf7ddd5c51d206594e08380baea5233",
+    "plan_sha256": "e7905288a3ee0dab2e46c2b64010e130751643933e06dd6ddb80f01e9cda40db",
+    "pick_sha256": "7d5927a431cc0b6ea5beb76acbb44826c4448adfd3c7c3bf63932cca92c0083c"
+   },
+   "ticker": "ARDT",
+   "kind": "anticipation",
+   "grade": "watch",
+   "score": 1.2236,
+   "entry_ref": 18.55,
+   "entry_low": null,
+   "entry_high": null,
+   "day2_spent_above": null,
+   "limit_basis": null,
+   "trigger": 18.55,
+   "limit": 18.74,
+   "stop": 18.0,
+   "shares": 50,
+   "targets": {
+    "low_pct": 8.0,
+    "high_pct": 20.0,
+    "low": 20.03,
+    "high": 22.26,
+    "note": null,
+    "dollar_low": null,
+    "dollar_high": null
+   },
+   "order_json": {
+    "symbol": "ARDT",
+    "action": "buy",
+    "quantity": 50,
+    "order_type": "stop_limit",
+    "stop_price": 18.55,
+    "limit_price": 18.74,
+    "time_in_force": "day",
+    "conditional": "one_triggers_the_other",
+    "then": {
+     "action": "sell",
+     "quantity": 50,
+     "order_type": "stop",
+     "stop_price": 18.0,
+     "time_in_force": "gtc"
+    }
+   },
+   "date": "2026-12-30",
+   "regime": "yellow"
+  },
+  {
+   "evidence_ref": {
+    "version": 1,
+    "id": "0f7069408bd967d068e1e3392ed8533054dae74c161694f24582e8606853614f",
+    "context_sha256": "279191a5381a1b0d545491e900d9832efaf7ddd5c51d206594e08380baea5233",
+    "plan_sha256": "8383b7e1c204c0fb6ef8dfb3f379e5e2ca63cd60342c209c1019e6db13eac963",
+    "pick_sha256": "b4ae5b6f8670ebf647ad6bbb97a76ff89368e0640f59ff68640f788a3bb78a96"
+   },
+   "ticker": "BIP",
+   "kind": "anticipation",
+   "grade": "watch",
+   "score": 1.2009,
+   "entry_ref": 51.87,
+   "entry_low": null,
+   "entry_high": null,
+   "day2_spent_above": null,
+   "limit_basis": null,
+   "trigger": 51.87,
+   "limit": 52.39,
+   "stop": 50.73,
+   "shares": 22,
+   "targets": {
+    "low_pct": 8.0,
+    "high_pct": 20.0,
+    "low": 56.02,
+    "high": 62.24,
+    "note": "above $40 he measures the move in dollars: $5-25",
+    "dollar_low": 56.87,
+    "dollar_high": 76.87
+   },
+   "order_json": {
+    "symbol": "BIP",
+    "action": "buy",
+    "quantity": 22,
+    "order_type": "stop_limit",
+    "stop_price": 51.87,
+    "limit_price": 52.39,
+    "time_in_force": "day",
+    "conditional": "one_triggers_the_other",
+    "then": {
+     "action": "sell",
+     "quantity": 22,
+     "order_type": "stop",
+     "stop_price": 50.73,
+     "time_in_force": "gtc"
+    }
+   },
+   "date": "2026-12-30",
+   "regime": "yellow"
+  },
+  {
+   "evidence_ref": {
+    "version": 1,
+    "id": "ff01842e6708cfb6d4188f2f01bd234aedfd5a5ec4fd717b66c28ee8cf9bfd33",
+    "context_sha256": "279191a5381a1b0d545491e900d9832efaf7ddd5c51d206594e08380baea5233",
+    "plan_sha256": "259890311f645c136db385435ad4bd8d881ca70c92f15cca4a7757f78f14e4d5",
+    "pick_sha256": "95f7056a7e99e7e6fe1b1c69f885b239c7d5ed2b187f99629d6adc073a7d79de"
+   },
+   "ticker": "PGNY",
+   "kind": "anticipation",
+   "grade": "watch",
+   "score": 1.1644,
+   "entry_ref": 38.93,
+   "entry_low": null,
+   "entry_high": null,
+   "day2_spent_above": null,
+   "limit_basis": null,
+   "trigger": 38.93,
+   "limit": 39.32,
+   "stop": 37.97,
+   "shares": 27,
+   "targets": {
+    "low_pct": 8.0,
+    "high_pct": 20.0,
+    "low": 42.04,
+    "high": 46.72,
+    "note": null,
+    "dollar_low": null,
+    "dollar_high": null
+   },
+   "order_json": {
+    "symbol": "PGNY",
+    "action": "buy",
+    "quantity": 27,
+    "order_type": "stop_limit",
+    "stop_price": 38.93,
+    "limit_price": 39.32,
+    "time_in_force": "day",
+    "conditional": "one_triggers_the_other",
+    "then": {
+     "action": "sell",
+     "quantity": 27,
+     "order_type": "stop",
+     "stop_price": 37.97,
+     "time_in_force": "gtc"
+    }
+   },
+   "date": "2026-12-30",
+   "regime": "yellow"
   }
  ]
 }

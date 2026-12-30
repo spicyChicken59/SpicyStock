@@ -1,12 +1,85 @@
 {
- "applicable_session": "2026-12-30",
- "content_sha256": "4f580dae3eda27e1fd2775de0bfb97f42aa37bf57775023b21b13c32f5e1dfde",
+ "applicable_session": "2026-12-31",
+ "content_sha256": "93a5cb3b47a02ae1f373c665be7f3a17f1b290cd38a2ee0590fac4d87fa00790",
  "kind": "positions",
  "mode": "paper",
- "orders_sha256": "62e84eed81d2b05f4697d08da2aa12d6db43ebf41d022b967f266c9342cf2984",
- "positions": [],
+ "orders_sha256": "6861098bcb57827fd4b0557bcd712a0652d48cfdc71df296d6d8849fd4f23f60",
+ "positions": [
+  {
+   "broker": {
+    "account_label": null,
+    "entry_order_id": null,
+    "stop_order_id": null
+   },
+   "cancelled_shares": null,
+   "exits": [],
+   "fees_usd": null,
+   "fills": [],
+   "notes": null,
+   "planned": {
+    "limit_price": 18.74,
+    "protective_stop": 18.0,
+    "shares": 50,
+    "stop_price": 18.55
+   },
+   "status": "not_submitted",
+   "submitted_at": null,
+   "submitted_shares": null,
+   "symbol": "ARDT",
+   "ticket_id": "2026-12-30:anticipation:ARDT",
+   "ticket_sha256": "6203ca1f462e27f828e64dc7e6a1d230d6888893b615f9c88e2029e46f8379ed"
+  },
+  {
+   "broker": {
+    "account_label": null,
+    "entry_order_id": null,
+    "stop_order_id": null
+   },
+   "cancelled_shares": null,
+   "exits": [],
+   "fees_usd": null,
+   "fills": [],
+   "notes": null,
+   "planned": {
+    "limit_price": 52.39,
+    "protective_stop": 50.73,
+    "shares": 22,
+    "stop_price": 51.87
+   },
+   "status": "not_submitted",
+   "submitted_at": null,
+   "submitted_shares": null,
+   "symbol": "BIP",
+   "ticket_id": "2026-12-30:anticipation:BIP",
+   "ticket_sha256": "5c69f5c321abe31d09afa1de5cb5579157afe82332b06a38406337e8c84608c0"
+  },
+  {
+   "broker": {
+    "account_label": null,
+    "entry_order_id": null,
+    "stop_order_id": null
+   },
+   "cancelled_shares": null,
+   "exits": [],
+   "fees_usd": null,
+   "fills": [],
+   "notes": null,
+   "planned": {
+    "limit_price": 39.32,
+    "protective_stop": 37.97,
+    "shares": 27,
+    "stop_price": 38.93
+   },
+   "status": "not_submitted",
+   "submitted_at": null,
+   "submitted_shares": null,
+   "symbol": "PGNY",
+   "ticket_id": "2026-12-30:anticipation:PGNY",
+   "ticket_sha256": "081feccd8772516e97efb97b378bd184700ef03796e93d86f2a6054a5530f47b"
+  }
+ ],
  "privacy": "a filled copy holds the owner's real orders and fills: keep it private and never commit it to the public repository",
  "schema": "docs/operations/orders-schema.json#/$defs/positions",
- "session": "2026-12-29",
+ "session": "2026-12-30",
  "version": 6
 }
