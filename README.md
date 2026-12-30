@@ -188,8 +188,23 @@ archived, and a record from before the block is asked for none. The run:
   or revise the September 18/21 publications. Directory price and volume
   never gate discovery. Broad healthcare/category and domicile warnings remain
   flags (`biotech` / `foreign`), not verified company classifications or
-  stock-specific risk assessments. The
-  seven-day cache and 227-name seed fallback remain explicit. Seeds can bypass
+  stock-specific risk assessments. The directory is api.nasdaq.com's stock
+  screener when it answers. When it does not (from 17 December 2026 every
+  request from a GitHub-hosted runner was held open to the read timeout),
+  tonight's membership comes from Nasdaq Trader's published symbol files,
+  `nasdaqlisted.txt` and `otherlisted.txt` over HTTPS, without test issues or
+  ETFs; their rows take the sector, industry and country of the newest
+  screener capture at most 90 days old (`universe.REFERENCE_MAX_AGE`), so a
+  known symbol is classified exactly as the screener classified it and a
+  listing that capture lacks is refused as unknown industry. Past 30 days
+  (`REFERENCE_WARN_AGE`) the run says so. Both captures are committed
+  (`docs/universe-directory.json.gz`, `docs/universe-listings.json.gz`); a
+  night when neither source answers, for any reason, borrows the newer one
+  for seven days, and only then the 227-name seed stands in. The problem entry
+  for such a night carries `detail`: each failed source and what it raised
+  (an HTTP status or an exception class), never the provider's own words.
+  On a seed night the page and the email call breadth unreliable; its verdict
+  and size rule still apply. Seeds can bypass
   classification; overrides and additions are counted. The 8,000-name capacity
   safeguard retains seeds, ranks any remaining tail by directory dollar volume,
   and counts every cut. A capacity cut degrades coverage; it can lose a breakout

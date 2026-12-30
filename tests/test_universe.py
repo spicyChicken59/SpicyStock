@@ -263,23 +263,181 @@ def test_the_fallback_order_is_live_then_cache_then_seed(monkeypatch, docs):
     assert seeded.warning and seeded.fetched_at is None
 
 
-def test_a_refusal_or_a_bad_live_payload_never_borrows_the_cache(monkeypatch, docs):
-    """An access refusal or an incomplete live reply is not a transport outage,
-    so the fallback is the seed even while a valid cache sits on disk -- the
-    rule the previous module set, kept as it was."""
+def test_a_refusal_or_a_bad_live_payload_borrows_the_cache(monkeypatch, docs):
+    """One bad night must not drop the scan to the seed: an access refusal or
+    an incomplete live reply now borrows a valid capture as a timeout does.
+    The capture is classified, so nothing unclassified is approved by it."""
     write_cache(docs, cache_payload(listings(), NOW - timedelta(days=1)))
     for bad in (response(403), response(rows=listings(499))):
         Endpoint(monkeypatch, bad)
         built = universe.build(docs, now=NOW)
-        assert built.source == universe.SOURCE_SEED, bad.status_code
-        assert built.warning and "captured" not in built.warning
+        assert built.source.startswith(universe.SOURCE_CACHE), bad.status_code
+        assert "captured" in built.warning
+        assert built.detail.startswith("api.nasdaq.com: ")
 
 
 def test_an_unexpected_error_falls_back_with_a_controlled_sentence(monkeypatch, docs):
     monkeypatch.setattr(universe, "fetch_directory", lambda: (_ for _ in ()).throw(RuntimeError("provider-detail")))
     built = universe.build(docs, now=NOW)
     assert built.source == universe.SOURCE_SEED
-    assert "RuntimeError" in built.warning and "provider-detail" not in built.warning
+    assert built.warning == universe.CACHE_UNAVAILABLE
+    assert "api.nasdaq.com: RuntimeError" in built.detail
+    assert "provider-detail" not in built.warning + built.detail
+
+
+# ------------------------------------------------- the Nasdaq Trader backup ----
+
+
+NASDAQ_HEADER = "Symbol|Security Name|Market Category|Test Issue|Financial Status|Round Lot Size|ETF|NextShares"
+OTHER_HEADER = "ACT Symbol|Security Name|Exchange|CQS Symbol|ETF|Round Lot Size|Test Issue|NASDAQ Symbol"
+TRAILER = "File Creation Time: 1229202618:01|||||||"
+
+
+def nasdaq_file(symbols, *extra, trailer=True) -> str:
+    rows = [f"{s}|{s} Inc. - Common Stock|Q|N|N|100|N|N" for s in symbols] + list(extra)
+    return "\n".join([NASDAQ_HEADER, *rows, *([TRAILER] if trailer else [])]) + "\n"
+
+
+def other_file(symbols, *extra) -> str:
+    rows = [f"{s}|{s} Corp. Common Stock|N|{s}|N|100|N|{s}" for s in symbols] + list(extra)
+    return "\r\n".join([OTHER_HEADER, *rows, TRAILER]) + "\r\n"
+
+
+def text_reply(text: str, status: int = 200) -> requests.Response:
+    reply = requests.Response()
+    reply.status_code = status
+    reply._content = text.encode()
+    return reply
+
+
+class Routes:
+    """A scripted network by URL: api.nasdaq.com and the two Trader files."""
+
+    def __init__(self, monkeypatch, screener, nasdaq, other):
+        self.routes = {universe.SOURCE_URL: screener, universe.LISTINGS_URLS[0][1]: nasdaq,
+                       universe.LISTINGS_URLS[1][1]: other}
+        self.calls: list[tuple[str, dict]] = []
+        monkeypatch.setattr(universe.requests, "get", self)
+        monkeypatch.setattr(universe.time, "sleep", lambda _: None)
+
+    def __call__(self, url, **kwargs):
+        self.calls.append((url, kwargs))
+        outcome = self.routes[url]
+        if isinstance(outcome, type) and issubclass(outcome, BaseException):
+            raise outcome("provider-detail")
+        if isinstance(outcome, BaseException):
+            raise outcome
+        return outcome
+
+
+def reference_rows():
+    """The screener capture: 600 classified companies, one acquisition shell."""
+    return listings(600, company("SHEL", name="Shell Acquisition Corp. Class A Common Stock"))
+
+
+def test_the_trader_listing_stands_in_when_the_screener_hangs(monkeypatch, docs):
+    """17 Dec 2026 onward: api.nasdaq.com held every runner request to the read
+    timeout. Nasdaq Trader's two files give tonight's membership; the newest
+    screener capture (16 days old here, past the seven-day cache limit) gives
+    the fields the rules read, so a known symbol is classified exactly as the
+    screener classified it."""
+    write_cache(docs, cache_payload(reference_rows(), NOW - timedelta(days=16)))
+    names = [sym(i) for i in range(550)]
+    routes = Routes(monkeypatch, requests.ReadTimeout,
+                    text_reply(nasdaq_file(names[:450] + ["SHEL", "NEWCO"])),
+                    text_reply(other_file(names[450:])))
+    built = universe.build(docs, now=NOW)
+    assert built.source == universe.SOURCE_LISTINGS
+    assert universe.provenance(built, NOW.date())["source_kind"] == "directory_live"
+    assert built.fetched_at == NOW.isoformat() and built.warning is None
+    # 550 known companies plus the two seeds; the shell and the unknown newcomer are refused
+    assert len(built.symbols) == 552 and "SHEL" not in built.symbols and "NEWCO" not in built.symbols
+    assert built.counts["blank check company"] == 1 and built.counts["unknown industry"] == 1
+    assert built.counts["listed"] == 552
+    assert universe.selection_faults(built.selection) == []
+    assert "Nasdaq Trader symbol directory 2026-09-11" in built.label
+    assert "classified by the Nasdaq directory captured 2026-08-26" in built.label
+    assert built.detail == "api.nasdaq.com: ReadTimeout on all 3 attempts"
+    trader = [kwargs for url, kwargs in routes.calls if "nasdaqtrader" in url]
+    assert len(trader) == 2 and all(kw["headers"] == universe.LISTINGS_HEADERS for kw in trader)
+    # tonight's classified listing is written for the next bad night; the screener capture is untouched
+    assert (docs / universe.LISTINGS_CACHE).exists()
+    stored = json.loads(gzip.decompress((docs / universe.DIRECTORY_CACHE).read_bytes()))
+    assert stored["fetched_at"] == (NOW - timedelta(days=16)).isoformat()
+
+
+def test_test_issues_and_etfs_are_not_rows_of_the_listing():
+    text = nasdaq_file(["AAA"], "ZTEST|Test Issue|Q|Y|N|100|N|N", "QQQ|Invesco QQQ Trust, Series 1|G|N|N|100|Y|N")
+    rows, set_aside = universe.parse_listing(text, "Symbol")
+    assert rows == [{"symbol": "AAA", "name": "AAA Inc. - Common Stock"}] and set_aside == 2
+
+
+@pytest.mark.parametrize("text", [
+    nasdaq_file(["AAA", "BBB"], trailer=False),                      # cut short: no trailer
+    "Ticker|Name|ETF|Test Issue\nAAA|A|N|N\n" + TRAILER + "\n",      # not the documented header
+    nasdaq_file(["AAA"], "BBB|B Inc.|Q"),                             # a row with missing cells
+    "",
+])
+def test_a_listing_file_that_is_not_whole_is_refused_whole(text):
+    with pytest.raises(universe.DirectoryRefused):
+        universe.parse_listing(text, "Symbol")
+
+
+def test_a_reference_older_than_its_bound_refuses_the_backup(monkeypatch, docs):
+    write_cache(docs, cache_payload(reference_rows(), NOW - universe.REFERENCE_MAX_AGE - timedelta(hours=1)))
+    routes = Routes(monkeypatch, requests.ReadTimeout, text_reply(nasdaq_file([sym(i) for i in range(600)])),
+                    text_reply(other_file([])))
+    built = universe.build(docs, now=NOW)
+    assert built.source == universe.SOURCE_SEED
+    assert "no api.nasdaq.com capture within 90 days" in built.detail
+    assert not any("nasdaqtrader" in url for url, _ in routes.calls)
+
+
+def test_an_old_reference_is_used_but_said(monkeypatch, docs):
+    write_cache(docs, cache_payload(reference_rows(), NOW - universe.REFERENCE_WARN_AGE - timedelta(days=1)))
+    Routes(monkeypatch, requests.ReadTimeout, text_reply(nasdaq_file([sym(i) for i in range(600)])),
+           text_reply(other_file([])))
+    built = universe.build(docs, now=NOW)
+    assert built.source == universe.SOURCE_LISTINGS
+    assert built.warning.startswith("Industries come from the Nasdaq directory captured")
+
+
+def test_when_both_sources_fail_the_newest_capture_is_borrowed(monkeypatch, docs):
+    """A classified listing captured last night beats an older screener capture."""
+    write_cache(docs, cache_payload(reference_rows(), NOW - timedelta(days=5)))
+    Routes(monkeypatch, requests.ReadTimeout, text_reply(nasdaq_file([sym(i) for i in range(550)])),
+           text_reply(other_file([])))
+    universe.build(docs, now=NOW - timedelta(days=1))
+    routes = Routes(monkeypatch, requests.ReadTimeout, text_reply("", 403), requests.ConnectionError)
+    built = universe.build(docs, now=NOW)
+    assert built.source.startswith(universe.SOURCE_CACHE) and built.source.endswith("(nasdaq trader listing)")
+    assert universe.provenance(built, NOW.date())["source_kind"] == "directory_cache"
+    assert len(built.symbols) == 552 and built.fetched_at == (NOW - timedelta(days=1)).isoformat()
+    assert built.detail == ("api.nasdaq.com: ReadTimeout on all 3 attempts; www.nasdaqtrader.com: HTTP 403")
+    assert "Nasdaq listings captured 2026-09-10" in built.warning
+    (docs / universe.LISTINGS_CACHE).unlink()
+    assert universe.build(docs, now=NOW).fetched_at == (NOW - timedelta(days=5)).isoformat()
+
+
+def test_a_listings_capture_that_is_not_the_one_this_code_wrote_is_refused(monkeypatch, docs):
+    write_cache(docs, cache_payload(reference_rows(), NOW - timedelta(days=10)))
+    Routes(monkeypatch, requests.ReadTimeout, text_reply(nasdaq_file([sym(i) for i in range(550)])),
+           text_reply(other_file([])))
+    universe.build(docs, now=NOW - timedelta(days=1))
+    path = docs / universe.LISTINGS_CACHE
+    stored = json.loads(gzip.decompress(path.read_bytes()))
+    stored["reference_fetched_at"] = (NOW + timedelta(days=1)).isoformat()   # a reference newer than the listing
+    path.write_bytes(gzip.compress(json.dumps(stored).encode()))
+    Routes(monkeypatch, requests.ReadTimeout, requests.ReadTimeout, requests.ReadTimeout)
+    assert universe.build(docs, now=NOW).source == universe.SOURCE_SEED
+
+
+def test_the_live_screener_answering_never_asks_the_backup(monkeypatch, docs):
+    routes = Routes(monkeypatch, response(), requests.ReadTimeout, requests.ReadTimeout)
+    built = universe.build(docs, now=NOW)
+    assert built.source == universe.SOURCE_LIVE and built.detail is None
+    assert [url for url, _ in routes.calls] == [universe.SOURCE_URL]
+    assert not (docs / universe.LISTINGS_CACHE).exists()
 
 
 # -------------------------------------------------------- classification ----

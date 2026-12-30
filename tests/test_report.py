@@ -365,6 +365,24 @@ def test_the_size_rule_is_read_off_the_multiplier_and_not_off_the_verdict():
     assert "Half size." in cover(_run(), breadth, ["XYZ"], [_burst()], None)["dek"]
 
 
+def test_a_seed_night_calls_breadth_unreliable_and_keeps_its_verdict():
+    """227 seed stocks are a sample, not a market: the cover and the email say
+    so instead of a normal light. The verdict still decides the night, so a red
+    seed night is still stand-aside and a live night reads as before."""
+    seed = _run(universe={"label": "227 checked-in", "size": 227, "source_kind": "seed"})
+    breadth = _breadth("red", universe=227)
+    night = cover(seed, breadth, [], [_burst()], None)
+    assert night["h1"] == report.H1_STAND_ASIDE
+    assert night["dek"].startswith("Breadth is unreliable tonight: measured on 227 seed-list stocks, "
+                                   "not the live Nasdaq list. The rules still apply its red reading.")
+    assert night["dek"].endswith(report.breadth_sentence(breadth))
+    assert ">unreliable<" in report._breadth_line(breadth, seed) and ">red<" not in report._breadth_line(breadth, seed)
+    live = _run(universe={"label": "directory", "size": 4744, "source_kind": "directory_live"})
+    assert cover(live, breadth, [], [_burst()], None)["dek"] == report.breadth_sentence(breadth)
+    assert report.breadth_unreliable(live, breadth) is None
+    assert ">red<" in report._breadth_line(breadth, live)
+
+
 def test_the_no_trade_dek_counts_the_bursts_and_points_at_the_closest_miss():
     bursts = [_burst(grade="B", plan=None), _miss()]
     with_miss = cover(_run(), _breadth("green"), [], bursts, {"ticker": "ABC"})["dek"]
@@ -493,6 +511,18 @@ def test_a_problem_message_loses_its_tags_and_keeps_its_words():
     made = problem("claude", "claude_unavailable", "<html><b>502 Bad Gateway</b><br>cloudflare</html>")
     assert made["message"] == "502 Bad Gateway cloudflare"
     assert made == {"stage": "claude", "kind": "claude_unavailable", "message": "502 Bad Gateway cloudflare"}
+
+
+def test_a_problem_carries_its_diagnostic_detail_only_when_given_and_under_the_same_rules():
+    """The universe's failed sources ride along as `detail`; the page and the
+    email still print only the kind's fixed sentence."""
+    made = problem("universe", "universe_cached", "seed tonight",
+                   "api.nasdaq.com: ReadTimeout on all 3 attempts; <b>www.nasdaqtrader.com</b>: HTTP 403" + "x" * 300)
+    assert made["detail"].startswith("api.nasdaq.com: ReadTimeout on all 3 attempts; www.nasdaqtrader.com")
+    assert "<b>" not in made["detail"] and "HTTP 403" in made["detail"]
+    assert len(made["detail"]) == report.MESSAGE_MAX_CHARS
+    assert "detail" not in problem("universe", "universe_cached", "seed tonight", None)
+    assert report.problem_sentences([made]) == [report.PROBLEM_SENTENCES["universe_cached"]]
 
 
 def test_a_problem_message_masks_an_address_to_its_domain():
