@@ -134,9 +134,9 @@ class RunReport:
     calendar_outcome: dict = field(default_factory=dict)
     skipped: str | None = None
 
-    def problem(self, kind: str, message: Any) -> None:
-        self.problems.append(report.problem(self.stage, kind, message))
-        log.warning("%s: %s", kind, message)
+    def problem(self, kind: str, message: Any, detail: Any = None) -> None:
+        self.problems.append(report.problem(self.stage, kind, message, detail))
+        log.warning("%s: %s%s", kind, message, f" ({detail})" if detail else "")
 
     def fail(self, exc: BaseException) -> None:
         self.failed = True
@@ -789,7 +789,11 @@ def run_evening(*, dry_run: bool = False, tickers: list[str] | None = None,
         if universe.selection_faults(uni.selection):
             raise ValueError("universe selection does not reconcile")
         if uni.warning:
-            rep.problem("coverage_thin" if uni.source == universe.SOURCE_LIVE else "universe_cached", uni.warning)
+            rep.problem("coverage_thin" if uni.source in universe.LIVE_SOURCES else "universe_cached", uni.warning,
+                        uni.detail)
+        elif uni.detail:
+            # The backup listing answered; the primary's failure is still named in the log.
+            log.warning("universe: %s answered; %s", uni.source, uni.detail)
         symbols = list(uni.symbols)
         if BENCHMARK_SYMBOL not in symbols:
             symbols.append(BENCHMARK_SYMBOL)

@@ -81,5 +81,15 @@
     return { ready: g.ready === true, criteria: list(g.criteria).map((c) => ({ met: c.met === true, text: String(c.key || '').replace(/_/g, ' ') + (isNum(c.have) && isNum(c.need) ? ' ' + c.have + '/' + c.need : '') })) };
   }
 
-  S.home = { load, levels, stopWords, flags, bars, directory, numbers, gate, clockCT, usd, onChange: (f) => { tell = f; } };
+  /* ---- breadth measured on the seed list: a small sample, not a market reading ---- */
+  // The verdict and its size rule stand as the run wrote them (the plan obeys
+  // them); the page only refuses to show a 227-stock count as a normal light.
+  function unreliable(data) {
+    const u = ((data.run || {}).universe) || {}, b = data.breadth || {}, verdict = (b.regime || {}).verdict;
+    if (u.source_kind !== 'seed') return null;
+    return { text: 'Unreliable: measured on ' + (isNum(b.universe) ? count(b.universe) + ' ' : '') + 'seed-list stocks, not the live Nasdaq list' +
+      (typeof verdict === 'string' ? '. The rules still apply its ' + verdict + ' reading.' : '.') };
+  }
+
+  S.home = { load, levels, stopWords, flags, bars, directory, numbers, gate, unreliable, clockCT, usd, onChange: (f) => { tell = f; } };
 })(window);

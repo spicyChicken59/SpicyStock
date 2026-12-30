@@ -124,7 +124,7 @@ def test_directory_classification_precedes_fetch_without_hiding_missing_inputs(
         rows += ACQUISITION_ROWS
     fake_alpaca.add_history("STALE", breakout(), stale_sessions=1)
     monkeypatch.setattr(universe, "read_seed", lambda: [])
-    monkeypatch.setattr(universe, "_directory", lambda *a: (rows, universe.SOURCE_LIVE, EVENING))
+    monkeypatch.setattr(universe, "_directory", lambda *a: universe._Directory(rows, universe.SOURCE_LIVE, EVENING))
     monkeypatch.delenv("SCAN_UNIVERSE", raising=False)
     rep = pipeline.run_evening(docs=tmp_path / "docs", now=EVENING, dry_run=True)
     assert rep.published and rep.exit_code() == pipeline.EXIT_DEGRADED, rep.failure

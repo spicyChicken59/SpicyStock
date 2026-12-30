@@ -307,20 +307,30 @@ def redact_addresses(text: str) -> str:
     return _ADDRESS.sub(lambda m: "…@" + m.group(1), text)
 
 
-def problem(stage: str, kind: str, message: Any) -> dict:
+def _plain(value: Any) -> str:
+    text = html.unescape(_TAG.sub(" ", "" if value is None else str(value)))
+    text = redact_addresses(_WS.sub(" ", text).strip())
+    if len(text) > MESSAGE_MAX_CHARS:
+        text = text[:MESSAGE_MAX_CHARS - 1].rstrip() + "…"
+    return text
+
+
+def problem(stage: str, kind: str, message: Any, detail: Any = None) -> dict:
     """One run.problems entry: a known kind, a stage, and a plain-text
     message with its tags stripped, its addresses masked and its length
-    held to MESSAGE_MAX_CHARS. Any other kind is refused."""
+    held to MESSAGE_MAX_CHARS. Any other kind is refused. `detail`, when
+    given, is the diagnostic behind the message (what each failed source
+    raised: an HTTP status or an exception class), held to the same rules;
+    the page and the email print only the kind's fixed sentence."""
     if kind not in PROBLEM_KINDS:
         raise ValueError(f"unknown problem kind {kind!r}; the words are {', '.join(PROBLEM_KINDS)}")
     stage_word = _text(stage)
     if stage_word is None:
         raise ValueError("a problem names the stage it happened in")
-    text = html.unescape(_TAG.sub(" ", "" if message is None else str(message)))
-    text = redact_addresses(_WS.sub(" ", text).strip())
-    if len(text) > MESSAGE_MAX_CHARS:
-        text = text[:MESSAGE_MAX_CHARS - 1].rstrip() + "…"
-    return {"stage": stage_word, "kind": kind, "message": text}
+    entry = {"stage": stage_word, "kind": kind, "message": _plain(message)}
+    if detail:
+        entry["detail"] = _plain(detail)
+    return entry
 
 
 def problem_sentences(problems: Any) -> list[str]:
@@ -402,6 +412,22 @@ def no_trade_sentence(bursts: Any, closest_miss: Any) -> str:
     return head + (" The closest miss is below." if closest_miss else "")
 
 
+def breadth_unreliable(run: Any, breadth: Any) -> str | None:
+    """The sentence for a night whose breadth was measured on the seed list.
+
+    Bonde's counts are read over a market (REFERENCE_UNIVERSE names); on the
+    227-name seed they are a small sample, so the page and the email say so
+    instead of printing a normal light. The verdict and its size rule are
+    the run's and still apply: this changes words, never the plan."""
+    if _get(run, "universe", "source_kind") != "seed":
+        return None
+    n = _int(_get(breadth, "universe"))
+    verdict = _get(breadth, "regime", "verdict")
+    measured = f"{n:,} seed-list stocks" if n is not None else "the seed list"
+    tail = f" The rules still apply its {verdict} reading." if verdict in REGIMES else ""
+    return f"Breadth is unreliable tonight: measured on {measured}, not the live Nasdaq list.{tail}"
+
+
 def _cover(h1: str, dek: str, action: tuple[str, str], verb: str) -> dict:
     return {"h1": h1, "dek": dek, "action_label": action[0], "action_target": action[1], "verb": verb}
 
@@ -438,6 +464,9 @@ def cover(run: dict, breadth: dict | None, trades: list, bursts: list,
         return result(H1_CLOSED, dek, HOLD_ACTION, "hold")
     verdict = _get(breadth, "regime", "verdict")
     sentence = breadth_sentence(breadth)
+    caveat = breadth_unreliable(run, breadth)
+    if caveat:
+        sentence = f"{caveat} {sentence}"
     n = len(trades) if isinstance(trades, list) else 0
     if verdict == "red":
         return result(H1_STAND_ASIDE, sentence, HOLD_ACTION, "stand aside")
@@ -1297,10 +1326,14 @@ def _scorecard_reading_block(data: dict) -> str:
             + "".join(f'<p style="{_S_MUTED}">{esc(s)}</p>' for s in lines) + '</div>')
 
 
-def _breadth_line(breadth: Any) -> str:
+def _breadth_line(breadth: Any, run: Any = None) -> str:
     verdict = _get(breadth, "regime", "verdict")
     if verdict not in REGIMES:
         return f'<p style="margin:0 0 12px">{esc(breadth_sentence(breadth))}</p>'
+    caveat = breadth_unreliable(run, breadth)
+    if caveat:
+        return (f'<p style="margin:0 0 12px">{_chip("unreliable", "neutral", code=False)} '
+                f'{esc(caveat)} {esc(breadth_sentence(breadth))}</p>')
     tone = {"green": "good", "yellow": "spice", "red": "danger"}[verdict]
     facts = []
     up4, down4 = _int(_get(breadth, "up4")), _int(_get(breadth, "down4"))
@@ -1345,7 +1378,7 @@ def digest_html(data: dict, problems: list[dict] | None = None) -> str:
            f'<div style="{_S_INK}"><p style="{_S_INK_LABEL}">// session verdict</p>'
            f'<h1 style="{_S_H1}">{esc(cover_block.get("h1") or H1_KEEP_CASH)}</h1>'
            f'<p style="margin:0">{esc(cover_block.get("dek") or "")}</p></div>',
-           _breadth_line(data.get("breadth"))]
+           _breadth_line(data.get("breadth"), data.get("run"))]
     tm = run.get("timing") or {}
     if tm.get("applicable_session"):
         out.append(f'<p>Plans for {esc(tm["applicable_session"])}. Entry {esc(tm.get("opens_at"))} to {esc(tm.get("cutoff_at"))}; '

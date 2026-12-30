@@ -594,10 +594,13 @@
   // the go-live gate still holds the night to paper: each a field the run wrote
   function renderLight(data) {
     const b = data.breadth || {}, reg = b.regime || {}, verdict = String(reg.verdict || 'unknown'), line = clear($('cover-regime'));
-    $('light').setAttribute('data-light', ['green', 'yellow', 'red'].indexOf(verdict) >= 0 ? verdict : 'unknown');
+    const weak = HOME.unreliable(data);
+    $('light').setAttribute('data-light', !weak && ['green', 'yellow', 'red'].indexOf(verdict) >= 0 ? verdict : 'unknown');
+    if (weak) $('light').setAttribute('data-unreliable', ''); else $('light').removeAttribute('data-unreliable');
     line.appendChild(el('span', { 'class': 'ss-light__dot', 'aria-hidden': 'true' }));
-    line.appendChild(el('strong', { 'class': 'ss-light__word', text: verdict.toUpperCase() }));
+    line.appendChild(el('strong', { 'class': 'ss-light__word', text: weak ? 'UNRELIABLE' : verdict.toUpperCase() }));
     line.appendChild(el('span', { 'class': 'ss-light__day', text: dateWords(b.date || (data.run || {}).session) }));
+    if (weak) line.appendChild(el('span', { 'class': 'ss-light__day', 'data-breadth-unreliable': '', text: weak.text }));
     const g = HOME.gate(data.run || {}), box = clear($('light-gate'));
     box.appendChild(chip(g.ready ? 'go-live ready' : 'paper only', g.ready ? 'good' : 'neutral'));
     if (g.criteria.length) box.appendChild(el('ul', { 'aria-label': 'Go-live gate' }, g.criteria.map((c) => el('li', { 'data-met': String(c.met), text: (c.met ? '✓ ' : '✗ ') + c.text }))));
@@ -775,7 +778,9 @@
     const size = reg.size_multiplier;
     const sizeWords = size === 1 ? 'Full size.' : size === 0 ? 'No new longs.' : isNum(size) ? 'Size at ' + (size * 100).toFixed(0) + '%.' : '';
     regime.appendChild(el('div', { 'class': 'sc-callout__label', text: 'regime' }));
-    regime.appendChild(el('div', { 'class': 'sc-callout__figure' }, [chip(verdict.toUpperCase(), REGIME_TONE[verdict] || 'neutral', true), el('span', { text: sizeWords })]));
+    const weak = HOME.unreliable(data);
+    regime.appendChild(el('div', { 'class': 'sc-callout__figure' }, [weak ? chip('UNRELIABLE', 'neutral', true) : chip(verdict.toUpperCase(), REGIME_TONE[verdict] || 'neutral', true), el('span', { text: sizeWords })]));
+    if (weak) regime.appendChild(el('p', { 'class': 'sc-hint', 'data-breadth-unreliable': '', text: weak.text }));
     regime.appendChild(el('ul', null, (reg.reasons || []).map((r) => el('li', { text: r }))));
     const evaluated = regimeRules(b);
     if (evaluated) regime.appendChild(evaluated);
@@ -3180,7 +3185,7 @@
     homeSeen = null; SCStock.confirm.load(); HOME.load();
     renderTray();
     applyRoute(parseHash(keep && keep.hash ? keep.hash : w.location.hash), true);
-    d.title = 'SpicyStock · ' + String(((data.breadth || {}).regime || {}).verdict || 'no light').toUpperCase() + ' · ' + dateWords((data.run || {}).session);
+    d.title = 'SpicyStock · ' + (HOME.unreliable(data) ? 'UNRELIABLE' : String(((data.breadth || {}).regime || {}).verdict || 'no light').toUpperCase()) + ' · ' + dateWords((data.run || {}).session);
     d.documentElement.setAttribute('data-ss-rendered', st.state);
     if (keep && keep.scroll) w.scrollTo(0, keep.scroll);
     watchClock();

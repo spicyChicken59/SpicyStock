@@ -18,7 +18,7 @@ import re
 import tempfile
 import time
 import zlib
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -72,6 +72,35 @@ DIRECTORY_HEADERS = {
     "Accept": "application/json, text/plain, */*",
 }
 
+#: The backup listing: Nasdaq Trader's published symbol directory, the two
+#: pipe-delimited files Nasdaq posts for programmatic use (every Nasdaq
+#: listing, and every NYSE / NYSE American / NYSE Arca / Cboe listing). Asked
+#: only when api.nasdaq.com does not answer: from 17 Dec 2026 every request
+#: from a GitHub-hosted runner to that endpoint was held open until the 45 s
+#: read timeout, three attempts a night, the browser User-Agent above
+#: included. The files carry no sector, industry or country, so the rules
+#: that read those fields read them off the newest valid api.nasdaq.com
+#: capture (`REFERENCE_MAX_AGE`); a listing that capture lacks has no
+#: industry and is refused as "unknown industry", the existing rule.
+LISTINGS_URLS = (
+    ("nasdaqlisted", "https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqlisted.txt", "Symbol"),
+    ("otherlisted", "https://www.nasdaqtrader.com/dynamic/SymDir/otherlisted.txt", "ACT Symbol"),
+)
+LISTINGS_SOURCE = "https://www.nasdaqtrader.com/dynamic/SymDir/ nasdaqlisted.txt + otherlisted.txt"
+LISTINGS_HEADERS = {"User-Agent": "SpicyStock/1.0 (public symbol directory)", "Accept": "text/plain"}
+LISTINGS_TIMEOUT = (5, 30)
+LISTINGS_MAX_ROWS = 20_000
+LISTINGS_CACHE = "universe-listings.json.gz"
+LISTINGS_CACHE_SCHEMA = 1
+#: The oldest api.nasdaq.com capture whose sector/industry/country may
+#: classify tonight's Nasdaq Trader listing. Past REFERENCE_WARN_AGE the run
+#: says so, because every listing newer than the capture is refused.
+REFERENCE_MAX_AGE = timedelta(days=90)
+REFERENCE_WARN_AGE = timedelta(days=30)
+#: The listing columns read; a file whose header lacks one is refused.
+LISTINGS_COLUMNS = ("Security Name", "Test Issue", "ETF")
+LISTINGS_TRAILER = "File Creation Time:"
+
 _SYMBOL = re.compile(r"[A-Z]{1,5}")
 #: What a directory name must say before the row is read as a common share.
 #: Wider than "common stock" because NYSE rows carry whatever suffix the
@@ -117,6 +146,9 @@ MODES = {"directory": "directory", "adaptive": "directory", "seed": "seed"}
 DEFAULT_MODE = "directory"
 
 SOURCE_LIVE = "nasdaq directory live"
+SOURCE_LISTINGS = "nasdaq trader directory live"
+#: Both are tonight's own listing; a warning on either is a coverage note.
+LIVE_SOURCES = (SOURCE_LIVE, SOURCE_LISTINGS)
 SOURCE_CACHE = "nasdaq directory cache"
 SOURCE_SEED = "seed file"
 SOURCE_EXPLICIT = "explicit"
@@ -127,6 +159,10 @@ CAPACITY_REASON = "discovery capacity"
 
 class SymbolFileError(ValueError):
     """The seed file holds something that is not a ticker."""
+
+
+class DirectoryRefused(ValueError):
+    """A reply this module refused; the message is this module's own words."""
 
 
 @dataclass(frozen=True)
@@ -151,6 +187,9 @@ class Universe:
     selection: dict = field(default_factory=dict)
     snapshot_sha256: str | None = None
     price_exempt: tuple[str, ...] = ()
+    #: what each source that failed tonight raised, in this module's words
+    #: ("api.nasdaq.com: ReadTimeout on all 3 attempts"); None when none failed
+    detail: str | None = None
 
     @property
     def identity(self) -> str:
@@ -228,11 +267,115 @@ def fetch_directory() -> list[dict]:
             log.warning("Directory request %s/%s failed (%s); retrying",
                         attempt + 1, DIRECTORY_ATTEMPTS, type(exc).__name__)
             time.sleep(DIRECTORY_RETRY_PAUSES[attempt])
-    rows = response.json().get("data", {}).get("rows")
+    try:
+        rows = response.json().get("data", {}).get("rows")
+    except (ValueError, AttributeError):
+        raise DirectoryRefused("reply was not the directory's JSON") from None
     if not isinstance(rows, list) or len(rows) < DIRECTORY_MIN_ROWS:
-        raise ValueError("Nasdaq returned an incomplete stock directory")
+        raise DirectoryRefused("Nasdaq returned an incomplete stock directory")
     log.info("Nasdaq directory returned %s listings", len(rows))
     return rows
+
+
+def _get_listing(url: str) -> str:
+    """One Nasdaq Trader file's text, with the directory's retry rule."""
+    for attempt in range(DIRECTORY_ATTEMPTS):
+        try:
+            response = requests.get(url, headers=dict(LISTINGS_HEADERS), timeout=LISTINGS_TIMEOUT)
+            response.raise_for_status()
+            break
+        except (requests.Timeout, requests.ConnectionError, requests.HTTPError) as exc:
+            if not _transient_directory_error(exc) or attempt == DIRECTORY_ATTEMPTS - 1:
+                raise
+            log.warning("Listing request %s/%s failed (%s); retrying",
+                        attempt + 1, DIRECTORY_ATTEMPTS, type(exc).__name__)
+            time.sleep(DIRECTORY_RETRY_PAUSES[attempt])
+    raw = response.content
+    if len(raw) > DIRECTORY_MAX_BYTES:
+        raise DirectoryRefused("listing file exceeds the size limit")
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        raise DirectoryRefused("listing file is not UTF-8") from None
+
+
+def parse_listing(text: str, symbol_column: str) -> tuple[list[dict], int]:
+    """Listings (symbol, name) and the count of test issues and ETFs set aside.
+
+    The file must open with its documented header and close with Nasdaq's
+    "File Creation Time:" line: a file cut short has no trailer and is refused
+    whole, never scanned in part. Test issues are not securities and ETFs are
+    not on the stocks screener this listing stands in for, so neither is a row.
+    """
+    lines = [line.rstrip("\r") for line in text.split("\n")]
+    while lines and not lines[-1].strip():
+        lines.pop()
+    if len(lines) < 2 or not lines[-1].startswith(LISTINGS_TRAILER):
+        raise DirectoryRefused("listing file has no File Creation Time trailer")
+    header = lines[0].split("|")
+    if symbol_column not in header or not all(column in header for column in LISTINGS_COLUMNS):
+        raise DirectoryRefused("listing file header is not the documented one")
+    rows, set_aside = [], 0
+    for line in lines[1:-1]:
+        cells = line.split("|")
+        if len(cells) != len(header):
+            raise DirectoryRefused("listing file has a malformed row")
+        record = dict(zip(header, cells))
+        if record["Test Issue"].strip() == "Y" or record["ETF"].strip() == "Y":
+            set_aside += 1
+            continue
+        rows.append({"symbol": record[symbol_column].strip(), "name": record["Security Name"].strip()})
+    return rows, set_aside
+
+
+def fetch_listings() -> list[dict]:
+    """Both Nasdaq Trader files as one listing, or an exception; never one alone."""
+    rows: list[dict] = []
+    set_aside = 0
+    for name, url, column in LISTINGS_URLS:
+        log.info("Reading Nasdaq Trader %s", name)
+        found, skipped = parse_listing(_get_listing(url), column)
+        rows += found
+        set_aside += skipped
+    if not DIRECTORY_MIN_ROWS <= len(rows) <= LISTINGS_MAX_ROWS:
+        raise DirectoryRefused(f"Nasdaq Trader listing has {len(rows)} rows")
+    log.info("Nasdaq Trader listing: %s rows (%s test issues and ETFs set aside)", len(rows), set_aside)
+    return rows
+
+
+def classified_listings(listings: list[dict], reference: list[dict]) -> list[dict]:
+    """Tonight's listing, each row carrying a reference capture's fields.
+
+    Membership is the listing's: a reference symbol tonight's files do not
+    list is gone, and a listed symbol the reference lacks keeps its listing
+    name with no sector, industry, country, price or volume, so `classify`
+    refuses it as "unknown industry" unless it is a seed name. A symbol in
+    both takes the reference row whole, so it is classified exactly as the
+    screener directory classified it.
+    """
+    known: dict[str, dict] = {}
+    for row in reference:
+        if isinstance(row, dict) and isinstance(row.get("symbol"), str):
+            known.setdefault(row["symbol"], row)
+    rows = []
+    for listing in listings:
+        found = known.get(listing["symbol"])
+        rows.append({key: found.get(key) for key in DIRECTORY_FIELDS} if found else
+                    {**dict.fromkeys(DIRECTORY_FIELDS), "symbol": listing["symbol"], "name": listing["name"]})
+    return rows
+
+
+def failure(host: str, exc: BaseException) -> str:
+    """What one source raised, in this module's words: a status, a class, or a refusal of ours."""
+    if isinstance(exc, requests.HTTPError) and exc.response is not None:
+        said = f"HTTP {exc.response.status_code}"
+    elif isinstance(exc, DirectoryRefused):
+        said = str(exc)
+    else:
+        said = type(exc).__name__
+    if _transient_directory_error(exc):
+        said += f" on all {DIRECTORY_ATTEMPTS} attempts"
+    return f"{host}: {said}"
 
 
 def _transient_directory_error(exc: Exception) -> bool:
@@ -241,10 +384,15 @@ def _transient_directory_error(exc: Exception) -> bool:
         and exc.response.status_code in TRANSIENT_STATUSES)
 
 
-def _read_directory_cache(docs: Path, now: datetime) -> tuple[list[dict], datetime]:
-    """A captured directory, while it is younger than DIRECTORY_MAX_AGE."""
+CACHE_UNAVAILABLE = ("Live directory unavailable and no valid Nasdaq directory captured "
+                     "within seven days; using the curated seed")
+
+
+def _read_capture(docs: Path, now: datetime, *, name: str, schema: int, source_url: str,
+                  max_age: timedelta, max_rows: int) -> tuple[list[dict], datetime, dict]:
+    """A captured directory under `docs`, while it is younger than `max_age`; else ValueError."""
     try:
-        path = docs / DIRECTORY_CACHE
+        path = docs / name
         if path.stat().st_size > DIRECTORY_MAX_BYTES:
             raise ValueError
         with gzip.open(path, "rb") as file:
@@ -254,32 +402,49 @@ def _read_directory_cache(docs: Path, now: datetime) -> tuple[list[dict], dateti
         cached = json.loads(raw)
         if (not isinstance(cached, dict)
                 or type(cached.get("schema_version")) is not int
-                or cached["schema_version"] != DIRECTORY_CACHE_SCHEMA
-                or cached.get("source_url") != SOURCE_URL):
+                or cached["schema_version"] != schema
+                or cached.get("source_url") != source_url):
             raise ValueError
         captured = datetime.fromisoformat(cached["fetched_at"])
         if captured.tzinfo is None or captured.utcoffset() != timedelta(0):
             raise ValueError
         age = now - captured
-        if not timedelta(0) <= age <= DIRECTORY_MAX_AGE:
+        if not timedelta(0) <= age <= max_age:
             raise ValueError
         rows = cached["rows"]
-        if (not isinstance(rows, list) or not DIRECTORY_MIN_ROWS <= len(rows) <= DIRECTORY_MAX_ROWS
+        if (not isinstance(rows, list) or not DIRECTORY_MIN_ROWS <= len(rows) <= max_rows
                 or not all(isinstance(row, dict) and all(key in row for key in DIRECTORY_FIELDS)
                            for row in rows)):
             raise ValueError
     except (OSError, ValueError, TypeError, KeyError, OverflowError, EOFError, zlib.error):
-        raise ValueError("Live directory unavailable and no valid Nasdaq directory captured "
-                         "within seven days; using the curated seed") from None
+        raise ValueError(CACHE_UNAVAILABLE) from None
+    return rows, captured, cached
+
+
+def _read_directory_cache(docs: Path, now: datetime, max_age: timedelta = DIRECTORY_MAX_AGE
+                          ) -> tuple[list[dict], datetime]:
+    """A captured api.nasdaq.com directory, while it is younger than `max_age`."""
+    rows, captured, _ = _read_capture(docs, now, name=DIRECTORY_CACHE, schema=DIRECTORY_CACHE_SCHEMA,
+                                      source_url=SOURCE_URL, max_age=max_age, max_rows=DIRECTORY_MAX_ROWS)
     return rows, captured
 
 
-def _save_directory_cache(docs: Path, rows: list[dict], fetched_at: str) -> None:
-    """Atomically retain only the official fields the rules inspect."""
-    payload = {"schema_version": DIRECTORY_CACHE_SCHEMA, "source_url": SOURCE_URL,
-               "fetched_at": fetched_at,
-               "rows": [{key: row.get(key) for key in DIRECTORY_FIELDS} for row in rows
-                        if isinstance(row, dict)]}
+def _read_listings_cache(docs: Path, now: datetime) -> tuple[list[dict], datetime, datetime]:
+    """A captured, classified Nasdaq Trader listing younger than DIRECTORY_MAX_AGE, and its reference date."""
+    rows, captured, cached = _read_capture(docs, now, name=LISTINGS_CACHE, schema=LISTINGS_CACHE_SCHEMA,
+                                           source_url=LISTINGS_SOURCE, max_age=DIRECTORY_MAX_AGE,
+                                           max_rows=LISTINGS_MAX_ROWS)
+    try:
+        reference = datetime.fromisoformat(cached["reference_fetched_at"])
+        if reference.tzinfo is None or reference.utcoffset() != timedelta(0) or reference > captured:
+            raise ValueError
+    except (KeyError, TypeError, ValueError):
+        raise ValueError(CACHE_UNAVAILABLE) from None
+    return rows, captured, reference
+
+
+def _write_capture(docs: Path, name: str, payload: dict) -> None:
+    """Atomically write one gzip capture under `docs`, within the size limits."""
     raw = (json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
     if len(raw) > DIRECTORY_MAX_BYTES:
         raise ValueError("Directory cache exceeds the size limit")
@@ -292,10 +457,27 @@ def _save_directory_cache(docs: Path, rows: list[dict], fetched_at: str) -> None
                                          prefix=".universe-directory-", suffix=".tmp", delete=False) as file:
             temporary = Path(file.name)
             file.write(compressed)
-        temporary.replace(docs / DIRECTORY_CACHE)
+        temporary.replace(docs / name)
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
+
+
+def _fields(rows: list[dict]) -> list[dict]:
+    return [{key: row.get(key) for key in DIRECTORY_FIELDS} for row in rows if isinstance(row, dict)]
+
+
+def _save_directory_cache(docs: Path, rows: list[dict], fetched_at: str) -> None:
+    """Atomically retain only the official fields the rules inspect."""
+    _write_capture(docs, DIRECTORY_CACHE, {"schema_version": DIRECTORY_CACHE_SCHEMA, "source_url": SOURCE_URL,
+                                           "fetched_at": fetched_at, "rows": _fields(rows)})
+
+
+def _save_listings_cache(docs: Path, rows: list[dict], fetched_at: str, reference_fetched_at: str) -> None:
+    """Retain tonight's classified listing, so one bad night can borrow it."""
+    _write_capture(docs, LISTINGS_CACHE, {"schema_version": LISTINGS_CACHE_SCHEMA, "source_url": LISTINGS_SOURCE,
+                                          "fetched_at": fetched_at, "reference_fetched_at": reference_fetched_at,
+                                          "rows": _fields(rows)})
 
 
 # -------------------------------------------------------- classification ----
@@ -422,7 +604,7 @@ def provenance(uni: Universe, session) -> dict:
     relation = ("unrecorded" if captured is None else "same_date" if captured == session
                 else "after_session" if captured > session else "before_session")
     source_kind = ("directory_cache" if uni.source.startswith(SOURCE_CACHE) else
-                   "directory_live" if uni.source == SOURCE_LIVE else
+                   "directory_live" if uni.source in LIVE_SOURCES else
                    "seed" if uni.source == SOURCE_SEED else "explicit" if uni.source == SOURCE_EXPLICIT else "unknown")
     return {"label": uni.label, "size": len(uni.symbols), "source": uni.source, "source_kind": source_kind,
             "fetched_at": uni.fetched_at, "identity": uni.identity,
@@ -499,26 +681,80 @@ def _explicit_universe(explicit: list[str]) -> Universe:
                     selection=manual_selection(symbols, "explicit"))
 
 
-def _directory(docs: Path, now: datetime) -> tuple[list[dict], str, datetime]:
-    """Rows, source and capture time: live, else the cache, else an error.
+@dataclass
+class _Directory:
+    rows: list[dict]
+    source: str
+    captured: datetime
+    #: the api.nasdaq.com capture whose fields classified a Nasdaq Trader listing
+    reference: datetime | None = None
+    failures: list[str] = field(default_factory=list)
 
-    The cache is borrowed only for a transient transport failure. An access
-    refusal or an incomplete live reply is not an outage, and raises through
-    to the seed fallback instead -- the rule the previous module set.
-    """
+
+class _NoDirectory(ValueError):
+    """No live listing and no valid capture; `failures` says what each source raised."""
+
+    def __init__(self, failures: list[str]):
+        super().__init__(CACHE_UNAVAILABLE)
+        self.failures = failures
+
+
+def _save(saver, *args) -> None:
     try:
-        rows = fetch_directory()
-    except Exception as exc:
-        if not _transient_directory_error(exc):
-            raise
-        rows, captured = _read_directory_cache(docs, now)
-        return rows, SOURCE_CACHE, captured
-    try:
-        _save_directory_cache(docs, rows, now.isoformat())
+        saver(*args)
     except Exception as exc:
         # A storage problem must not discard a valid live directory.
         log.warning("Directory cache could not be saved (%s)", type(exc).__name__)
-    return rows, SOURCE_LIVE, now
+
+
+def _directory(docs: Path, now: datetime) -> _Directory:
+    """Tonight's directory: the screener live, else Nasdaq Trader's listing
+    classified by the newest screener capture, else the newest capture of
+    either younger than DIRECTORY_MAX_AGE, else `_NoDirectory`.
+
+    Every live failure moves to the next source, an access refusal and an
+    incomplete reply included: none of them approves an unclassified company,
+    because each fallback is a classified capture. What each source raised is
+    kept, in this module's words, for the run's problem entry.
+    """
+    failures: list[str] = []
+    try:
+        rows = fetch_directory()
+    except Exception as exc:
+        failures.append(failure("api.nasdaq.com", exc))
+        log.warning("Directory unavailable: %s", failures[-1])
+    else:
+        _save(_save_directory_cache, docs, rows, now.isoformat())
+        return _Directory(rows, SOURCE_LIVE, now)
+    try:
+        reference, referenced = _read_directory_cache(docs, now, REFERENCE_MAX_AGE)
+    except ValueError:
+        failures.append("no api.nasdaq.com capture within 90 days to classify the Nasdaq Trader listing")
+        log.warning("%s", failures[-1])
+    else:
+        try:
+            listings = fetch_listings()
+        except Exception as exc:
+            failures.append(failure("www.nasdaqtrader.com", exc))
+            log.warning("Nasdaq Trader listing unavailable: %s", failures[-1])
+        else:
+            rows = classified_listings(listings, reference)
+            _save(_save_listings_cache, docs, rows, now.isoformat(), referenced.isoformat())
+            return _Directory(rows, SOURCE_LISTINGS, now, referenced, failures)
+    captures = []
+    try:
+        rows, captured = _read_directory_cache(docs, now)
+        captures.append(_Directory(rows, SOURCE_CACHE, captured, failures=failures))
+    except ValueError:
+        pass
+    try:
+        rows, captured, referenced = _read_listings_cache(docs, now)
+        captures.append(_Directory(rows, SOURCE_CACHE, captured, referenced, failures))
+    except ValueError:
+        pass
+    if not captures:
+        raise _NoDirectory(failures)
+    return max(captures, key=lambda capture: capture.captured)
 
 
 def build(docs: Path, *, explicit: list[str] | None = None, now: datetime | None = None) -> Universe:
@@ -537,23 +773,30 @@ def build(docs: Path, *, explicit: list[str] | None = None, now: datetime | None
         return _seed_universe(seeds, None)
     now = datetime.now(timezone.utc) if now is None else now
     try:
-        rows, source, captured = _directory(docs, now)
+        found = _directory(docs, now)
     except Exception as exc:
         warning = (str(exc) if isinstance(exc, ValueError) else
                    f"Universe refresh unavailable ({type(exc).__name__}); using the curated seed")
         log.warning("%s", warning)
-        return _seed_universe(seeds, warning)
+        return replace(_seed_universe(seeds, warning), detail=_detail(getattr(exc, "failures", None)))
+    rows, source, captured, referenced = found.rows, found.source, found.captured, found.reference
     selection = {}
     symbols, names, flags, counts = admit(rows, seeds, ledger=selection)
     age_days = (now - captured).total_seconds() / 86400
+    listing = "Nasdaq Trader symbol directory" if referenced else "Nasdaq directory"
+    classified = (f", classified by the Nasdaq directory captured {referenced.date().isoformat()}"
+                  if referenced else "")
     if source == SOURCE_CACHE:
-        source = f"{SOURCE_CACHE} {age_days:.1f} days old"
-        provenance = f"Nasdaq directory captured {captured.date().isoformat()}"
+        source = f"{SOURCE_CACHE} {age_days:.1f} days old" + (" (nasdaq trader listing)" if referenced else "")
+        provenance = f"{listing} captured {captured.date().isoformat()}{classified}"
         warning = (f"Live listings refresh unavailable; using Nasdaq listings captured "
                    f"{captured.date().isoformat()} (maximum age seven days).")
     else:
-        provenance = f"Nasdaq directory {captured.date().isoformat()}"
+        provenance = f"{listing} {captured.date().isoformat()}{classified}"
         warning = None
+        if referenced and now - referenced > REFERENCE_WARN_AGE:
+            warning = (f"Industries come from the Nasdaq directory captured {referenced.date().isoformat()}; "
+                       f"listings newer than it are refused as unknown industry.")
     if CAPACITY_REASON in counts:
         cut = f"MAX_DISCOVERY bound: {counts[CAPACITY_REASON]} least-liquid names cut at {MAX_DISCOVERY}."
         warning = cut if warning is None else f"{warning} {cut}"
@@ -565,7 +808,11 @@ def build(docs: Path, *, explicit: list[str] | None = None, now: datetime | None
     log.info("Universe: %s", label)
     return Universe(symbols=symbols, names=names, flags=flags, source=source,
                     fetched_at=captured.isoformat(), counts=counts, label=label, warning=warning,
-                    selection=selection, price_exempt=tuple(seeds),
+                    selection=selection, price_exempt=tuple(seeds), detail=_detail(found.failures),
                     snapshot_sha256=hashlib.sha256(json.dumps(
                         [{key: row.get(key) for key in DIRECTORY_FIELDS} for row in rows if isinstance(row, dict)],
                         sort_keys=True, separators=(",", ":")).encode()).hexdigest())
+
+
+def _detail(failures) -> str | None:
+    return "; ".join(failures) if failures else None
