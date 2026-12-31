@@ -1,54 +1,54 @@
 {
   "schema_version": 1,
-  "collection_started_at": "2026-12-30T15:30:52.694492+00:00",
-  "generated_at": "2026-12-30T15:30:53.412833+00:00",
-  "observation_run_id": "52781185841",
-  "previous_observation_sha256": "551d27ead6767634d7e30559426e606e541c84beb803b6b3cd0b2c97ff391cb7",
+  "collection_started_at": "2026-12-31T15:40:33.208140+00:00",
+  "generated_at": "2026-12-31T15:40:33.850439+00:00",
+  "observation_run_id": "52992432999",
+  "previous_observation_sha256": "cb093c100ae3cae8c2dd735786636d5a44d6fd227c142971e2c5233bc357eb41",
   "dry_run": false,
   "publication": {
-    "data_sha256": "23becc3717223876fc59a65593de7c7c3d1c0b7ecbaa585dc1119a1f42430396",
-    "context_sha256": "5a5db41e829bfcbbe2240b85ee842344fb533ca84038de4ac4bdb4e7ef3447b3",
-    "run_id": "52635640500",
-    "rules_version": "354d7f2c34c4",
-    "measured_session": "2026-12-29",
-    "applicable_session": "2026-12-30",
-    "published_at": "2026-12-29T23:20:45.630036+00:00",
+    "data_sha256": "6fb8826cc682d7a5abaad5ebf2afa8aeeb0039e18ce0702d8a000cef7a4dbe9b",
+    "context_sha256": "279191a5381a1b0d545491e900d9832efaf7ddd5c51d206594e08380baea5233",
+    "run_id": "52860888448",
+    "rules_version": "8513f08059cf",
+    "measured_session": "2026-12-30",
+    "applicable_session": "2026-12-31",
+    "published_at": "2026-12-30T23:20:50.244134+00:00",
     "reader_projection_version": 1,
-    "reader_sha256": "67d2683770de0389b71c6591baf762062756c3d5e668414e6a797b1f1ff5ca12"
+    "reader_sha256": "38029cb281a76115ae48a01d921f0fa43c7a31a387bdce8f6d309b91ea99cbaa"
   },
   "frozen": {
-    "session": "2026-12-29",
-    "expected_session": "2026-12-29",
+    "session": "2026-12-30",
+    "expected_session": "2026-12-30",
     "feed": "sip",
     "adjustment": "split",
     "timeframe": "1Day",
     "lookback_days": 260,
     "stale_names_max": 100,
-    "universe_identity": "727f3c9664f6a0eb",
-    "universe_snapshot_sha256": null,
-    "universe_size": 227,
-    "intended_identity": "35f13fcd120871a7",
-    "coverage_sha256": "b6e056019b478db3fd7e8de4bb4e6f97ef34558365b1c9f96fa36c79ee0530f3",
-    "rules_version": "354d7f2c34c4"
+    "universe_identity": "668840f0b4693eae",
+    "universe_snapshot_sha256": "d2e155e451ae0775411b0954ff04dc8f8a0ffc6737b4b3125f48cafb41863479",
+    "universe_size": 4724,
+    "intended_identity": "0575f01506a35a78",
+    "coverage_sha256": "b7e834a310a6ecaa0960e223280ba4a1a9467527cea749dd37e1912e5f18e660",
+    "rules_version": "8513f08059cf"
   },
   "window": {
-    "next_session": "2026-12-30",
-    "next_open_at": "2026-12-30T09:30:00-05:00",
+    "next_session": "2026-12-31",
+    "next_open_at": "2026-12-31T09:30:00-05:00",
     "before_next_open": false
   },
   "original": {
-    "acceptance_status": "ok",
-    "intended_stocks": 227,
-    "ready_stocks": 227,
-    "fraction": 1.0,
-    "complete_intended": true,
+    "acceptance_status": "degraded",
+    "intended_stocks": 4724,
+    "ready_stocks": 4708,
+    "fraction": 0.9966130397967824,
+    "complete_intended": false,
     "capacity_excluded": 0,
-    "stale": 0,
-    "stale_stocks": 0,
-    "tolerance_verdict": "complete",
+    "stale": 16,
+    "stale_stocks": 16,
+    "tolerance_verdict": "tolerated",
     "tolerance_reasons": [],
     "gaps": {
-      "stale": 0,
+      "stale": 16,
       "no_bars": 0,
       "dropped": 0,
       "unfetched_budget": 0,
@@ -56,20 +56,35 @@
       "gapped": 0,
       "unreadable": 0
     },
-    "run_status": "degraded",
-    "problem_kinds": [
-      "universe_cached"
-    ],
+    "run_status": "ok",
+    "problem_kinds": [],
     "gate_read_run_status": false
   },
   "deficits": {
     "categories": {
       "stale": {
-        "count": 0,
-        "identity": "e3b0c44298fc1c14",
+        "count": 16,
+        "identity": "004432f808a85196",
         "named": true,
-        "source": null,
-        "names": [],
+        "source": "record",
+        "names": [
+          "ACCL",
+          "BEBE",
+          "BGM",
+          "CNEY",
+          "ELLO",
+          "IOR",
+          "KELYB",
+          "LEGO",
+          "LSE",
+          "MAYS",
+          "MGN",
+          "PHOE",
+          "SENEB",
+          "SFWL",
+          "TANH",
+          "TRSG"
+        ],
         "benchmark_in_population": false
       },
       "no_bars": {
@@ -121,11 +136,11 @@
         "benchmark_in_population": false
       }
     },
-    "named_stocks": 0,
+    "named_stocks": 16,
     "unnamed_frames": 0,
     "ledger": {
-      "path": "quality-ledger/v1/23becc3717223876fc59a65593de7c7c3d1c0b7ecbaa585dc1119a1f42430396.json.gz",
-      "sha256": "57798b07295f3f0ebbf10ef42d42ab75be4d3d5a7f5c9c9dd8b2bd40ad3f537b",
+      "path": "quality-ledger/v1/6fb8826cc682d7a5abaad5ebf2afa8aeeb0039e18ce0702d8a000cef7a4dbe9b.json.gz",
+      "sha256": "979bd5276acba178dea4c965ebfa42201ccae971f9e344e7ce595774e41624de",
       "used": false
     }
   },
@@ -198,5 +213,5 @@
     "scheduled_dispatch_is_best_effort",
     "prior_session_followup_is_separate"
   ],
-  "sentence": "No source recovery for the 2026-12-29 publication at 10:30 AM ET on Wed 30 Dec: the next session opened before this check ran; nothing was fetched."
+  "sentence": "No source recovery for the 2026-12-30 publication at 10:40 AM ET on Thu 31 Dec: the next session opened before this check ran; nothing was fetched."
 }
