@@ -1,20 +1,20 @@
 {
  "applicable_session": "2026-12-31",
- "cancel_all": true,
- "cancel_all_reason": "morning_check_pending",
- "content_sha256": "c485cb7a2d89190a00f1eb2a51849c30d22d0d34a1a731503521c78f7471bc03",
+ "cancel_all": false,
+ "cancel_all_reason": null,
+ "content_sha256": "6cfe936d101d5a435592df54250da381266db813a9f57063eea7a25a0b99335f",
  "data_sha256": "6fb8826cc682d7a5abaad5ebf2afa8aeeb0039e18ce0702d8a000cef7a4dbe9b",
  "kind": "orders_morning",
  "mode": "paper",
- "morning_bound": false,
- "morning_generated_at": null,
- "morning_sha256": null,
- "morning_status": null,
- "observation_run_id": null,
+ "morning_bound": true,
+ "morning_generated_at": "2026-12-31T14:20:41.177364+00:00",
+ "morning_sha256": "d2c244fd9a498469b8a61757222433b62788119c249c9e3d5cfdcaa9e29478c7",
+ "morning_status": "partial",
+ "observation_run_id": "52980572908",
  "orders_sha256": "6861098bcb57827fd4b0557bcd712a0652d48cfdc71df296d6d8849fd4f23f60",
  "schema": "docs/operations/orders-schema.json#/$defs/orders_morning",
  "session": "2026-12-30",
- "status": "pending",
+ "status": "checked",
  "summary": {
   "cancel": 3,
   "go": 0,
@@ -23,9 +23,21 @@
  "tickets": [
   {
    "decision": "cancel",
-   "observed": null,
+   "observed": {
+    "ask": 20.8,
+    "bid": 15.48,
+    "price_checks": {
+     "ask": "above_limit",
+     "trade": "unknown"
+    },
+    "quote_at": "2026-12-31T14:19:58.410795+00:00",
+    "quote_status": "recent",
+    "trade_at": "2026-12-30T20:59:51.914497+00:00",
+    "trade_price": 18.25,
+    "trade_status": "stale"
+   },
    "reasons": [
-    "morning_check_pending"
+    "gap_above_limit"
    ],
    "symbol": "ARDT",
    "ticket_id": "2026-12-30:anticipation:ARDT",
@@ -34,9 +46,21 @@
   },
   {
    "decision": "cancel",
-   "observed": null,
+   "observed": {
+    "ask": 58.03,
+    "bid": 43.0,
+    "price_checks": {
+     "ask": "above_limit",
+     "trade": "unknown"
+    },
+    "quote_at": "2026-12-31T14:19:58.658314+00:00",
+    "quote_status": "recent",
+    "trade_at": "2026-12-30T20:59:55.017740+00:00",
+    "trade_price": 50.92,
+    "trade_status": "stale"
+   },
    "reasons": [
-    "morning_check_pending"
+    "gap_above_limit"
    ],
    "symbol": "BIP",
    "ticket_id": "2026-12-30:anticipation:BIP",
@@ -45,9 +69,21 @@
   },
   {
    "decision": "cancel",
-   "observed": null,
+   "observed": {
+    "ask": 44.46,
+    "bid": 32.68,
+    "price_checks": {
+     "ask": "above_limit",
+     "trade": "unknown"
+    },
+    "quote_at": "2026-12-31T14:19:58.504374+00:00",
+    "quote_status": "recent",
+    "trade_at": "2026-12-30T20:59:56.140208+00:00",
+    "trade_price": 38.62,
+    "trade_status": "stale"
+   },
    "reasons": [
-    "morning_check_pending"
+    "gap_above_limit"
    ],
    "symbol": "PGNY",
    "ticket_id": "2026-12-30:anticipation:PGNY",
