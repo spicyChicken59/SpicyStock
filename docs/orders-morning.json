@@ -1,20 +1,20 @@
 {
- "applicable_session": "2026-12-31",
- "cancel_all": false,
- "cancel_all_reason": null,
- "content_sha256": "6cfe936d101d5a435592df54250da381266db813a9f57063eea7a25a0b99335f",
- "data_sha256": "6fb8826cc682d7a5abaad5ebf2afa8aeeb0039e18ce0702d8a000cef7a4dbe9b",
+ "applicable_session": "2027-01-04",
+ "cancel_all": true,
+ "cancel_all_reason": "morning_check_pending",
+ "content_sha256": "505714e162a668c3d01451a19c54d9837ab690ae8413e4844f9d00cd05be1b7e",
+ "data_sha256": "694f9484d5157114b140ae4e1eb4c7dad156df45a438a13aeff5a8d9f3954f5b",
  "kind": "orders_morning",
  "mode": "paper",
- "morning_bound": true,
- "morning_generated_at": "2026-12-31T14:20:41.177364+00:00",
- "morning_sha256": "d2c244fd9a498469b8a61757222433b62788119c249c9e3d5cfdcaa9e29478c7",
- "morning_status": "partial",
- "observation_run_id": "52980572908",
- "orders_sha256": "6861098bcb57827fd4b0557bcd712a0652d48cfdc71df296d6d8849fd4f23f60",
+ "morning_bound": false,
+ "morning_generated_at": null,
+ "morning_sha256": null,
+ "morning_status": null,
+ "observation_run_id": null,
+ "orders_sha256": "6c92ba41e3880da6e3af0f757e583ab1333172985ce28055019c8cf10cf7542d",
  "schema": "docs/operations/orders-schema.json#/$defs/orders_morning",
- "session": "2026-12-30",
- "status": "checked",
+ "session": "2026-12-31",
+ "status": "pending",
  "summary": {
   "cancel": 3,
   "go": 0,
@@ -23,72 +23,36 @@
  "tickets": [
   {
    "decision": "cancel",
-   "observed": {
-    "ask": 20.8,
-    "bid": 15.48,
-    "price_checks": {
-     "ask": "above_limit",
-     "trade": "unknown"
-    },
-    "quote_at": "2026-12-31T14:19:58.410795+00:00",
-    "quote_status": "recent",
-    "trade_at": "2026-12-30T20:59:51.914497+00:00",
-    "trade_price": 18.25,
-    "trade_status": "stale"
-   },
+   "observed": null,
    "reasons": [
-    "gap_above_limit"
+    "morning_check_pending"
    ],
-   "symbol": "ARDT",
-   "ticket_id": "2026-12-30:anticipation:ARDT",
-   "ticket_sha256": "6203ca1f462e27f828e64dc7e6a1d230d6888893b615f9c88e2029e46f8379ed",
-   "valid_until": "2026-12-31T10:00:00-05:00"
+   "symbol": "CMCSA",
+   "ticket_id": "2026-12-31:anticipation:CMCSA",
+   "ticket_sha256": "7fa98061e21eeca7766d27edee29b5414b9e2cc7d602ee60b236b56af0b1fb68",
+   "valid_until": "2027-01-04T10:00:00-05:00"
   },
   {
    "decision": "cancel",
-   "observed": {
-    "ask": 58.03,
-    "bid": 43.0,
-    "price_checks": {
-     "ask": "above_limit",
-     "trade": "unknown"
-    },
-    "quote_at": "2026-12-31T14:19:58.658314+00:00",
-    "quote_status": "recent",
-    "trade_at": "2026-12-30T20:59:55.017740+00:00",
-    "trade_price": 50.92,
-    "trade_status": "stale"
-   },
+   "observed": null,
    "reasons": [
-    "gap_above_limit"
+    "morning_check_pending"
    ],
-   "symbol": "BIP",
-   "ticket_id": "2026-12-30:anticipation:BIP",
-   "ticket_sha256": "5c69f5c321abe31d09afa1de5cb5579157afe82332b06a38406337e8c84608c0",
-   "valid_until": "2026-12-31T10:00:00-05:00"
+   "symbol": "IBN",
+   "ticket_id": "2026-12-31:anticipation:IBN",
+   "ticket_sha256": "fdc70000ac6183d01f66347f70339f9e7313a1f4bae1d92149912aec7c904831",
+   "valid_until": "2027-01-04T10:00:00-05:00"
   },
   {
    "decision": "cancel",
-   "observed": {
-    "ask": 44.46,
-    "bid": 32.68,
-    "price_checks": {
-     "ask": "above_limit",
-     "trade": "unknown"
-    },
-    "quote_at": "2026-12-31T14:19:58.504374+00:00",
-    "quote_status": "recent",
-    "trade_at": "2026-12-30T20:59:56.140208+00:00",
-    "trade_price": 38.62,
-    "trade_status": "stale"
-   },
+   "observed": null,
    "reasons": [
-    "gap_above_limit"
+    "morning_check_pending"
    ],
-   "symbol": "PGNY",
-   "ticket_id": "2026-12-30:anticipation:PGNY",
-   "ticket_sha256": "081feccd8772516e97efb97b378bd184700ef03796e93d86f2a6054a5530f47b",
-   "valid_until": "2026-12-31T10:00:00-05:00"
+   "symbol": "CPRT",
+   "ticket_id": "2026-12-31:anticipation:CPRT",
+   "ticket_sha256": "7b0dc81985622556f2670c9fe40122eed466a4111cef1eca8e6003f3a22e3ca7",
+   "valid_until": "2027-01-04T10:00:00-05:00"
   }
  ],
  "version": 6

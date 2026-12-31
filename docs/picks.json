@@ -2300,6 +2300,156 @@
    },
    "date": "2026-12-30",
    "regime": "yellow"
+  },
+  {
+   "evidence_ref": {
+    "version": 1,
+    "id": "00c8b91b295f47cdeae53126e637c8bcbf3b55b8a58a6cd6af16340d987734f8",
+    "context_sha256": "6be4c3062f9fc91356420330e062a640606b7f9b1d1e12ad624eb58f6dd4ea71",
+    "plan_sha256": "a77712cf73f2daf77b6a51bfa54b57395170fa10c63fc41c706a37ef01bdd438",
+    "pick_sha256": "5da28256050f4436754187657998b5e4177bfbcb697865407163d35165a19934"
+   },
+   "ticker": "CMCSA",
+   "kind": "anticipation",
+   "grade": "watch",
+   "score": 1.1239,
+   "entry_ref": 27.71,
+   "entry_low": null,
+   "entry_high": null,
+   "day2_spent_above": null,
+   "limit_basis": null,
+   "trigger": 27.71,
+   "limit": 27.99,
+   "stop": 27.05,
+   "shares": 39,
+   "targets": {
+    "low_pct": 8.0,
+    "high_pct": 20.0,
+    "low": 29.93,
+    "high": 33.25,
+    "note": null,
+    "dollar_low": null,
+    "dollar_high": null
+   },
+   "order_json": {
+    "symbol": "CMCSA",
+    "action": "buy",
+    "quantity": 39,
+    "order_type": "stop_limit",
+    "stop_price": 27.71,
+    "limit_price": 27.99,
+    "time_in_force": "day",
+    "conditional": "one_triggers_the_other",
+    "then": {
+     "action": "sell",
+     "quantity": 39,
+     "order_type": "stop",
+     "stop_price": 27.05,
+     "time_in_force": "gtc"
+    }
+   },
+   "date": "2026-12-31",
+   "regime": "yellow"
+  },
+  {
+   "evidence_ref": {
+    "version": 1,
+    "id": "a125f0adda46972a2c462d84f2e34cb280a649e0696161af2b05e6135e56cca1",
+    "context_sha256": "6be4c3062f9fc91356420330e062a640606b7f9b1d1e12ad624eb58f6dd4ea71",
+    "plan_sha256": "07c69d0c748d8bad897c9b0ab61347415e09d8f2974e35b243f8608e470ab0f6",
+    "pick_sha256": "d4b3065f45728793aee6aa07fa37ba91a771d70b1c64bf678dc1d86162fbc703"
+   },
+   "ticker": "CPRT",
+   "kind": "anticipation",
+   "grade": "watch",
+   "score": 1.1108,
+   "entry_ref": 34.25,
+   "entry_low": null,
+   "entry_high": null,
+   "day2_spent_above": null,
+   "limit_basis": null,
+   "trigger": 34.25,
+   "limit": 34.59,
+   "stop": 33.46,
+   "shares": 33,
+   "targets": {
+    "low_pct": 8.0,
+    "high_pct": 20.0,
+    "low": 36.99,
+    "high": 41.1,
+    "note": null,
+    "dollar_low": null,
+    "dollar_high": null
+   },
+   "order_json": {
+    "symbol": "CPRT",
+    "action": "buy",
+    "quantity": 33,
+    "order_type": "stop_limit",
+    "stop_price": 34.25,
+    "limit_price": 34.59,
+    "time_in_force": "day",
+    "conditional": "one_triggers_the_other",
+    "then": {
+     "action": "sell",
+     "quantity": 33,
+     "order_type": "stop",
+     "stop_price": 33.46,
+     "time_in_force": "gtc"
+    }
+   },
+   "date": "2026-12-31",
+   "regime": "yellow"
+  },
+  {
+   "evidence_ref": {
+    "version": 1,
+    "id": "bb7e72aa514f1b502fdf672f39618f31f0dfc8fb7fac9abd9a8d30d97c0c116d",
+    "context_sha256": "6be4c3062f9fc91356420330e062a640606b7f9b1d1e12ad624eb58f6dd4ea71",
+    "plan_sha256": "8c80c55898cef0f36e7ba62fe0051dc0c39a3903ee5504d4b49abf74617c2856",
+    "pick_sha256": "845fd481c2473a7260b28788e89645d911c2ff5d2f88bd276c56f67ad0e7d6df"
+   },
+   "ticker": "IBN",
+   "kind": "anticipation",
+   "grade": "watch",
+   "score": 1.1123,
+   "entry_ref": 37.24,
+   "entry_low": null,
+   "entry_high": null,
+   "day2_spent_above": null,
+   "limit_basis": null,
+   "trigger": 37.24,
+   "limit": 37.61,
+   "stop": 36.77,
+   "shares": 44,
+   "targets": {
+    "low_pct": 8.0,
+    "high_pct": 20.0,
+    "low": 40.22,
+    "high": 44.69,
+    "note": null,
+    "dollar_low": null,
+    "dollar_high": null
+   },
+   "order_json": {
+    "symbol": "IBN",
+    "action": "buy",
+    "quantity": 44,
+    "order_type": "stop_limit",
+    "stop_price": 37.24,
+    "limit_price": 37.61,
+    "time_in_force": "day",
+    "conditional": "one_triggers_the_other",
+    "then": {
+     "action": "sell",
+     "quantity": 44,
+     "order_type": "stop",
+     "stop_price": 36.77,
+     "time_in_force": "gtc"
+    }
+   },
+   "date": "2026-12-31",
+   "regime": "yellow"
   }
  ]
 }

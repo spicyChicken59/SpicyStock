@@ -1,9 +1,9 @@
 {
- "applicable_session": "2026-12-31",
- "content_sha256": "93a5cb3b47a02ae1f373c665be7f3a17f1b290cd38a2ee0590fac4d87fa00790",
+ "applicable_session": "2027-01-04",
+ "content_sha256": "816eb419e8a6ff3313239a9c5a85a2670a768a2e0bea1a37cbda0f55828ae03d",
  "kind": "positions",
  "mode": "paper",
- "orders_sha256": "6861098bcb57827fd4b0557bcd712a0652d48cfdc71df296d6d8849fd4f23f60",
+ "orders_sha256": "6c92ba41e3880da6e3af0f757e583ab1333172985ce28055019c8cf10cf7542d",
  "positions": [
   {
    "broker": {
@@ -17,17 +17,17 @@
    "fills": [],
    "notes": null,
    "planned": {
-    "limit_price": 18.74,
-    "protective_stop": 18.0,
-    "shares": 50,
-    "stop_price": 18.55
+    "limit_price": 27.99,
+    "protective_stop": 27.05,
+    "shares": 39,
+    "stop_price": 27.71
    },
    "status": "not_submitted",
    "submitted_at": null,
    "submitted_shares": null,
-   "symbol": "ARDT",
-   "ticket_id": "2026-12-30:anticipation:ARDT",
-   "ticket_sha256": "6203ca1f462e27f828e64dc7e6a1d230d6888893b615f9c88e2029e46f8379ed"
+   "symbol": "CMCSA",
+   "ticket_id": "2026-12-31:anticipation:CMCSA",
+   "ticket_sha256": "7fa98061e21eeca7766d27edee29b5414b9e2cc7d602ee60b236b56af0b1fb68"
   },
   {
    "broker": {
@@ -41,17 +41,17 @@
    "fills": [],
    "notes": null,
    "planned": {
-    "limit_price": 52.39,
-    "protective_stop": 50.73,
-    "shares": 22,
-    "stop_price": 51.87
+    "limit_price": 37.61,
+    "protective_stop": 36.77,
+    "shares": 44,
+    "stop_price": 37.24
    },
    "status": "not_submitted",
    "submitted_at": null,
    "submitted_shares": null,
-   "symbol": "BIP",
-   "ticket_id": "2026-12-30:anticipation:BIP",
-   "ticket_sha256": "5c69f5c321abe31d09afa1de5cb5579157afe82332b06a38406337e8c84608c0"
+   "symbol": "IBN",
+   "ticket_id": "2026-12-31:anticipation:IBN",
+   "ticket_sha256": "fdc70000ac6183d01f66347f70339f9e7313a1f4bae1d92149912aec7c904831"
   },
   {
    "broker": {
@@ -65,21 +65,21 @@
    "fills": [],
    "notes": null,
    "planned": {
-    "limit_price": 39.32,
-    "protective_stop": 37.97,
-    "shares": 27,
-    "stop_price": 38.93
+    "limit_price": 34.59,
+    "protective_stop": 33.46,
+    "shares": 33,
+    "stop_price": 34.25
    },
    "status": "not_submitted",
    "submitted_at": null,
    "submitted_shares": null,
-   "symbol": "PGNY",
-   "ticket_id": "2026-12-30:anticipation:PGNY",
-   "ticket_sha256": "081feccd8772516e97efb97b378bd184700ef03796e93d86f2a6054a5530f47b"
+   "symbol": "CPRT",
+   "ticket_id": "2026-12-31:anticipation:CPRT",
+   "ticket_sha256": "7b0dc81985622556f2670c9fe40122eed466a4111cef1eca8e6003f3a22e3ca7"
   }
  ],
  "privacy": "a filled copy holds the owner's real orders and fills: keep it private and never commit it to the public repository",
  "schema": "docs/operations/orders-schema.json#/$defs/positions",
- "session": "2026-12-30",
+ "session": "2026-12-31",
  "version": 6
 }
